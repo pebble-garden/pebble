@@ -32,7 +32,8 @@ export function Activity() {
   const [uncertain, setUncertain] = useState(false);
   return (
     <div className={`activity-page ${matches ? 'plans-page' : ''}`}>
-      {matches && <><Link className="account-back" to="/matchmaking"><Icon name="Back"/>Discover</Link><div className="eyebrow">Matches &amp; Plans</div></>}
+      <Link className="account-back" to="/matchmaking"><Icon name="Back"/>Discover</Link>
+      {matches && <div className="eyebrow">Matches &amp; Plans</div>}
       <div className="pagehead">
         <h2>{matches ? 'From a hello to a “see you there.”' : 'Your little updates.'}</h2>
         <ActionButton

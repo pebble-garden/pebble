@@ -4,6 +4,7 @@ import { profilePhotoLimit, type ProfileGalleryState } from '../../shared/profil
 import { usePhotoCaptions, usePhotoGallery, usePhotoSlot } from '../features/account/usePhotoGallery'
 import { contactDetailsHint, photoCaptionLimit } from '../../shared/profile-prompts'
 import { toast } from './feedback'
+import { ProfilePhotoError } from '../features/account/profile-photo-client'
 import { photoChangedEvent } from '../features/account/useProfilePhoto'
 import { useCurrent } from './current'
 import { ActionButton, ErrorMessage, Modal, PersonPhoto, ResourceState } from './common'
@@ -124,6 +125,7 @@ export function PhotoGalleryPanel({ inline = false, busyRef }: { inline?: boolea
   const dragInstructions = useId()
   const input = useRef<HTMLInputElement>(null)
   const lock = useRef(false)
+  const flushCaption = useRef<(() => Promise<boolean>) | null>(null)
   const url = selection?.url
   useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
 
@@ -163,8 +165,17 @@ export function PhotoGalleryPanel({ inline = false, busyRef }: { inline?: boolea
       if (change.action === 'remove') setPreview(null)
       setRemoving(false)
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Photo change could not be confirmed.')
-      setReconcile(true)
+      // A 4xx the server answers definitively means nothing changed: say so and keep editing.
+      const status = failure instanceof ProfilePhotoError ? failure.status : 0
+      if (status === 400 || status === 413 || status === 429) {
+        setError(status === 429 ? 'Photo limit reached. Try again later.'
+          : status === 400 && change.action === 'append' ? 'That file isn’t a photo we can use.'
+          : failure instanceof Error ? failure.message : 'Photo change failed.')
+        setSelection(null)
+      } else {
+        setError(failure instanceof Error ? failure.message : 'Photo change could not be confirmed.')
+        setReconcile(true)
+      }
     } finally {
       lock.current = false
       setBusy(false)
@@ -274,6 +285,42 @@ export function PhotoGalleryPanel({ inline = false, busyRef }: { inline?: boolea
     }
   }
 
+  // Make the phone Back gesture close the preview sheet instead of leaving the page.
+  const previewOpen = preview !== null
+  useEffect(() => {
+    if (!previewOpen) return
+    let pushed = false, popped = false
+    const timer = setTimeout(() => {
+      window.history.pushState({ ...window.history.state, photoPreview: true }, '')
+      pushed = true
+    }, 0)
+    function onPop() {
+      if (!pushed) return
+      popped = true
+      void flushCaption.current?.()
+      setPreview(null)
+      setRemoving(false)
+    }
+    window.addEventListener('popstate', onPop)
+    return () => {
+      clearTimeout(timer)
+      window.removeEventListener('popstate', onPop)
+      if (pushed && !popped && window.history.state?.photoPreview) window.history.back()
+    }
+  }, [previewOpen])
+
+  // A typed caption is saved before the sheet closes or the photo moves.
+  async function closePreview() {
+    if (lock.current) return
+    if (await flushCaption.current?.() === false) return
+    setPreview(null)
+    setRemoving(false)
+  }
+  async function makeMain(position: number) {
+    if (await flushCaption.current?.() === false) return
+    void edit({ action:'move', position, toPosition:1 })
+  }
+
   useEffect(() => { if (busyRef) busyRef.current = busy })
   const addPhoto = !selection && !removing && state && state.count < profilePhotoLimit
     ? <ActionButton secondary={inline} disabled={disabled} onClick={() => input.current?.click()}>Add photo</ActionButton>
@@ -339,10 +386,12 @@ export function PhotoGalleryPanel({ inline = false, busyRef }: { inline?: boolea
     {reconcile && !preview && <ActionButton secondary disabled={query.isFetching} onClick={() => void reload()}>Reload photos</ActionButton>}
     {preview && <Modal variant="sheet" className="photo-preview-modal"
       title={preview.position === 1 ? 'Profile photo' : `Photo ${preview.position}`}
-      close={() => { if (!lock.current) { setPreview(null); setRemoving(false) } }}>
+      close={() => void closePreview()}>
       {state?.revision === preview.revision
         ? <GalleryPhoto token={token} owner={owner} revision={preview.revision} position={preview.position}/>
         : <p role="status">Your photos changed. Reload to see the current order.</p>}
+      {state?.revision === preview.revision && !removing &&
+        <PhotoCaptionEditor key={`${preview.revision}:${preview.position}`} owner={owner} revision={preview.revision} position={preview.position} disabled={disabled} flushRef={flushCaption}/>}
       {state?.revision === preview.revision && <div className="photo-preview-actions">
         {removing ? <>
           <p role="status">{preview.position === 1 ? 'Remove your current profile photo?' : `Remove photo ${preview.position}?`}</p>
@@ -352,14 +401,12 @@ export function PhotoGalleryPanel({ inline = false, busyRef }: { inline?: boolea
           <ActionButton secondary disabled={busy} onClick={() => setRemoving(false)}>Cancel</ActionButton>
         </> : <>
           {preview.position !== 1 &&
-            <ActionButton disabled={disabled} onClick={() => void edit({ action:'move', position:preview.position, toPosition:1 })}>
+            <ActionButton disabled={disabled} onClick={() => void makeMain(preview.position)}>
               {busy ? 'Saving…' : 'Make profile photo'}
             </ActionButton>}
           <ActionButton secondary disabled={disabled} onClick={() => setRemoving(true)}>Remove photo</ActionButton>
         </>}
       </div>}
-      {state?.revision === preview.revision && !removing &&
-        <PhotoCaptionEditor key={`${preview.revision}:${preview.position}`} owner={owner} revision={preview.revision} position={preview.position} disabled={disabled}/>}
       <ErrorMessage>{error}</ErrorMessage>
       {(reconcile || query.isError || state?.revision !== preview.revision) &&
         <ActionButton secondary disabled={query.isFetching || busy} onClick={() => void reload()}>Reload photos</ActionButton>}
@@ -368,7 +415,9 @@ export function PhotoGalleryPanel({ inline = false, busyRef }: { inline?: boolea
 }
 
 // Optional caption for one photo. It stays with the photo when photos move.
-function PhotoCaptionEditor({ owner, revision, position, disabled }: { owner: string; revision: number; position: number; disabled: boolean }) {
+function PhotoCaptionEditor({ owner, revision, position, disabled, flushRef }: {
+  owner: string; revision: number; position: number; disabled: boolean; flushRef: { current: (() => Promise<boolean>) | null }
+}) {
   const { client } = usePhotoGallery(owner, false)
   const cache = useQueryClient()
   const captions = usePhotoCaptions(owner, revision)
@@ -380,8 +429,8 @@ function PhotoCaptionEditor({ owner, revision, position, disabled }: { owner: st
   const hint = contactDetailsHint(value)
   const changed = draft !== null && draft.trim() !== saved
   const canSave = !disabled && !saving && !captions.isPending && !captions.isError && changed
-  async function save() {
-    if (!client || !canSave) return
+  async function save(): Promise<boolean> {
+    if (!client || !canSave) return false
     setSaving(true)
     setError('')
     try {
@@ -390,10 +439,16 @@ function PhotoCaptionEditor({ owner, revision, position, disabled }: { owner: st
       setDraft(null)
       haptic('success')
       toast(value.trim() ? 'Caption saved' : 'Caption removed')
+      return true
     } catch (failure) {
       setError(failure instanceof Error ? failure.message : 'Caption could not be saved.')
+      return false
     } finally { setSaving(false) }
   }
+  useEffect(() => {
+    flushRef.current = async () => changed ? await save() : true
+    return () => { flushRef.current = null }
+  })
   return <div className="photo-caption-editor">
     <label htmlFor={`photo-caption-${position}`}>Caption <span>(optional)</span></label>
     <div className="photo-caption-row">

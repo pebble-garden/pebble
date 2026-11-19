@@ -154,6 +154,8 @@ button.gallery-thumbnail:focus-visible {
   max-height: min(56dvh, 500px);
   object-fit: contain;
 }
+.photo-preview-modal .gallery-full-photo { min-height: 120px; }
+.photo-preview-modal .gallery-full-photo img { max-height: min(34dvh, 320px); }
 .photo-preview-actions {
   display: grid;
   gap: 8px;
