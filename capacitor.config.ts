@@ -1,7 +1,7 @@
 import type { CapacitorConfig } from '@capacitor/cli'
 
 // Cleartext HTTP (and mixed content) is only for the dev APK, whose backend is the emulator's plain-http
-// 10.0.2.2 host; scripts/build-android-dev.mjs sets CAP_CLEARTEXT=1 for its `cap sync`. Hosted builds get a locked-down WebView.
+// 10.0.2.2 host; set CAP_CLEARTEXT=1 for its `cap sync`. Hosted builds get a locked-down WebView.
 const cleartext = process.env.CAP_CLEARTEXT === '1'
 
 const config: CapacitorConfig = {

@@ -1,5 +1,4 @@
 {
-  "files": ["vite.remote.config.ts"],
   "compilerOptions": {
     "target": "ES2022",
     "useDefineForClassFields": true,
@@ -18,5 +17,5 @@
     "jsx": "react-jsx",
     "types": ["vite/client", "node"]
   },
-  "include": ["api", "shared", "src", "vite.config.ts", "vite.mobile.config.ts", "capacitor.config.ts"]
+  "include": ["shared", "src", "vite.config.ts", "vite.mobile.config.ts", "capacitor.config.ts"]
 }

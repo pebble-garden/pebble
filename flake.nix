@@ -1,5 +1,5 @@
 {
-  description = "Development shell for meet-people";
+  description = "Development shell for Pebble";
 
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
 
@@ -23,9 +23,7 @@
             packages = with pkgs; [
               nodejs_22
               pnpm
-              google-cloud-sdk
-              supabase-cli
-              firebase-tools
+              postgresql_17
             ];
           };
         });

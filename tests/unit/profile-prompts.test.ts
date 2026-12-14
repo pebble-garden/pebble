@@ -1,16 +1,8 @@
-import { readFileSync } from 'node:fs'
 import { expect, it } from 'vitest'
 import {
-  PhotoCaptionsSchema, ProfilePromptsSchema, SavePhotoCaptionSchema, contactDetailsHint, profilePrompts, promptsForMode,
+  PhotoCaptionsSchema, ProfilePromptsSchema, SavePhotoCaptionSchema, contactDetailsHint, promptsForMode,
 } from '../../shared/profile-prompts'
 import { ProfileCustomizationValueSchema, defaultProfileCustomization, sameCustomization } from '../../shared/profile-customization'
-
-it('keeps the prompt catalog identical to the database catalog', () => {
-  const sql = readFileSync('supabase/migrations/20261116050000_photo_captions_prompts.sql', 'utf8')
-  const json = /select '(\{"study-spot"[^']+\})'::jsonb/.exec(sql)
-  expect(json).not.toBeNull()
-  expect(JSON.parse(json![1])).toEqual(Object.fromEntries(profilePrompts.map(prompt => [prompt.id, prompt.audience])))
-})
 
 it('accepts up to three distinct catalog prompts with trimmed answers', () => {
   expect(ProfilePromptsSchema.safeParse([{ id: 'study-spot', answer: 'Library roof' }]).success).toBe(true)
