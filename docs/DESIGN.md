@@ -9,8 +9,7 @@ is read-only; do not copy its simulated data or replace React with its HTML.
 React shell styles live in `src/ui/`; the integrated
 Garden renderer lives in `src/features/garden/`, with artwork in `public/garden/`.
 Other frontend assets live in `public/pebble/`. The old prototype, design-system shell
-and route screens are no longer the application entry. The retained `src/alt` reference
-is not the integrated app. Web and mobile have separate entry points in `src/web/`
+and route screens are no longer the application entry. Web and mobile have separate entry points in `src/web/`
 and `src/mobile/`. Web presents installation status and public events; mobile opens
 login when signed out. This document supersedes their earlier design directions.
 Product UI changes must follow it.
@@ -258,8 +257,7 @@ show simulated success. Use the existing policy contact for manual data requests
 
 ## Prototype parity and age visibility
 
-`FRONTEND-PARITY-REPORT.md` records the screen comparisons and intentional service
-differences. The approved initial release is 18+ across the app. Onboarding/profile
+The approved initial release is 18+ across the app. Onboarding/profile
 save reject under-18 birthdays; database writes enforce the same boundary. Saved
 birthdate corrections require support. Presentation checks never replace backend
 authorization. Do not weaken backend guards in a visual parity change.

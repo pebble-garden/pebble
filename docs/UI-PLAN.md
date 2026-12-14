@@ -201,9 +201,7 @@ after a group appears, leaving the queue, or the event becomes unavailable.
 
 This merge candidate retains latest dev API/schema and deployment configuration,
 including session-scoped query caching, request allowance and readiness checks.
-The Garden and profile parity layers are combined with those features. The earlier
-FRONTEND-PARITY-REPORT.md is a historical pre-merge checkpoint, not the status of
-this combined candidate. No SQL was installed and no deployment was performed.
+The Garden and profile parity layers are combined with those features. No SQL was installed and no deployment was performed.
 Optional capabilities remain unavailable if the target backend has not activated
 them. No new backend contracts were invented for the demo’s unsupported features.
 

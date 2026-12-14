@@ -16,7 +16,7 @@
     "android": "node scripts/android.mjs",
     "typecheck": "tsc --noEmit",
     "lint": "eslint .",
-    "test": "vitest run --config vite.config.ts && node --test tests/doctor.test.mjs tests/scripts/*.test.mjs tests/deployment.test.mjs tests/production-migration-audit.test.mjs tests/production-recovery.test.mjs tools/qa-real-users/*.test.mjs && node src/alt/tests/account-ui.check.cjs",
+    "test": "vitest run --config vite.config.ts && node --test tests/doctor.test.mjs tests/scripts/*.test.mjs tests/deployment.test.mjs tests/production-migration-audit.test.mjs tests/production-recovery.test.mjs tools/qa-real-users/*.test.mjs",
     "test:browser": "node scripts/test-browser.mjs",
     "test:integration": "node scripts/test-integration.mjs",
     "test:hosted": "node scripts/test-hosted.mjs",
