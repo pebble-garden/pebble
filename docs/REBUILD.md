@@ -59,7 +59,7 @@ docs/contract/     behavior of the old backend (reference)
 
 1. Clean up dead files. **Done** (`f8896c5`).
 2. Record the old backend's contract. **Done** (`0f82d27`).
-3. Remove the old backend; scaffold `server/` with database, auth, realtime and jobs.
+3. Remove the old backend; scaffold `server/` with database, auth, realtime and jobs. **Done.**
 4. Port domains: account/profile/photos/settings, garden, usage, safety, search
    locations, friends discovery, dating, connections + messaging, events + picks, push,
    SB Engaged ingestion.
@@ -70,4 +70,13 @@ docs/contract/     behavior of the old backend (reference)
 
 ## Behavior changes from the old backend
 
-Filled in as domains are ported. Each entry names the contract section it changes.
+Each entry names the contract section it changes.
+
+- **Auth** (platform-auth §2): email links point at app pages (`/auth/confirm`, `/auth/reset`,
+  `/auth/email-change`) that POST the token to the API, instead of Supabase hash/code/token_hash
+  grants. Google sign-in returns a single-use exchange code to the app (web URL or
+  `garden.pebble.android://` deep link), never tokens in URLs. Access tokens last 15 minutes
+  (was 60). A Google sign-in that matches an unconfirmed email/password account removes that
+  account's unverified password before linking.
+- **Auth rate limits** are per client IP behind a configurable number of trusted proxy hops,
+  stored in Postgres (was one in-memory bucket keyed by the proxy address).

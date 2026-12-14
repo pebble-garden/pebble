@@ -19,6 +19,17 @@ pnpm dev:mobile   # mobile frontend (Capacitor app source)
 pnpm verify       # lint, unit tests, build
 ```
 
+### Server
+
+```sh
+cp server/.env.example server/.env          # then set AUTH_JWT_SECRET
+pnpm --filter @pebble/server services up    # Postgres + PostGIS and Mailpit (Docker or Podman)
+pnpm --filter @pebble/server dev            # API on :3001, applies migrations on start
+pnpm --filter @pebble/server test           # integration tests against a real database
+```
+
+Mail sent locally appears at http://127.0.0.1:8025.
+
 - Web (`src/web/`): the public site, landing page, events and legal pages.
 - Mobile (`src/mobile/`): the signed-in app, shipped through Capacitor for Android.
 - Design authority: [docs/DESIGN.md](docs/DESIGN.md); route plan: [docs/UI-PLAN.md](docs/UI-PLAN.md).

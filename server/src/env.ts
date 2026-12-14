@@ -1,0 +1,31 @@
+import { z } from 'zod'
+
+const list = z.string().optional().transform(value => (value ?? '').split(',').map(item => item.trim()).filter(Boolean))
+
+const schema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().min(1).max(65535).default(3001),
+  DATABASE_URL: z.string().min(1),
+  APP_URL: z.url(),
+  API_URL: z.url(),
+  CORS_ORIGINS: list,
+  APP_SCHEME: z.string().regex(/^[a-z][a-z0-9.+-]*$/).default('garden.pebble.android'),
+  AUTH_JWT_SECRET: z.string().min(32),
+  SMTP_URL: z.string().optional(),
+  MAIL_FROM: z.string().default('Pebble <no-reply@pebble.garden>'),
+  GOOGLE_CLIENT_ID: z.string().optional(),
+  GOOGLE_CLIENT_SECRET: z.string().optional(),
+  // Number of reverse proxies in front of the API whose X-Forwarded-For entries are trusted.
+  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+})
+
+export type Env = z.infer<typeof schema>
+
+export function loadEnv(source: NodeJS.ProcessEnv = process.env): Env {
+  const parsed = schema.safeParse(source)
+  if (!parsed.success) {
+    const problems = parsed.error.issues.map(issue => `  ${issue.path.join('.')}: ${issue.message}`).join('\n')
+    throw new Error(`Invalid server configuration:\n${problems}`)
+  }
+  return parsed.data
+}
