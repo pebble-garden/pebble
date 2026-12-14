@@ -207,7 +207,6 @@ Focused unit tests validate 50 varied schema-valid profiles, canonical chapter p
 
 ```sh
 pnpm exec vitest run --config vite.config.ts tests/unit/demo-seed.test.ts
-pnpm exec tsc -p tsconfig.demo.json
 pnpm exec tsx tests/integration/offline/demo-scenarios.ts
 # Optional real Auth test; refuses occupied fixture identities:
 pnpm exec tsx tests/integration/offline/demo-seed-real.ts

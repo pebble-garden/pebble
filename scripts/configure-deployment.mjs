@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import process from 'node:process'
 import console from 'node:console'
@@ -19,7 +19,7 @@ export function validateFrontendConfiguration(env) {
   return { branch, sha: env.VITE_BUILD_SHA, supabaseUrl }
 }
 
-export function deploymentConfiguration(env, base) {
+export function deploymentConfiguration(env) {
   const sandbox = env.DEPLOY_ENVIRONMENT === 'sandbox'
   assert.ok(sandbox || env.DEPLOY_ENVIRONMENT === 'production', 'Choose sandbox or production')
   for (const key of ['GCP_PROJECT_ID', 'GCP_REGION', 'GAR_REPOSITORY', 'API_SERVICE', 'API_RUNTIME_ACCOUNT', 'API_SECRET', 'WORKER_JOB', 'WORKER_RUNTIME_ACCOUNT', 'FIREBASE_WEB_SITE_ID', 'FIREBASE_MOBILE_SITE_ID', 'SUPABASE_PROJECT_REF', 'SUPABASE_URL', 'SUPABASE_PUBLISHABLE_KEY']) {
@@ -40,21 +40,13 @@ export function deploymentConfiguration(env, base) {
     if (sandbox) assert.ok(!productionSites.includes(site), 'Sandbox must never overwrite a production site')
     else assert.equal(site, productionSites[index])
   })
-  const hosting = sites.map((site, index) => ({
-    ...base.hosting,
-    site,
-    public: index === 0 ? 'dist/web' : 'dist/mobile',
-    rewrites: base.hosting.rewrites.map(rewrite => rewrite.run ? {
-      ...rewrite, run: { ...rewrite.run, serviceId: env.API_SERVICE, region: env.GCP_REGION },
-    } : rewrite),
-  }))
   const domains = sandbox ? ['web.dev.pebble.garden', 'mobile.dev.pebble.garden'] : ['pebble.garden', 'mobile.pebble.garden']
   const origins = [...domains.map(domain => `https://${domain}`), ...sites.map(site => `https://${site}.web.app`)]
   const nativeSchemes = sandbox ? ['com.cse416.meetpeople', 'com.cse416.meetpeople.dev'] : ['com.cse416.meetpeople']
   const callbackOrigins = [...origins, ...nativeSchemes.map(scheme => `${scheme}://app`)]
   const redirects = callbackOrigins.flatMap(origin => [`${origin}/auth/callback**`, `${origin}/reset-password**`])
   const auth = `project_id = "meet-people"\n\n[auth]\nsite_url = ${JSON.stringify(origins[0])}\nadditional_redirect_urls = ${JSON.stringify(redirects)}\nenable_signup = true\nminimum_password_length = 8\n\n[auth.email]\nenable_confirmations = true\nsecure_password_change = true\n`
-  return { firebase: { hosting }, auth }
+  return { auth }
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
@@ -68,10 +60,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
     console.info(`Validated ${info.branch} frontend configuration.`)
   } else {
     assert.ok(process.env.SUPABASE_ACCESS_TOKEN, 'Missing SUPABASE_ACCESS_TOKEN')
-    const config = deploymentConfiguration(process.env, JSON.parse(readFileSync('firebase.json', 'utf8')))
-    writeFileSync('firebase.deploy.json', JSON.stringify(config.firebase, null, 2) + '\n')
+    const config = deploymentConfiguration(process.env)
     mkdirSync('hosting/deployment/supabase', { recursive: true })
     writeFileSync('hosting/deployment/supabase/config.toml', config.auth)
-    console.info(`Validated ${process.env.DEPLOY_ENVIRONMENT} resource isolation; generated Hosting and Auth configuration.`)
+    console.info(`Validated ${process.env.DEPLOY_ENVIRONMENT} resource isolation; generated Auth configuration.`)
   }
 }

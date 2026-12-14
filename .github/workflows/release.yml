@@ -134,11 +134,6 @@ jobs:
         run: node scripts/deploy-stages.mjs backend
       - name: Deploy services (API, workers, schedules)
         run: node scripts/deploy-stages.mjs services
-      # Each site's pinTag updates the shared Run service; publish sequentially.
-      - name: Deploy web site and pin API revision
-        run: pnpm dlx firebase-tools@15.28.2 deploy --config firebase.deploy.json --only "hosting:$FIREBASE_WEB_SITE_ID" --project "$GCP_PROJECT_ID" --non-interactive
-      - name: Deploy mobile site and pin API revision
-        run: pnpm dlx firebase-tools@15.28.2 deploy --config firebase.deploy.json --only "hosting:$FIREBASE_MOBILE_SITE_ID" --project "$GCP_PROJECT_ID" --non-interactive
       - name: Verify every deployed site and custom domain
         run: |
           web_urls=("https://$FIREBASE_WEB_SITE_ID.web.app")

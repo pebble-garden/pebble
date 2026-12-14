@@ -33,8 +33,8 @@ test('release stages run backend then services in dependency order for each envi
   assert.throws(() => stageSteps('hosting', stageEnv), /backend or services/)
   const release = readFileSync('.github/workflows/release.yml', 'utf8')
   assert.ok(!release.includes('functions deploy'), 'Edge Functions are listed only in deploy-stages.mjs')
-  const order = ['push-reviewed-migrations.mjs --dry-run', 'deploy-stages.mjs backend', 'deploy-stages.mjs services', 'hosting:$FIREBASE_WEB_SITE_ID', 'pnpm test:hosted'].map(step => release.indexOf(step))
-  assert.ok(order.every((index, i) => index > 0 && (i === 0 || index > order[i - 1])), 'preview, backend, services, hosting, smoke')
+  const order = ['push-reviewed-migrations.mjs --dry-run', 'deploy-stages.mjs backend', 'deploy-stages.mjs services', 'pnpm test:hosted'].map(step => release.indexOf(step))
+  assert.ok(order.every((index, i) => index > 0 && (i === 0 || index > order[i - 1])), 'preview, backend, services, smoke')
 })
 
 test('preview and apply use the same reviewed migration ordering guard', () => {
@@ -117,8 +117,7 @@ test('dev and main PRs run CI, main accepts only dev, and releases reuse reviewe
   assert.ok(workflow('prepare').includes('cache-to: type=gha,scope=api,mode=max'), 'Release builds keep a cache readable from main and dev')
 })
 
-test('each environment hosts web and mobile sites on only its own backend and Auth callbacks', () => {
-  const base = JSON.parse(readFileSync('firebase.json', 'utf8'))
+test('each environment uses only its own backend and Auth callbacks', () => {
   const env = {
     DEPLOY_ENVIRONMENT: 'sandbox', GCP_PROJECT_ID: 'example-project', GCP_REGION: 'us-east4', GAR_REPOSITORY: 'meet-people-sandbox',
     API_SERVICE: 'pebble-api-sandbox', API_RUNTIME_ACCOUNT: 'pebble-api-sandbox@example-project.iam.gserviceaccount.com', API_SECRET: 'pebble-supabase-service-role-sandbox',
@@ -126,7 +125,7 @@ test('each environment hosts web and mobile sites on only its own backend and Au
     FIREBASE_WEB_SITE_ID: 'cse416-meet-people-sandbox', FIREBASE_MOBILE_SITE_ID: 'cse416-meet-people-dev',
     SUPABASE_PROJECT_REF: 'wixdiotkntapwrbibaom', SUPABASE_URL: 'https://wixdiotkntapwrbibaom.supabase.co', SUPABASE_PUBLISHABLE_KEY: 'test-public-key',
   }
-  const config = deploymentConfiguration(env, base)
+  const config = deploymentConfiguration(env)
   assert.ok(config.auth.includes('site_url = "https://web.dev.pebble.garden"'))
   assert.ok(config.auth.includes('com.cse416.meetpeople://app/auth/callback**'))
   assert.ok(config.auth.includes('com.cse416.meetpeople://app/reset-password**'))
@@ -137,32 +136,24 @@ test('each environment hosts web and mobile sites on only its own backend and Au
     assert.ok(config.auth.includes(`https://${domain}/reset-password**`))
   }
   assert.ok(!config.auth.includes('https://pebble.garden/'))
-  assert.deepEqual(config.firebase.hosting.map(site => [site.site, site.public]), [
-    ['cse416-meet-people-sandbox', 'dist/web'], ['cse416-meet-people-dev', 'dist/mobile'],
-  ])
-  for (const site of config.firebase.hosting) {
-    assert.equal(site.rewrites[0].run.serviceId, 'pebble-api-sandbox')
-    assert.equal(site.rewrites[0].run.pinTag, true)
-    assert.ok(config.auth.includes(`https://${site.site}.web.app/auth/callback**`))
-    assert.ok(config.auth.includes(`https://${site.site}.web.app/reset-password**`))
+  for (const site of [env.FIREBASE_WEB_SITE_ID, env.FIREBASE_MOBILE_SITE_ID]) {
+    assert.ok(config.auth.includes(`https://${site}.web.app/auth/callback**`))
+    assert.ok(config.auth.includes(`https://${site}.web.app/reset-password**`))
   }
-  assert.throws(() => deploymentConfiguration({ ...env, SUPABASE_PROJECT_REF: 'wacgxhsdhrqigrmqaonc', SUPABASE_URL: 'https://wacgxhsdhrqigrmqaonc.supabase.co' }, base), /production database/)
-  assert.throws(() => deploymentConfiguration({ ...env, SUPABASE_PROJECT_REF: 'abcdefghijklmnopqrst', SUPABASE_URL: 'https://abcdefghijklmnopqrst.supabase.co' }, base), /pebble-sandbox/)
-  assert.throws(() => deploymentConfiguration({ ...env, FIREBASE_WEB_SITE_ID: 'cse416-meet-people' }, base), /production site/)
-  assert.throws(() => deploymentConfiguration({ ...env, FIREBASE_MOBILE_SITE_ID: 'cse416-meet-people' }, base), /production site/)
-  assert.throws(() => deploymentConfiguration({ ...env, FIREBASE_MOBILE_SITE_ID: 'cse416-meet-people-mobile' }, base), /production site/)
-  assert.throws(() => deploymentConfiguration({ ...env, FIREBASE_MOBILE_SITE_ID: env.FIREBASE_WEB_SITE_ID }, base), /distinct/)
-  assert.throws(() => deploymentConfiguration({ ...env, FIREBASE_MOBILE_SITE_ID: undefined }, base))
-  assert.throws(() => deploymentConfiguration({ ...env, API_SECRET: 'pebble-supabase-service-role' }, base))
+  assert.throws(() => deploymentConfiguration({ ...env, SUPABASE_PROJECT_REF: 'wacgxhsdhrqigrmqaonc', SUPABASE_URL: 'https://wacgxhsdhrqigrmqaonc.supabase.co' }), /production database/)
+  assert.throws(() => deploymentConfiguration({ ...env, SUPABASE_PROJECT_REF: 'abcdefghijklmnopqrst', SUPABASE_URL: 'https://abcdefghijklmnopqrst.supabase.co' }), /pebble-sandbox/)
+  assert.throws(() => deploymentConfiguration({ ...env, FIREBASE_WEB_SITE_ID: 'cse416-meet-people' }), /production site/)
+  assert.throws(() => deploymentConfiguration({ ...env, FIREBASE_MOBILE_SITE_ID: 'cse416-meet-people' }), /production site/)
+  assert.throws(() => deploymentConfiguration({ ...env, FIREBASE_MOBILE_SITE_ID: 'cse416-meet-people-mobile' }), /production site/)
+  assert.throws(() => deploymentConfiguration({ ...env, FIREBASE_MOBILE_SITE_ID: env.FIREBASE_WEB_SITE_ID }), /distinct/)
+  assert.throws(() => deploymentConfiguration({ ...env, FIREBASE_MOBILE_SITE_ID: undefined }))
+  assert.throws(() => deploymentConfiguration({ ...env, API_SECRET: 'pebble-supabase-service-role' }))
   const production = deploymentConfiguration({
     ...env, DEPLOY_ENVIRONMENT: 'production', API_SERVICE: 'pebble-api', API_SECRET: 'pebble-supabase-service-role',
     API_RUNTIME_ACCOUNT: 'pebble-api@example-project.iam.gserviceaccount.com', WORKER_JOB: 'pebble-event-group-worker',
     WORKER_RUNTIME_ACCOUNT: 'pebble-event-group-worker@example-project.iam.gserviceaccount.com',
     FIREBASE_WEB_SITE_ID: 'cse416-meet-people', FIREBASE_MOBILE_SITE_ID: 'cse416-meet-people-mobile', SUPABASE_PROJECT_REF: 'wacgxhsdhrqigrmqaonc', SUPABASE_URL: 'https://wacgxhsdhrqigrmqaonc.supabase.co',
-  }, base)
-  assert.deepEqual(production.firebase.hosting.map(site => [site.site, site.public, site.rewrites[0].run.serviceId]), [
-    ['cse416-meet-people', 'dist/web', 'pebble-api'], ['cse416-meet-people-mobile', 'dist/mobile', 'pebble-api'],
-  ])
+  })
   assert.ok(production.auth.includes('site_url = "https://pebble.garden"'))
   for (const domain of ['pebble.garden', 'mobile.pebble.garden']) assert.ok(production.auth.includes(`https://${domain}/auth/callback**`))
   assert.ok(!production.auth.includes('.dev.pebble.garden'))

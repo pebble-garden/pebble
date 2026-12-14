@@ -27,7 +27,6 @@ firebase-debug*.log
 qa/**/log-*.txt
 gha-creds-*.json
 hosting/deployment/
-firebase.deploy.json
 # QA browser helper caches local sign-in tokens here.
 qa/.sessions/
 # QA screenshots stay local; reports reference them by path.

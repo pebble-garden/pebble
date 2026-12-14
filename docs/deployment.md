@@ -241,7 +241,7 @@ older workflow revisions; the new workflow uses the explicit product names.
 The workflow uses `supabase link` and CLI-managed database credentials through the
 discovered pooler. The old `SUPABASE_DB_URL` secret is not consumed.
 
-`scripts/configure-deployment.mjs` creates ignored `firebase.deploy.json` and
+`scripts/configure-deployment.mjs` creates ignored
 `hosting/deployment/supabase/config.toml`. The generated Auth configuration enables
 signup with email confirmation and secure password changes. It allows callback
 and reset routes on the environment's custom domains and `web.app` origins, plus
