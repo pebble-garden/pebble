@@ -1,96 +1,83 @@
-import { expect, test } from '@playwright/test'
+import { expect, test, type Page } from '@playwright/test'
 import { eventId, wiringFixture } from './wiring-fixture'
 
-for (const width of [320, 390, 630]) {
-  test(`event directory matches the demo at ${width}px`, async ({ page }) => {
-    await page.setViewportSize({ width, height: 980 })
-    await page.clock.setFixedTime(new Date("2026-11-01T12:00:00Z"))
-    await wiringFixture(page)
+const day = (offset: number, hour: number) => new Date(Date.UTC(2026, 10, 1 + offset, hour)).toISOString()
+const fixtureEvents = [
+  { id: eventId, title: 'Campus coffee walk', category: 'Social', starts_at: day(0, 18), location_name: 'Library' },
+  { id: 'e0000000-0000-4000-8000-000000000002', title: 'Intramural soccer final', category: 'Competition/Tournament', starts_at: day(1, 20), location_name: 'Athletic Fields' },
+  { id: 'e0000000-0000-4000-8000-000000000003', title: 'Resume workshop', category: 'Workshop', starts_at: day(2, 15), location_name: null },
+  { id: 'e0000000-0000-4000-8000-000000000004', title: 'A cappella showcase with a very long title that has to wrap neatly', category: 'Performance/Showcase', starts_at: day(5, 23), location_name: 'Staller Center for the Arts, Recital Hall' },
+].map(event => ({ description: 'Details.', ends_at: null, address: null, city: null, image_url: null, source: 'sbengaged', source_url: 'https://example.test/e', status: 'active', distance_miles: null, ...event }))
+
+async function fixture(page: Page) {
+  await page.clock.setFixedTime(new Date('2026-11-01T12:00:00Z'))
+  await wiringFixture(page)
+  await page.route('**/api/events?*', route => route.fulfill({ json: { events: fixtureEvents, categories: [], page: 1, hasMore: false } }))
+}
+
+for (const width of [320, 390, 630, 1280]) {
+  test(`event directory lays out by day at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 900 })
+    await fixture(page)
     await page.goto('/events')
-    await expect(page.getByRole('heading', { name: 'Events', exact: true })).toHaveCSS('color', 'rgb(40, 86, 64)')
-    const card = page.locator('.event-card').first()
-    await expect(card).toBeVisible()
-    await expect(card).toHaveCSS('background-color', 'rgb(255, 255, 255)')
-    await expect(card.locator('.event-cta')).toHaveText('See event & people')
-    await expect(card.locator('.event-company')).toContainText('looking for company')
-    await expect(page.getByRole('group', { name: 'Event categories' })).toHaveCount(0)
-    await expect(page.getByLabel('Category', { exact: true })).toHaveCount(0)
-    expect(await page.locator('.event-directory').evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)).toBe(width < 480 ? 1 : 2)
+    await expect(page.getByRole('heading', { name: 'Events', exact: true })).toBeVisible()
+    const row = page.locator('a.ev-row').first()
+    await expect(row).toBeVisible()
+    await expect(row).toHaveCSS('background-color', 'rgb(255, 255, 255)')
+    await expect(page.getByRole('region', { name: /^Today/ })).toBeVisible()
+    await expect(page.getByText(/looking for company|event & people/i)).toHaveCount(0)
+    const columns = await page.locator('.ev-list').first().evaluate(el => getComputedStyle(el).gridTemplateColumns.split(' ').length)
+    expect(columns).toBe(width >= 900 ? 2 : 1)
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-    await page.getByRole('button', { name: 'Filter events', exact: true }).click()
-    await expect(page.getByRole('dialog', { name: 'Filter events' })).toBeVisible()
-    await expect(page.getByLabel('Category', { exact: true })).toHaveValue('')
-    await page.keyboard.press('Escape')
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-    await expect(page.getByRole('button', { name: 'Filter events', exact: true })).toBeFocused()
+    // Rows stay compact enough to scan several per screen.
+    expect((await row.boundingBox())!.height).toBeLessThanOrEqual(110)
+    for (const chip of await page.locator('.ev-chip').all()) {
+      const box = (await chip.boundingBox())!
+      expect(box.height).toBeGreaterThanOrEqual(40)
+    }
+    await page.screenshot({ path: test.info().outputPath(`events-${width}.png`) })
   })
 }
 
-const hostedCategories = [
-  'Music', 'Food', 'Outdoors', 'Creative', 'Social', 'Workshops', 'Dinner/Gala',
-  'Drop-in/Open Space', 'Fundraiser', 'Health Clinic/Screening', 'Info Session/Panel',
-  'Lecture', 'Meeting', 'Rehearsal/Practice', 'Screening', 'Study Session/Group',
-  'Tabling', 'Tour', 'Training', 'Trip/Excursion', 'Workshop', 'Worship/Religious Service',
-]
+test('chips and search filter instantly and live in the URL', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await fixture(page)
+  const reads: URL[] = []
+  page.on('request', request => { if (request.url().includes('/api/events?')) reads.push(new URL(request.url())) })
+  await page.goto('/events')
+  await expect(page.locator('a.ev-row')).toHaveCount(4)
+  await page.getByRole('group', { name: 'Type' }).getByRole('button', { name: 'Sports' }).click()
+  await expect(page.locator('a.ev-row')).toHaveCount(1)
+  await expect(page.getByRole('button', { name: 'Sports' })).toHaveAttribute('aria-pressed', 'true')
+  expect(new URL(page.url()).searchParams.get('type')).toBe('sports')
+  await page.getByRole('button', { name: 'Sports' }).click()
+  await page.getByRole('group', { name: 'When' }).getByRole('button', { name: 'Today' }).click()
+  await expect(page.locator('a.ev-row')).toHaveCount(1)
+  await expect(page.getByRole('heading', { name: 'Campus coffee walk' })).toBeVisible()
+  await page.getByRole('button', { name: 'Any time' }).click()
+  await page.getByRole('searchbox', { name: 'Search events' }).fill('staller')
+  await expect(page.locator('a.ev-row')).toHaveCount(1)
+  expect(new URL(page.url()).searchParams.get('q')).toBe('staller')
+  await page.getByRole('button', { name: 'Clear search' }).click()
+  await expect(page.locator('a.ev-row')).toHaveCount(4)
+  // Filtering never re-reads the directory.
+  expect(reads.every(url => url.searchParams.get('limit') === '50' && !url.searchParams.has('category'))).toBe(true)
+})
 
-for (const viewport of [{ width: 320, height: 568 }, { width: 390, height: 844 }, { width: 1280, height: 800 }]) {
-  test(`large category catalog stays in Filters at ${viewport.width}px`, async ({ page }) => {
-    await page.setViewportSize(viewport)
-    await page.clock.setFixedTime(new Date("2026-11-01T12:00:00Z"))
-    await wiringFixture(page)
-    const requests: URL[] = []
-    await page.route('**/api/events?*', route => {
-      const url = new URL(route.request().url())
-      requests.push(url)
-      return route.fulfill({ json: {
-        events: [{ id: eventId, title: url.searchParams.has('category') ? 'Filtered campus concert' : 'Campus concert', description: null, category: 'Music', starts_at: '2099-11-04T17:00:00Z', ends_at: null, location_name: 'Campus', address: null, city: null, image_url: null, source: 'Campus', source_url: null, status: 'active', distance_miles: null }],
-        categories: hostedCategories, page: Number(url.searchParams.get('page')), hasMore: true,
-      } })
-    })
-    await page.goto('/events')
-    const card = page.locator('.event-card').first()
-    await expect(card).toBeVisible()
-    await page.evaluate(() => document.fonts.ready.then(() => undefined))
-    // Font/layout work can occur between two separate boundingBox calls. Sample
-    // both rectangles in one browser task and retry settling, not the threshold.
-    await expect.poll(() => page.locator('.events-page').evaluate(element => {
-      const heading = element.querySelector('.pagehead')!.getBoundingClientRect()
-      const card = element.querySelector('.event-card')!.getBoundingClientRect()
-      return card.top - heading.bottom
-    })).toBeLessThanOrEqual(20)
-    await expect(page.getByRole('group', { name: 'Event categories' })).toHaveCount(0)
-    await expect(page.getByLabel('Category', { exact: true })).toHaveCount(0)
-    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
-
-    await page.screenshot({ path: test.info().outputPath('events-collapsed.png') })
-    await page.getByRole('button', { name: 'Next', exact: true }).click()
-    await expect(page.getByText('Page 2', { exact: true })).toBeVisible()
-    const filters = page.getByRole('button', { name: 'Filter events', exact: true })
-    const target = (await filters.boundingBox())!
-    expect(target.width).toBeGreaterThanOrEqual(44)
-    expect(target.height).toBeGreaterThanOrEqual(44)
-    await filters.click()
-    const category = page.getByLabel('Category', { exact: true })
-    await expect(category.locator('option')).toHaveCount(hostedCategories.length + 1)
-    await page.screenshot({ path: test.info().outputPath('events-filters.png') })
-    await category.selectOption('Health Clinic/Screening')
-    await expect.poll(() => requests.at(-1)?.searchParams.get('category')).toBe('Health Clinic/Screening')
-    expect(requests.at(-1)?.searchParams.get('page')).toBe('1')
-    await expect(page.getByRole('heading', { name: 'Filtered campus concert', exact: true })).toBeVisible()
-    await expect(page.getByText('Page 1', { exact: true })).toBeVisible()
-    await expect(page.locator('#event-filter-summary')).toHaveText('Category: Health Clinic/Screening')
-
-    await filters.click()
-    await expect(category).toHaveValue('Health Clinic/Screening')
-    await page.keyboard.press('Escape')
-    await expect(filters).toBeFocused()
-    await expect(page.locator('#event-filter-summary')).toBeVisible()
-    await filters.click()
-    await page.getByRole('button', { name: 'Reset filters', exact: true }).click()
-    await expect(page.getByRole('dialog', { name: 'Filter events' })).toHaveCount(0)
-    await expect(page.locator('#event-filter-summary')).toHaveCount(0)
-    // Reset can restore the fresh unfiltered cache without another network read.
-    await expect(page.getByRole('heading', { name: 'Campus concert', exact: true })).toBeVisible()
-    await expect(page.getByText('Page 1', { exact: true })).toBeVisible()
-  })
-}
+test('event detail is a full-bleed screen with facts and a way back', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await fixture(page)
+  await page.goto('/events?type=social')
+  await page.locator('a.ev-row').first().click()
+  await expect(page.getByRole('heading', { name: 'Campus coffee walk', level: 1 })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeHidden()
+  const hero = (await page.locator('.ev-hero').boundingBox())!
+  expect(hero.x).toBe(0)
+  expect(hero.width).toBe(390)
+  await expect(page.getByText('Library', { exact: true })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true)
+  await page.screenshot({ path: test.info().outputPath('event-detail.png'), fullPage: true })
+  await page.getByRole('link', { name: 'All events' }).click()
+  await expect(page).toHaveURL(/\/events\?type=social$/)
+  await expect(page.getByRole('button', { name: 'Social' })).toHaveAttribute('aria-pressed', 'true')
+})

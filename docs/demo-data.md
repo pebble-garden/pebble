@@ -109,6 +109,18 @@ fallback, not a fatal error. Normal shutdown after the current cycle is logged
 separately from failure. These diagnostics add no automatic retries, provisioning
 or schema changes beyond the command's existing explicit `--setup` behavior.
 
+Local events come from the real SB Engaged site, but hosted cron does not run
+locally, so imported events expire after a few days. To import the next 30 days
+of upcoming events (keep `pnpm dev` running; it serves the import functions):
+
+```sh
+pnpm demo events            # events only, about 10 seconds
+pnpm demo events --photos   # also fetch posters: 10 every 5 minutes, the source's limit
+```
+
+The first run switches this local database to producer mode. Rerun it whenever
+the events page looks empty.
+
 To fill all currently available events without rerunning the full profile seed:
 
 ```sh

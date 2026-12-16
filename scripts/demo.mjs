@@ -14,6 +14,7 @@ const actions = {
   active: ['scripts/active-local-demo.ts'],
   remove: ['scripts/active-local-demo.ts', '--action', 'remove'],
   images: ['scripts/backfill-local-event-images.ts'],
+  events: ['scripts/refresh-local-events.ts'],
   'matchmaking-once': ['api/active-friends-worker-main.ts'],
   'dining-scrape': ['scripts/scrape-dining-menus.ts'],
   'dining-preview': ['tools/dining-preview/server.ts'],

@@ -5,6 +5,11 @@
 .skeleton-card { min-width: 0; overflow: hidden; border-radius: 16px; background: #f2ece3; }
 .skeleton-cover { width: 100%; aspect-ratio: 1.7; border-radius: 16px; }
 .skeleton-copy { padding: 14px; }
+.skeleton-event-list { display: grid; gap: 10px; margin-top: 18px; }
+@media (min-width: 900px) { .skeleton-event-list { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.skeleton-event-row { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 14px; align-items: center; padding: 10px; border-radius: 20px; background: #fff; }
+.skeleton-event-row .skeleton-line { margin: 8px 0; }
+.skeleton-event-art { width: 76px; height: 76px; border-radius: 14px; }
 .skeleton-row { display: flex; gap: 14px; align-items: center; min-height: 90px; padding: 16px; border-bottom: 1px solid var(--line,#e7dfd5); }
 .skeleton-row > div { min-width: 0; flex: 1; }
 .skeleton-avatar { height: 48px; width: 48px; border-radius: 50%; flex: none; }

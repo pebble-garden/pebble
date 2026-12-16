@@ -38,11 +38,11 @@ test('account initialization uses branded startup, then page navigation uses ske
     await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeVisible()
     await expect(page.locator('.pebble-boot')).toHaveCount(0)
     events.release()
-    await expect(page.locator('.event-card').first()).toBeVisible()
+    await expect(page.locator('a.ev-row').first()).toBeVisible()
     await expect(page.locator('[data-skeleton=events]')).toHaveCount(0)
     await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Profile', exact: true }).click()
     await page.getByRole('navigation', { name: 'Main navigation' }).getByRole('link', { name: 'Events', exact: true }).click()
-    await expect(page.locator('.event-card').first()).toBeVisible()
+    await expect(page.locator('a.ev-row').first()).toBeVisible()
     await expect(page.locator('[data-skeleton=events]')).toHaveCount(0)
   } finally { account.release(); events.release() }
 })
@@ -68,7 +68,7 @@ test('leaving a pending destination cannot reveal its skeleton or data over the 
     await expect(page.getByRole('heading', { name: 'Profile', exact: true })).toBeVisible()
     events.release()
     await expect(page.locator('[data-skeleton=events]')).toHaveCount(0)
-    await expect(page.locator('.event-card')).toHaveCount(0)
+    await expect(page.locator('a.ev-row')).toHaveCount(0)
     await expect(page.locator('.pebble-boot')).toHaveCount(0)
   } finally { events.release() }
 })
@@ -129,18 +129,24 @@ test('Garden artwork failure replaces its skeleton with an explicit asset-only r
   await expect(page.locator('.garden-canvas')).toBeVisible()
 })
 
-test('pending image regions do not hide loaded event text and failure falls back locally', async ({ page }) => {
+test('pending posters do not hide loaded event text and a failed poster falls back to type art', async ({ page }) => {
   const image = gate()
   await wiringFixture(page)
-  await page.route('**/images/event-placeholder.svg', async route => { await image.promise; await route.abort() })
+  await page.route('**/api/events?*', route => route.fulfill({ json: { events: [{
+    id: 'e0000000-0000-4000-8000-000000000001', title: 'Poster event', description: null, category: 'Social',
+    starts_at: '2099-11-03T17:00:00Z', ends_at: null, location_name: null, address: null, city: null,
+    image_url: 'https://posters.example.test/poster.png', source: 'Campus', source_url: null, status: 'active', distance_miles: null,
+  }], categories: [], page: 1, hasMore: false } }))
+  await page.route('https://posters.example.test/**', async route => { await image.promise; await route.abort() })
   try {
     await page.goto('/events')
-    await expect(page.locator('.event-card h3').first()).toBeVisible()
-    await expect(page.locator('.event-image[data-media-pending]').first()).toBeVisible()
+    await expect(page.locator('a.ev-row h4').first()).toBeVisible()
+    await expect(page.locator('.ev-thumb-image[data-media-pending]').first()).toBeAttached()
     await expect(page.locator('[data-skeleton=events]')).toHaveCount(0)
     image.release()
-    await expect(page.locator('.event-image[data-media-pending]')).toHaveCount(0)
-    await expect(page.locator('.event-card h3').first()).toBeVisible()
+    await expect(page.locator('.ev-thumb-image')).toBeHidden()
+    await expect(page.locator('a.ev-row .ev-art > .ev-glyph')).toBeVisible()
+    await expect(page.locator('a.ev-row h4').first()).toBeVisible()
   } finally { image.release() }
 })
 

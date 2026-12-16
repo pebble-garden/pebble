@@ -53,7 +53,7 @@ it('web event browsing reads the registry without private group controls', async
   expect(await screen.findByRole('heading', { name: event.title })).toBeTruthy()
   expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/api/events?'), expect.anything())
   expect(screen.getByRole('link', { name: 'Get Pebble' }).getAttribute('href')).toBe('/#install')
-  fireEvent.click(screen.getByRole('link', { name: 'Campus coffee walk: see event and people' }))
+  fireEvent.click(screen.getByRole('link', { name: /Campus coffee walk/ }))
   expect(await screen.findByText('Meet at the library.')).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Get Pebble to find a group' }).getAttribute('href')).toBe('/#install')
   expect(screen.queryByRole('button', { name: 'Join group queue' })).toBeNull()

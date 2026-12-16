@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -14,20 +14,63 @@ function stub(status: number, body: unknown) {
 function wrap(ui: React.ReactNode, path = '/events') {
   return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter></QueryClientProvider>)
 }
+const later = { ...base, id: '22222222-2222-4222-8222-222222222222', title: 'Later', category: 'Workshop', starts_at: new Date(Date.now() + 3 * 86400e3).toISOString(), ends_at: null }
 
-it('labels a started event and hides the find-people promise on its card', async () => {
-  stub(200, { events: [{ ...base, starts_at: new Date(Date.now() - 3600e3).toISOString() }, { ...base, id: '22222222-2222-4222-8222-222222222222', title: 'Later', starts_at: new Date(Date.now() + 86400e3).toISOString() }], categories: [], page: 1, hasMore: false })
+it('puts a started event under Happening now and makes no promise about people', async () => {
+  stub(200, { events: [{ ...base, starts_at: new Date(Date.now() - 3600e3).toISOString() }, later], categories: [], page: 1, hasMore: false })
   wrap(<Events />)
-  await screen.findByText('Festival')
-  expect(screen.getAllByText('Happening now')).toHaveLength(1)
-  expect(screen.getAllByText('Find people looking for company')).toHaveLength(1)
+  const live = await screen.findByRole('region', { name: 'Happening now' })
+  expect(within(live).getByRole('heading', { name: 'Festival' })).toBeTruthy()
+  expect(within(live).getByText('Now')).toBeTruthy()
+  expect(screen.queryByText(/looking for company|event & people/i)).toBeNull()
+  expect(screen.getByText('2 events')).toBeTruthy()
 })
 
-it('hides the find-people line on a started event detail', async () => {
+it('filters by type and search on the device and offers a way back', async () => {
+  stub(200, { events: [{ ...base, starts_at: new Date(Date.now() + 3600e3).toISOString() }, later], categories: [], page: 1, hasMore: false })
+  wrap(<Events />)
+  await screen.findByRole('heading', { name: 'Later' })
+  fireEvent.click(screen.getByRole('button', { name: 'Learn' }))
+  expect(screen.queryByRole('heading', { name: 'Festival' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Learn' }).getAttribute('aria-pressed')).toBe('true')
+  fireEvent.change(screen.getByRole('searchbox', { name: 'Search events' }), { target: { value: 'nothing like this' } })
+  expect(screen.getByRole('heading', { name: 'No events match' })).toBeTruthy()
+  fireEvent.click(screen.getAllByRole('button', { name: 'Clear filters' })[0])
+  expect(screen.getByRole('heading', { name: 'Festival' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Later' })).toBeTruthy()
+})
+
+it('points to the next event when a time window is empty', async () => {
+  stub(200, { events: [later], categories: [], page: 1, hasMore: false })
+  wrap(<Events />, '/events?when=today')
+  await screen.findByRole('heading', { name: 'Nothing today' })
+  fireEvent.click(screen.getByRole('button', { name: 'Show all upcoming' }))
+  expect(await screen.findByRole('heading', { name: 'Later' })).toBeTruthy()
+})
+
+it('says so when there are no events at all', async () => {
+  stub(200, { events: [], categories: [], page: 1, hasMore: false })
+  wrap(<Events />)
+  expect(await screen.findByRole('heading', { name: 'Quiet on campus right now' })).toBeTruthy()
+})
+
+it('shows facts and folds a long description on the detail page', async () => {
+  stub(200, { ...base, starts_at: new Date(Date.now() + 86400e3).toISOString(), ends_at: null, description: 'Line\n'.repeat(12), source_url: 'https://example.test/e' })
+  wrap(<Routes><Route path="/events/:id" element={<EventDetail />} /></Routes>, '/events/11111111-1111-4111-8111-111111111111')
+  await screen.findByRole('heading', { name: 'Festival', level: 1 })
+  expect(screen.getByText('Park')).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'Add to calendar' })).toBeTruthy()
+  expect(screen.getByRole('link', { name: 'View listing' }).getAttribute('href')).toBe('https://example.test/e')
+  const more = screen.getByRole('button', { name: 'Show more' })
+  fireEvent.click(more)
+  expect(more.getAttribute('aria-expanded')).toBe('true')
+})
+
+it('offers no calendar link once an event has started', async () => {
   stub(200, { ...base, starts_at: new Date(Date.now() - 3600e3).toISOString() })
   wrap(<Routes><Route path="/events/:id" element={<EventDetail />} /></Routes>, '/events/11111111-1111-4111-8111-111111111111')
-  await screen.findByText('Festival')
-  expect(screen.queryByText('Find people looking for company')).toBeNull()
+  await screen.findByRole('heading', { name: 'Festival', level: 1 })
+  expect(screen.queryByRole('link', { name: 'Add to calendar' })).toBeNull()
 })
 
 it('explains an unavailable event calmly without a reload button', async () => {

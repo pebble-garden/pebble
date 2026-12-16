@@ -143,17 +143,16 @@ test('Discover portraits do not inherit generic mobile card padding', async ({ p
   expect(bounds.width).toBe(350);
 });
 
-test('event details use the demo header, cover and full-height mobile surface', async ({ page }) => {
+test('event details open full-bleed with the navigation hidden', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await wiringFixture(page);
   await page.goto('/events');
-  await page.locator('.event-card').first().click();
-  await expect(page.locator('.event-detail-header h1')).toBeVisible();
+  await page.locator('a.ev-row').first().click();
+  await expect(page.locator('.ev-detail-head h1')).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Main navigation' })).toBeHidden();
-  const image = (await page.locator('.event-cover').boundingBox())!;
-  expect(image.x).toBe(0);
-  expect(image.width).toBe(390);
-  expect(image.height).toBe(280);
-  await page.getByRole('link', { name: 'Close event', exact: true }).click();
+  const hero = (await page.locator('.ev-hero').boundingBox())!;
+  expect(hero.x).toBe(0);
+  expect(hero.width).toBe(390);
+  await page.getByRole('link', { name: 'All events', exact: true }).click();
   await expect(page).toHaveURL(/\/events$/);
 });

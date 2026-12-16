@@ -121,12 +121,10 @@ it('never evicts an observed view, an in-flight read, or unresolved discovery ac
   let finish!: (value: string) => void
   const pending = client.fetchQuery({ queryKey: ['pending'], queryFn: () => new Promise<string>(resolve => { finish = resolve }) })
   client.setQueryData(['discovery-deck', 'Friends'], { outcomes: [{ state: 'uncertain' }] })
-  client.setQueryData(['event-categories'], ['A previously loaded category'])
   for (let index = 0; index < 40; index++) client.setQueryData(['unused', index], index)
   await Promise.resolve()
   expect(client.getQueryData(['visible'])).toBe('visible')
   expect(client.getQueryState(['pending'])?.fetchStatus).toBe('fetching')
   expect(client.getQueryData(['discovery-deck', 'Friends'])).toEqual({ outcomes: [{ state: 'uncertain' }] })
-  expect(client.getQueryData(['event-categories'])).toEqual(['A previously loaded category'])
   finish('finished'); await pending
 })

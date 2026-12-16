@@ -14,7 +14,6 @@ export function createSessionQueryClient() {
   const cache = client.getQueryCache(), recency = new Map<Query, number>()
   let clock = 0, scheduled = false
   const protectedRead = (query: Query) => {
-    if (query.queryKey[0] === 'event-categories') return true
     if (query.queryKey[0] !== 'discovery-deck') return false
     const deck = query.state.data as { outcomes?: { state: string }[] } | undefined
     // Delivery uncertainty is action state, not disposable display data.

@@ -1,0 +1,294 @@
+/* Events directory and detail. Self-contained: the older event rules in
+   style.css, wiring.css and refresh/ target class names these screens no longer use. */
+
+:root :is(.ev-page, .ev-detail, .ev-poster-dialog) {
+  --ev-ink: #2a2421;
+  --ev-muted: #6f645b;
+  --ev-line: #ebe2d8;
+  --ev-surface: #fff;
+  --ev-canvas: #faf6f1;
+  --ev-accent: #1f5a3f;
+  --ev-accent-soft: #e5f0e8;
+  --ev-primary: #9d503d;
+  --ev-primary-soft: #f7e6de;
+  --ev-shadow: 0 1px 2px #4934210d, 0 6px 20px #4934210f;
+  --ev-shadow-lift: 0 2px 4px #4934210f, 0 12px 28px #49342124;
+  --ev-display: var(--font-display, 'Manrope Variable', 'Manrope', system-ui, sans-serif);
+  --ev-body: var(--font-body, 'DM Sans Variable', 'DM Sans', system-ui, sans-serif);
+  font-family: var(--ev-body);
+  color: var(--ev-ink);
+}
+
+/* Each type has a soft tint and a readable tone (4.5:1 on its tint). */
+.ev-type-social   { --ev-tint: #f9e5dc; --ev-tone: #9a4630; }
+.ev-type-sports   { --ev-tint: #dff0e6; --ev-tone: #1d6043; }
+.ev-type-arts     { --ev-tint: #f6e1ea; --ev-tone: #9b3a5b; }
+.ev-type-learn    { --ev-tint: #e2eaf6; --ev-tone: #2f5486; }
+.ev-type-wellness { --ev-tint: #dcf0ee; --ev-tone: #1c6a63; }
+.ev-type-clubs    { --ev-tint: #f5ecd5; --ev-tone: #7c5d14; }
+.ev-type-other    { --ev-tint: #efe8e1; --ev-tone: #5f554c; }
+
+.ev-glyph { width: 20px; height: 20px; flex: none; }
+
+/* ---------- Directory ---------- */
+
+:root .ev-page { max-width: 1040px; margin: 0 auto; padding-bottom: 32px; }
+:root .ev-page .ev-head h2 {
+  margin: 0; font-family: var(--ev-display); font-size: 32px; font-weight: 800;
+  line-height: 1.1; letter-spacing: -.9px; color: var(--ev-ink);
+}
+:root .ev-page .ev-lede { margin: 6px 0 0; color: var(--ev-muted); font-size: 15px; line-height: 1.5; }
+
+/* Search and chips stay reachable while scrolling a long day list. */
+:root .ev-page .ev-controls {
+  position: sticky; top: var(--development-toolbar-height, 0px); z-index: 6;
+  display: grid; gap: 10px; margin: 18px -4px 0; padding: 10px 4px;
+  background: color-mix(in srgb, var(--ev-canvas) 92%, transparent);
+  backdrop-filter: blur(10px);
+}
+:root .ev-page .ev-search {
+  display: flex; align-items: center; gap: 10px; min-height: 52px; margin: 0; padding: 0 6px 0 16px;
+  border: 1px solid var(--ev-line); border-radius: 16px; background: var(--ev-surface);
+  box-shadow: 0 1px 2px #4934210a; color: var(--ev-muted); font-weight: 500;
+}
+:root .ev-page .ev-search:focus-within { border-color: var(--ev-accent); box-shadow: 0 0 0 3px #1f5a3f26; }
+/* [type] outranks the app-wide field style, which would draw a second box. */
+:root .ev-page .ev-search input[type="search"] {
+  flex: 1; min-width: 0; height: 50px; min-height: 0; margin: 0; padding: 0;
+  border: 0; border-radius: 0; outline: 0; background: transparent; box-shadow: none;
+  color: var(--ev-ink); font: 500 16px/1.2 var(--ev-body);
+}
+:root .ev-page .ev-search input[type="search"]:focus-visible { border: 0; outline: 0; box-shadow: none; }
+:root .ev-page .ev-search input::placeholder { color: #8f8378; }
+:root .ev-page .ev-search input::-webkit-search-cancel-button { display: none; }
+:root .ev-page .ev-search-clear {
+  display: grid; place-items: center; width: 40px; height: 40px; padding: 0;
+  border: 0; border-radius: 12px; background: transparent; color: var(--ev-muted); cursor: pointer;
+}
+:root .ev-page .ev-search-clear:hover { background: #f2ebe3; color: var(--ev-ink); }
+
+:root .ev-page .ev-chips {
+  display: flex; gap: 8px; margin: 0 -4px; padding: 2px 4px;
+  overflow-x: auto; scrollbar-width: none; overscroll-behavior-x: contain;
+}
+:root .ev-page .ev-chips::-webkit-scrollbar { display: none; }
+@media (max-width: 800px) {
+  /* Fading the trailing edge shows that the row scrolls. */
+  :root .ev-page .ev-chips { padding-right: 28px; mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); -webkit-mask-image: linear-gradient(90deg, #000 calc(100% - 36px), transparent); }
+}
+@media (min-width: 801px) { :root .ev-page .ev-chips { flex-wrap: wrap; overflow: visible; } }
+:root .ev-page .ev-chip {
+  display: inline-flex; align-items: center; gap: 6px; flex: none; min-height: 42px; margin: 0; padding: 0 16px;
+  border: 1px solid var(--ev-line); border-radius: 999px; background: var(--ev-surface);
+  color: var(--ev-ink); font: 600 14px/1 var(--ev-body); white-space: nowrap; cursor: pointer;
+  box-shadow: none; transition: background-color .15s, border-color .15s, color .15s, transform .1s;
+}
+:root .ev-page .ev-chip .ev-glyph { width: 17px; height: 17px; color: var(--ev-tone, currentColor); }
+:root .ev-page .ev-chip:hover { border-color: #d9cdbf; background: #fffcf8; }
+:root .ev-page .ev-chip:active { transform: scale(.97); }
+:root .ev-page .ev-chip[aria-pressed="true"] { border-color: var(--ev-ink); background: var(--ev-ink); color: #fff; }
+:root .ev-page .ev-chip[class*="ev-type-"][aria-pressed="true"] { border-color: var(--ev-tone); background: var(--ev-tone); }
+:root .ev-page .ev-chip[aria-pressed="true"] .ev-glyph { color: currentColor; }
+
+:root .ev-page .ev-count {
+  display: flex; align-items: center; gap: 14px; min-height: 32px; margin: 4px 0 0;
+  color: var(--ev-muted); font-size: 14px; font-weight: 600;
+}
+:root :is(.ev-page, .ev-detail) .ev-text-button {
+  min-height: 32px; margin: 0; padding: 0; border: 0; background: none; box-shadow: none;
+  color: var(--ev-accent); font: 700 14px/1 var(--ev-body); cursor: pointer;
+  text-decoration: underline; text-decoration-color: #1f5a3f55; text-underline-offset: 3px;
+}
+:root :is(.ev-page, .ev-detail) .ev-text-button:hover { text-decoration-color: currentColor; }
+
+:root .ev-page .ev-day { margin-top: 22px; }
+:root .ev-page .ev-day h3 {
+  display: flex; align-items: baseline; gap: 8px; margin: 0 0 10px;
+  font-family: var(--ev-display); font-size: 19px; font-weight: 800; letter-spacing: -.3px; color: var(--ev-ink);
+}
+:root .ev-page .ev-day h3 > span:not(.ev-live-dot) { color: var(--ev-muted); font-family: var(--ev-body); font-size: 14px; font-weight: 500; letter-spacing: 0; }
+:root .ev-page .ev-day h3.ev-day-live { align-items: center; color: var(--ev-primary); }
+.ev-live-dot {
+  width: 9px; height: 9px; flex: none; border-radius: 50%; background: var(--ev-primary);
+  box-shadow: 0 0 0 0 #9d503d66; animation: ev-pulse 1.8s ease-out infinite;
+}
+@keyframes ev-pulse { 70% { box-shadow: 0 0 0 9px #9d503d00; } 100% { box-shadow: 0 0 0 0 #9d503d00; } }
+
+:root .ev-page .ev-list { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
+@media (min-width: 900px) { :root .ev-page .ev-list { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; } }
+:root .ev-page .ev-list > li { min-width: 0; margin: 0; }
+
+:root .ev-page a.ev-row {
+  display: grid; grid-template-columns: 76px minmax(0, 1fr) 18px; align-items: center; gap: 14px;
+  height: 100%; padding: 10px 12px 10px 10px; border-radius: 20px; background: var(--ev-surface);
+  box-shadow: var(--ev-shadow); color: var(--ev-ink); text-decoration: none;
+  transition: box-shadow .2s, transform .2s;
+}
+:root .ev-page a.ev-row:hover { box-shadow: var(--ev-shadow-lift); transform: translateY(-1px); }
+:root .ev-page a.ev-row:active { transform: scale(.99); }
+:root .ev-page a.ev-row:focus-visible { outline: 3px solid var(--ev-accent); outline-offset: 3px; }
+
+.ev-art {
+  position: relative; display: grid; place-items: center; overflow: hidden;
+  background: var(--ev-tint); color: var(--ev-tone);
+}
+.ev-art > .ev-glyph { width: 42%; height: 42%; stroke-width: 1.6; }
+.ev-art > .ev-thumb-image {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0;
+  border-radius: 0; object-fit: cover; background: var(--ev-tint);
+}
+:root .ev-page .ev-row-art { width: 76px; height: 76px; border-radius: 14px; }
+
+:root .ev-page .ev-row-main { display: grid; gap: 3px; min-width: 0; }
+:root .ev-page .ev-row-meta { display: flex; align-items: center; gap: 8px; min-width: 0; font-size: 13px; line-height: 1.3; white-space: nowrap; }
+:root .ev-page .ev-row-meta > :not(.ev-row-type) { flex: none; }
+:root .ev-page .ev-row-time { color: var(--ev-accent); font-weight: 700; font-variant-numeric: tabular-nums; }
+:root .ev-page .ev-row-type { min-width: 0; overflow: hidden; text-overflow: ellipsis; color: var(--ev-tone); font-weight: 600; }
+:root .ev-page .ev-row-type::before { content: '·'; margin-right: 8px; color: #b3a79c; }
+.ev-badge-live {
+  padding: 3px 7px; border-radius: 999px; background: var(--ev-primary); color: #fff;
+  font-size: 11px; font-weight: 800; letter-spacing: .4px; text-transform: uppercase;
+}
+:root .ev-page .ev-row-title {
+  display: -webkit-box; margin: 0; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2;
+  font-family: var(--ev-body); font-size: 16px; font-weight: 700; line-height: 1.3; letter-spacing: -.1px;
+  color: var(--ev-ink); overflow-wrap: anywhere;
+}
+:root .ev-page .ev-row-place { display: flex; align-items: center; gap: 4px; min-width: 0; color: var(--ev-muted); font-size: 13px; }
+:root .ev-page .ev-row-place .ev-glyph { width: 15px; height: 15px; }
+:root .ev-page .ev-row-place > span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+:root .ev-page .ev-row-chevron { width: 18px; height: 18px; color: #b3a79c; rotate: 180deg; }
+
+:root :is(.ev-page, .ev-detail) .ev-empty {
+  display: grid; justify-items: center; gap: 8px; margin: 18px 0; padding: 36px 24px;
+  border-radius: 22px; background: var(--ev-surface); box-shadow: var(--ev-shadow); text-align: center;
+}
+:root :is(.ev-page, .ev-detail) .ev-empty h3 { margin: 6px 0 0; font-family: var(--ev-display); font-size: 20px; font-weight: 800; color: var(--ev-ink); }
+:root :is(.ev-page, .ev-detail) .ev-empty p { max-width: 34ch; margin: 0 0 8px; color: var(--ev-muted); font-size: 15px; line-height: 1.5; }
+.ev-empty-art { width: 64px; height: 64px; border-radius: 50%; }
+
+@media (max-width: 800px) {
+  .shell > main:has(> .ev-page) { padding: 20px 16px 24px; }
+  :root .ev-page .ev-head h2 { font-size: 30px; }
+}
+
+/* ---------- Detail ---------- */
+
+:root .ev-detail.event-detail {
+  position: relative; display: block; max-width: 720px; min-height: 0; margin: 0 auto; padding: 0 0 40px;
+  border-radius: 0; background: transparent;
+}
+:root .ev-detail .ev-back {
+  display: inline-flex; align-items: center; gap: 2px; min-height: 44px; margin: 0 0 8px -8px; padding: 0 14px 0 6px;
+  border-radius: 999px; color: var(--ev-ink); font-size: 15px; font-weight: 600; text-decoration: none;
+}
+:root .ev-detail .ev-back:hover { background: #f2ebe3; }
+:root .ev-detail .ev-back .ev-glyph { width: 22px; height: 22px; }
+
+:root .ev-detail .ev-hero {
+  position: relative; display: grid; place-items: center; height: clamp(240px, 42vw, 400px);
+  overflow: hidden; border-radius: 26px; background: var(--ev-tint); color: var(--ev-tone);
+}
+:root .ev-detail .ev-hero.ev-hero-art { height: 168px; }
+:root .ev-detail .ev-hero.ev-hero-art > .ev-glyph { width: 64px; height: 64px; stroke-width: 1.5; }
+:root .ev-detail .ev-hero-backdrop {
+  position: absolute; inset: -24px; width: calc(100% + 48px); height: calc(100% + 48px); max-width: none;
+  object-fit: cover; filter: blur(26px) saturate(1.15); opacity: .55; pointer-events: none;
+}
+:root .ev-detail .ev-hero-poster {
+  position: absolute; inset: 0; display: grid; place-items: center; margin: 0; padding: 18px;
+  border: 0; border-radius: 0; background: transparent; box-shadow: none; cursor: zoom-in;
+}
+:root .ev-detail .ev-hero-image {
+  width: 100%; height: 100%; max-width: none; margin: 0; border-radius: 0; object-fit: contain;
+  filter: drop-shadow(0 10px 24px #2a242140);
+}
+:root .ev-detail .ev-hero-expand {
+  position: absolute; right: 14px; bottom: 14px; display: grid; place-items: center; width: 38px; height: 38px;
+  border-radius: 50%; background: #fffffff0; color: var(--ev-ink); box-shadow: var(--ev-shadow);
+}
+:root .ev-detail .ev-hero-expand .ev-glyph { width: 18px; height: 18px; }
+:root .ev-detail .ev-hero-poster:focus-visible { outline: 3px solid var(--ev-accent); outline-offset: -6px; }
+
+:root .ev-detail .ev-detail-head { margin: 22px 0 18px; }
+:root .ev-detail .ev-type-pill {
+  display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px 6px 10px; border-radius: 999px;
+  background: var(--ev-tint); color: var(--ev-tone); font-size: 13px; font-weight: 700;
+}
+:root .ev-detail .ev-type-pill .ev-glyph { width: 16px; height: 16px; }
+:root .ev-detail .ev-detail-head h1 {
+  margin: 12px 0 0; font-family: var(--ev-display); font-size: clamp(28px, 4.5vw, 38px); font-weight: 800;
+  line-height: 1.12; letter-spacing: -1px; color: var(--ev-ink); overflow-wrap: anywhere;
+}
+
+:root .ev-detail .ev-facts {
+  margin: 0 0 18px; padding: 4px 18px; list-style: none;
+  border-radius: 22px; background: var(--ev-surface); box-shadow: var(--ev-shadow);
+}
+:root .ev-detail .ev-facts > li { display: grid; grid-template-columns: 42px minmax(0, 1fr) auto; align-items: center; gap: 14px; margin: 0; padding: 14px 0; }
+:root .ev-detail .ev-facts > li + li { border-top: 1px solid var(--ev-line); }
+:root .ev-detail .ev-fact-icon { display: grid; place-items: center; width: 42px; height: 42px; border-radius: 13px; background: var(--ev-accent-soft); color: var(--ev-accent); }
+:root .ev-detail .ev-fact-text { display: grid; gap: 2px; min-width: 0; }
+:root .ev-detail .ev-fact-text strong { font-size: 15px; font-weight: 700; line-height: 1.35; overflow-wrap: anywhere; }
+:root .ev-detail .ev-fact-text span { color: var(--ev-muted); font-size: 14px; line-height: 1.4; }
+:root .ev-detail .ev-fact-action {
+  display: inline-flex; align-items: center; min-height: 38px; padding: 0 14px; border-radius: 999px;
+  background: var(--ev-accent-soft); color: var(--ev-accent); font-size: 14px; font-weight: 700;
+  white-space: nowrap; text-decoration: none;
+}
+:root .ev-detail .ev-fact-action:hover { background: #d3e7da; }
+@media (max-width: 420px) {
+  :root .ev-detail .ev-facts > li { grid-template-columns: 42px minmax(0, 1fr); row-gap: 10px; }
+  :root .ev-detail .ev-fact-action { grid-column: 2; justify-self: start; }
+}
+
+/* The app's group queue renders here; give it the same card treatment. */
+:root .ev-detail .event-group-controls {
+  margin: 0 0 18px; padding: 20px; border-radius: 22px; background: var(--ev-surface); box-shadow: var(--ev-shadow);
+}
+:root .ev-detail .event-group-heading { margin: 0 0 6px; font-family: var(--ev-display); font-size: 19px; font-weight: 800; }
+
+:root .ev-detail .ev-cta {
+  display: grid; grid-template-columns: 48px minmax(0, 1fr); align-items: center; gap: 14px; margin: 0 0 18px; padding: 20px;
+  border-radius: 22px; background: var(--ev-primary-soft);
+}
+:root .ev-detail .ev-cta > p { grid-column: 1 / -1; margin: 0; color: var(--ev-muted); }
+:root .ev-detail .ev-cta-icon { display: grid; place-items: center; width: 48px; height: 48px; border-radius: 50%; background: #fff; color: var(--ev-primary); }
+:root .ev-detail .ev-cta h2 { margin: 0; font-family: var(--ev-display); font-size: 19px; font-weight: 800; }
+:root .ev-detail .ev-cta div > p { margin: 3px 0 0; color: #5d5249; font-size: 14px; line-height: 1.45; }
+:root .ev-detail .ev-cta .btn { grid-column: 1 / -1; width: 100%; margin: 0; }
+
+:root .ev-detail .ev-about h2 { margin: 26px 0 8px; font-family: var(--ev-display); font-size: 19px; font-weight: 800; }
+:root .ev-detail .ev-description { margin: 0 0 6px; color: #3d3530; font-size: 16px; line-height: 1.65; white-space: pre-line; overflow-wrap: anywhere; }
+:root .ev-detail .ev-description.ev-clamped {
+  display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 7;
+  mask-image: linear-gradient(#000 65%, transparent); -webkit-mask-image: linear-gradient(#000 65%, transparent);
+}
+
+.ev-poster-full { display: block; width: 100%; height: auto; max-height: 78dvh; margin: 0 auto; border-radius: 12px; object-fit: contain; }
+
+@media (max-width: 800px) {
+  .shell > main:has(> .ev-detail) { padding: 0; }
+  :root .ev-detail.event-detail { padding: 0 16px calc(32px + env(safe-area-inset-bottom)); }
+  /* The back control floats over the cover, which runs edge to edge. */
+  :root .ev-detail .ev-detail-bar {
+    position: absolute; top: calc(12px + env(safe-area-inset-top)); left: 12px; z-index: 5;
+  }
+  :root .ev-detail .ev-detail-bar .ev-back { margin: 0; background: #fffffff0; box-shadow: var(--ev-shadow-lift); backdrop-filter: blur(6px); }
+  :root .ev-detail > .ev-back { margin-top: 12px; }
+  :root .ev-detail .ev-hero { height: min(56dvh, 340px); margin: 0 -16px; border-radius: 0 0 28px 28px; }
+  :root .ev-detail .ev-hero.ev-hero-art { height: 200px; padding-top: env(safe-area-inset-top); }
+  :root .ev-detail .ev-hero-poster { padding: calc(64px + env(safe-area-inset-top)) 18px 18px; }
+  /* Public visitors keep "Get Pebble" within thumb reach. */
+  :root .ev-detail.ev-detail-public .ev-cta .btn {
+    position: fixed; right: 16px; bottom: calc(14px + env(safe-area-inset-bottom)); left: 16px; z-index: 20;
+    width: auto; box-shadow: 0 10px 28px #49342140;
+  }
+  :root .ev-detail.ev-detail-public:has(.ev-cta .btn) { padding-bottom: calc(100px + env(safe-area-inset-bottom)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ev-live-dot { animation: none; }
+  :root .ev-page a.ev-row, :root .ev-page .ev-chip { transition: none; }
+  :root .ev-page a.ev-row:hover, :root .ev-page a.ev-row:active, :root .ev-page .ev-chip:active { transform: none; }
+}

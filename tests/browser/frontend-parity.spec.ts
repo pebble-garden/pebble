@@ -114,23 +114,17 @@ for(const width of [390,1280])test(`prototype profile overview, preview, setting
  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true)
 })
 
-test('Events accepts new responses without counts and Reset restores All without a stuck loader',async({page})=>{
+test('Events accepts new responses without counts and Clear filters restores everything',async({page})=>{
  await page.route('**/src/mobile/main.tsx*',route=>route.fulfill({contentType:'application/javascript',body:'import "/src/main.tsx"'}))
  await wiringFixture(page,{guest:true})
- const event={id:eventId,title:'A real API-shaped event',description:null,category:'Music',starts_at:'2026-11-03T17:00:00Z',ends_at:null,location_name:'Campus',address:null,city:null,image_url:null,source:'Campus',source_url:null,status:'active',distance_miles:null}
- await page.route('**/api/events?*',route=>route.fulfill({json:{events:new URL(route.request().url()).searchParams.has('category')?[]:[event],categories:['Music','Food'],page:1,hasMore:false}}))
+ const event={id:eventId,title:'A real API-shaped event',description:null,category:'Music',starts_at:'2099-11-03T17:00:00Z',ends_at:null,location_name:'Campus',address:null,city:null,image_url:null,source:'Campus',source_url:null,status:'active',distance_miles:null}
+ await page.route('**/api/events?*',route=>route.fulfill({json:{events:[event],categories:['Music','Food'],page:1,hasMore:false}}))
  await page.goto('/explore');await expect(page.getByRole('heading',{name:event.title})).toBeVisible()
-  await page.getByRole('button',{name:'Filter events',exact:true}).click()
-  await page.getByLabel('Category',{exact:true}).selectOption('Food')
-  await expect(page.getByText('No events here yet.',{exact:true})).toBeVisible()
-  await expect(page.locator('#event-filter-summary')).toHaveText('Category: Food')
-  await page.getByRole('button',{name:'Filter events',exact:true}).click()
- await page.getByRole('button',{name:'Reset filters',exact:true}).click()
+  await page.getByRole('searchbox',{name:'Search events'}).fill('nothing matches this')
+  await expect(page.getByRole('heading',{name:'No events match'})).toBeVisible()
+  await page.getByRole('button',{name:'Clear filters'}).first().click()
  await expect(page.getByRole('heading',{name:event.title})).toBeVisible()
-  await expect(page.locator('#event-filter-summary')).toHaveCount(0)
-  await page.getByRole('button',{name:'Filter events',exact:true}).click()
-  await expect(page.getByLabel('Category',{exact:true})).toHaveValue('')
-  await page.keyboard.press('Escape')
+  await expect(page.getByRole('searchbox',{name:'Search events'})).toHaveValue('')
  await expect(page.getByText(/\d+ people looking/)).toHaveCount(0)
 })
 

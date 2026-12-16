@@ -6,7 +6,7 @@ function Row() { return <div className="skeleton-row"><span className="skeleton-
 
 export function PageSkeleton({ view, label = 'Loading saved content' }: { view: SkeletonView; label?: string }) {
   let shapes
-  if (view === 'events') shapes = <div className="eventgrid event-directory">{Array.from({ length: 6 }, (_, i) => <div className="skeleton-card" key={i}><span className="skeleton-shape skeleton-cover"/><div className="skeleton-copy"><Line short/><Line/><Line short/></div></div>)}</div>
+  if (view === 'events') shapes = <div className="skeleton-event-list">{Array.from({ length: 6 }, (_, i) => <div className="skeleton-event-row" key={i}><span className="skeleton-shape skeleton-event-art"/><div><Line short/><Line/></div></div>)}</div>
   else if (view === 'event' || view === 'discover') shapes = <div className={`skeleton-feature ${view}`}><span className="skeleton-shape skeleton-cover"/><Line/><Line short/><Line/></div>
   else if (view === 'chat') shapes = <div className="skeleton-chat"><Row/><span className="skeleton-shape skeleton-bubble"/><span className="skeleton-shape skeleton-bubble own"/><span className="skeleton-shape skeleton-bubble"/></div>
   else if (view === 'garden') shapes = <div className="skeleton-garden-scene"><span className="skeleton-shape skeleton-island"/></div>
