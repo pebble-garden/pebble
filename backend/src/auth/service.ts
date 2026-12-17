@@ -1,6 +1,6 @@
 import { sql } from 'kysely'
 import type { Db, Queryable } from '../db/index.js'
-import type { AuthCodePurpose } from '../db/types.js'
+import type { AuthCodePurpose } from './tables.js'
 import type { Env } from '../env.js'
 import { ApiError, badRequest, conflict, forbidden, unauthorized } from '../http/errors.js'
 import { hit } from '../http/rate-limit.js'

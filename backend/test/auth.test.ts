@@ -276,3 +276,12 @@ function createHarnessGoogle() {
   }
   return { app, request }
 }
+
+describe('test harness', () => {
+  it('creates a signed-in user without going through the sign-up flow', async () => {
+    const user = await h.user()
+    const me = await h.request('GET', '/api/auth/me', { token: user.token })
+    expect(me.status).toBe(200)
+    expect(me.body).toMatchObject({ id: user.id, email: user.email, emailConfirmed: true })
+  })
+})

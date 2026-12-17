@@ -1,6 +1,7 @@
 import { sql } from 'kysely'
 import { afterAll, beforeEach } from 'vitest'
 import { createApp } from '../src/app.js'
+import { startSession } from '../src/auth/service.js'
 import { createDb } from '../src/db/index.js'
 import { loadEnv } from '../src/env.js'
 import { captureMailer } from '../src/mail/mailer.js'
@@ -45,7 +46,15 @@ export function createHarness(envOverrides: Record<string, string> = {}) {
     return { status: response.status, headers: response.headers, body: text ? JSON.parse(text) : null }
   }
 
-  return { env, db, mailer, app, request }
+  /** A confirmed, signed-in user created directly in the database. Pass `token` to `request`. */
+  async function user(options: { email?: string } = {}) {
+    const email = options.email ?? `user-${crypto.randomUUID().slice(0, 8)}@example.edu`
+    const { id } = await db.insertInto('users').values({ email, email_confirmed_at: new Date() }).returning('id').executeTakeFirstOrThrow()
+    const session = await startSession({ env, db, mailer }, db, id, undefined)
+    return { id, email, token: session.accessToken }
+  }
+
+  return { env, db, mailer, app, request, user }
 }
 
 /** Pulls the `token` query parameter out of the last link mailed to `to`. */
