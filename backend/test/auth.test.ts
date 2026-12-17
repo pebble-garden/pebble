@@ -269,7 +269,7 @@ describe('Google sign-in', () => {
 function createHarnessGoogle() {
   // Same database and mailer as the harness; only the Google settings differ.
   const env = testEnv({ GOOGLE_CLIENT_ID: 'client-id', GOOGLE_CLIENT_SECRET: 'client-secret' })
-  const app = createApp({ env, db: h.db, mailer: h.mailer, realtime: notifyOnly })
+  const app = createApp({ env, db: h.db, mailer: h.mailer, realtime: notifyOnly, storage: h.storage })
   const request = async (method: string, path: string) => {
     const response = await app.request(path, { method })
     return { status: response.status, body: await response.json() as { error: { code: string } } }

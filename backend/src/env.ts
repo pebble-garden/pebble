@@ -17,6 +17,12 @@ const schema = z.object({
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   // Number of reverse proxies in front of the API whose X-Forwarded-For entries are trusted.
   TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+  // Photo storage: any S3-compatible store (Garage), addressed path-style.
+  S3_ENDPOINT: z.url(),
+  S3_REGION: z.string().min(1).default('garage'),
+  S3_BUCKET: z.string().min(1),
+  S3_ACCESS_KEY_ID: z.string().min(1),
+  S3_SECRET_ACCESS_KEY: z.string().min(1),
 })
 
 export type Env = z.infer<typeof schema>

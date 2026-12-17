@@ -15,7 +15,7 @@ let url: string
 
 beforeAll(async () => {
   hub = await createRealtimeHub({ db: h.db, databaseUrl: h.env.DATABASE_URL, jwtSecret: h.env.AUTH_JWT_SECRET })
-  const app = createApp({ env: h.env, db: h.db, mailer: h.mailer, realtime: hub })
+  const app = createApp({ env: h.env, db: h.db, mailer: h.mailer, realtime: hub, storage: h.storage })
   server = await new Promise<Server>(resolve => {
     const started = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' }, () => resolve(started as Server))
   })
