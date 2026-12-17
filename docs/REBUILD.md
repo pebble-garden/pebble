@@ -32,11 +32,11 @@ work goes on top of clutter.
 - **Runtime:** Node 22, TypeScript, pnpm.
 - **HTTP:** Hono on `@hono/node-server`, zod validation with the schemas in `shared/`.
 - **Database:** Postgres 17 + PostGIS. Kysely for typed queries; SQL migrations in
-  `server/migrations/`. Concurrency rules from the contract (per-pair and per-actor
+  `backend/migrations/`. Concurrency rules from the contract (per-pair and per-actor
   serialization, leases) use explicit transactions, row locks and advisory locks in
   the service layer.
 - **Auth:** Better Auth mounted at `/api/auth/*`, on the same Postgres through Kysely.
-  Mail via SMTP (nodemailer, already in `server/src/mail/`). Features read the signed-in
+  Mail via SMTP (nodemailer, already in `backend/src/mail/`). Features read the signed-in
   user only through the auth middleware, so they don't depend on Better Auth directly.
 - **Storage:** Garage, accessed through an S3 client behind a storage interface. One
   node in dev; replicas on the always-on machines in production (not the desktops).
@@ -60,9 +60,9 @@ work goes on top of clutter.
 ## Layout
 
 ```
-server/            new backend (src/, migrations/, test/)
-shared/            zod contracts shared by server and frontend
-src/               frontend (UI kept; API clients rewritten)
+frontend/          React app: src/, tests/, public/, android/ (Capacitor), Vite configs
+backend/           new API: src/, migrations/, test/
+shared/            zod contracts, imported by relative path from frontend/ and backend/
 docs/contract/     behavior of the old backend (reference)
 ```
 
@@ -72,7 +72,7 @@ Done:
 
 1. Clean up dead files (`f8896c5`, `ba0600f`).
 2. Record the old backend's contract (`0f82d27`).
-3. Remove the old backend (`9bd2d7d`); scaffold `server/` with database, auth,
+3. Remove the old backend (`9bd2d7d`); scaffold `server/` (now `backend/`) with database, auth,
    realtime and jobs (`0932a38`).
 
 Next, in order. Each step is its own branch off `rebuild`, merged back when its
@@ -80,9 +80,9 @@ checks pass.
 
 4. **Compose for dev, CI and deploy (PEB-34).** `compose.yaml` with `db`, `mail`
    (dev only), `api` and `web`. One command for dev, one root `.env.example`.
-   Deletes `server/scripts/services.mjs`, `.pebble/` and the dead env files.
+   Deletes `backend/scripts/services.mjs`, `.pebble/` and the dead env files.
    Settle the open hosting questions below before writing the deploy half.
-5. **Better Auth (PEB-36).** Replace `server/src/auth/` and `0001_auth.sql` with Better
+5. **Better Auth (PEB-36).** Replace `backend/src/auth/` and `0001_auth.sql` with Better
    Auth: email/password and web Google. Keep the auth middleware's interface and the
    mail templates. Then switch the frontend's sign-in screens and session handling to
    it. Mobile Google sign-in waits for PEB-35.

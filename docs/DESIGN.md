@@ -6,18 +6,18 @@ The finalized `Pebble-Garden-Asset-Work` prototype is the visual and interaction
 reference. The real React frontend from `alt-frontend`, with reviewed browser fixes
 from `wiring`, supplies the service-connected foundation. The standalone prototype
 is read-only; do not copy its simulated data or replace React with its HTML.
-React shell styles live in `src/ui/`; the integrated
-Garden renderer lives in `src/features/garden/`, with artwork in `public/garden/`.
-Other frontend assets live in `public/pebble/`. The old prototype, design-system shell
-and route screens are no longer the application entry. Web and mobile have separate entry points in `src/web/`
-and `src/mobile/`. Web presents installation status and public events; mobile opens
+React shell styles live in `frontend/src/ui/`; the integrated
+Garden renderer lives in `frontend/src/features/garden/`, with artwork in `frontend/public/garden/`.
+Other frontend assets live in `frontend/public/pebble/`. The old prototype, design-system shell
+and route screens are no longer the application entry. Web and mobile have separate entry points in `frontend/src/web/`
+and `frontend/src/mobile/`. Web presents installation status and public events; mobile opens
 login when signed out. This document supersedes their earlier design directions.
 Product UI changes must follow it.
 
 The public web landing page follows the supplied `Pebble-Landing-Page.html`
 desktop composition: forest-green wordmark, split headline/profile hero, store
 badges and an interactive marketing Garden. Its React implementation and scoped
-styles live in `src/web/`. It has no Sign in link.
+styles live in `frontend/src/web/`. It has no Sign in link.
 Google Play opens the general store until an app listing exists. The illustrated
 profiles and ephemeral, single-selection Garden preview are examples, not live
 accounts or saved account Garden state. Do not import the export's unrelated
@@ -26,7 +26,7 @@ application/loading styles or embedded image data. Mobile entry remains unchange
 ## Loading and media readiness
 
 The mobile cold-start/session/initial-account gates use the rolling-Pebble design
-from `Pebble-Loading-Page.html`, implemented in `src/ui/loading/`. The same static
+from `Pebble-Loading-Page.html`, implemented in `frontend/src/ui/loading/`. The same static
 markup/CSS is included in mobile HTML before JavaScript; public web HTML remains
 unchanged. This is a real pending state, never a timed splash or a navigation
 destination. Ready content replaces it immediately. After a prolonged wait, an
@@ -45,8 +45,8 @@ decorative with one status per region. Reduced motion stops decorative animation
 ## Visual direction
 
 Keep the quiet, warm composition and floating pixel garden. The mobile app's
-visual layer lives in `src/ui/refresh/` and is loaded last by
-`src/mobile/main.tsx`; the public web landing page does not use it. Layout and
+visual layer lives in `frontend/src/ui/refresh/` and is loaded last by
+`frontend/src/mobile/main.tsx`; the public web landing page does not use it. Layout and
 behaviour stay in the earlier sheets. Do not add another theme or CSS framework.
 
 | Token | Value | Purpose |

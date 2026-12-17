@@ -1,5 +1,7 @@
 packages:
-  - server
+  - frontend
+  - backend
+  - shared
 allowBuilds:
   esbuild: true
 minimumReleaseAgeExclude:

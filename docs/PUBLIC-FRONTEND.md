@@ -59,11 +59,11 @@ app Community, mutate state, or imply real account activity. It pauses offscreen
 The page's motion control pauses both scenes. Reduced motion stops animation and
 shows a completed Community illustration. No animation timers or React frame loops.
 
-An optional Vite asset glob detects `src/assets/public/community-demo.mp4`.
+An optional Vite asset glob detects `frontend/src/assets/public/community-demo.mp4`.
 When available, it replaces the illustration with a muted inline looping video;
 reduced motion, manual pause and offscreen visibility all stop playback. Video
 errors return to the illustration; blocked autoplay offers a play button.
-See `src/assets/public/README.md` for export specifications and exact replacement
+See `frontend/src/assets/public/README.md` for export specifications and exact replacement
 steps. No real recording is supplied yet.
 
 Visual review captures: `output/marketing-motion-review/` includes mobile,
@@ -72,7 +72,7 @@ and reduced motion. The focused motion check is `e2e/marketing-motion.spec.ts`.
 
 ## Legal drafts and storage
 
-All content is in `src/features/public/legal-content.ts`. Replace
+All content is in `frontend/src/features/public/legal-content.ts`. Replace
 `legalPublication.operator` and `legalPublication.contactEmail` after team
 confirmation. Both intentionally read `[TO BE CONFIRMED BEFORE PUBLICATION]`.
 Visible pages use concise policy copy without a Draft banner. Publication
@@ -106,8 +106,8 @@ not add optional storage; existing product storage is not modified.
 Reference checks: [Supabase Auth default session storage](https://supabase.com/docs/reference/javascript/auth),
 [ICO storage and access guidance](https://ico.org.uk/for-organisations/direct-marketing-and-privacy-and-electronic-communications/guide-to-pecr/cookies-and-similar-technologies/).
 The latter informs the caution around storage, not a claim of UK jurisdiction
-or compliance. Primary evidence is the code paths above, `src/supabase.ts`,
-`shared/account.ts`, `shared/matchmaking.ts`, and `src/routes/PebbleApp.tsx`.
+or compliance. Primary evidence is the code paths above, `frontend/src/supabase.ts`,
+`shared/account.ts`, `shared/matchmaking.ts`, and `frontend/src/routes/PebbleApp.tsx`.
 
 ## Focused verification
 

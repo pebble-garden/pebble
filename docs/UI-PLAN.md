@@ -2,9 +2,9 @@
 
 The `yz/prototype-integration` working tree brings the service-connected alternate
 frontend into parity with the finalized, read-only `Pebble-Garden-Asset-Work`.
-`docs/DESIGN.md` is the product-design authority. `src/main.tsx` now loads the
-shared React screens in `src/ui/`. Web routes live in `src/web/App.tsx`; mobile
-routes live in `src/mobile/App.tsx`. The `dev` branch publishes separate sandbox-backed
+`docs/DESIGN.md` is the product-design authority. `frontend/src/main.tsx` now loads the
+shared React screens in `frontend/src/ui/`. Web routes live in `frontend/src/web/App.tsx`; mobile
+routes live in `frontend/src/mobile/App.tsx`. The `dev` branch publishes separate sandbox-backed
 web/mobile builds; `main` publishes production web. See `docs/deployment.md`.
 The standalone reference is not the application entry.
 
@@ -206,7 +206,7 @@ Optional capabilities remain unavailable if the target backend has not activated
 them. No new backend contracts were invented for the demo’s unsupported features.
 
 Verification covers retained backend/client tests and a replacement browser suite
-in `tests/browser/wiring.spec.ts`. The retired screen-specific suites were removed
+in `frontend/tests/browser/wiring.spec.ts`. The retired screen-specific suites were removed
 with their implementations; account, preference, API and database contract tests
 remain. Browser fixtures establish request/response integration, not live database
 or hosted provider acceptance. See `docs/FRONTEND-WIRING.md` for validation scope.

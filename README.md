@@ -12,24 +12,30 @@ The old code remains on `main`.
 
 Node 22 and pnpm (version pinned in `package.json`). Nix users: `nix develop`.
 
+```
+frontend/   React app (web + Capacitor mobile), its tests and the Android project
+backend/    API server
+shared/     zod contracts used by both
+```
+
 ```sh
 pnpm install --frozen-lockfile
 pnpm dev          # web frontend (proxies /api to API_PORT, default 3001)
 pnpm dev:mobile   # mobile frontend (Capacitor app source)
-pnpm verify       # lint, unit tests, build
+pnpm verify       # lint, frontend tests, build
 ```
 
-### Server
+### Backend
 
 ```sh
-cp server/.env.example server/.env          # then set AUTH_JWT_SECRET
-pnpm --filter @pebble/server services up    # Postgres + PostGIS and Mailpit (Docker or Podman)
-pnpm --filter @pebble/server dev            # API on :3001, applies migrations on start
-pnpm --filter @pebble/server test           # integration tests against a real database
+cp backend/.env.example backend/.env         # then set AUTH_JWT_SECRET
+pnpm --filter @pebble/backend services up    # Postgres + PostGIS and Mailpit (Docker or Podman)
+pnpm --filter @pebble/backend dev            # API on :3001, applies migrations on start
+pnpm test:backend                            # integration tests against a real database
 ```
 
 Mail sent locally appears at http://127.0.0.1:8025.
 
-- Web (`src/web/`): the public site, landing page, events and legal pages.
-- Mobile (`src/mobile/`): the signed-in app, shipped through Capacitor for Android.
+- Web (`frontend/src/web/`): the public site, landing page, events and legal pages.
+- Mobile (`frontend/src/mobile/`): the signed-in app, shipped through Capacitor for Android.
 - Design authority: [docs/DESIGN.md](docs/DESIGN.md); route plan: [docs/UI-PLAN.md](docs/UI-PLAN.md).

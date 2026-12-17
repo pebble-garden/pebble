@@ -5,17 +5,17 @@ import globals from 'globals'
 import tseslint from 'typescript-eslint'
 
 export default tseslint.config(
-  { ignores: ['dist/', '.claude/', '.android-build/', 'Pebble-APKs/', 'android/**/build/', 'android/app/src/main/assets/public/'] },
+  { ignores: ['**/dist/', '.claude/', '.android-build/', 'Pebble-APKs/', 'frontend/android/**/build/', 'frontend/android/app/src/main/assets/public/'] },
 
   js.configs.recommended,
   ...tseslint.configs.recommended,
   { languageOptions: { parserOptions: { tsconfigRootDir: import.meta.dirname } } },
   {
-    files: ['server/scripts/**/*.mjs'],
+    files: ['backend/scripts/**/*.mjs'],
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['src/ui/garden*.js'],
+    files: ['frontend/src/ui/garden*.js'],
     languageOptions: { globals: globals.browser },
   },
   {

@@ -22,7 +22,7 @@ PEBBLE_VERSION_CODE=1 PEBBLE_VERSION_NAME=1.0.0 node scripts/build-android-relea
 
 ## Production and sandbox flavours
 
-`android/app/build.gradle` has two product flavours built from the same code:
+`frontend/android/app/build.gradle` has two product flavours built from the same code:
 
 | Flavour | Package | Name | URL scheme | Endpoints from |
 |---|---|---|---|---|
@@ -41,7 +41,7 @@ Outputs are named `Pebble-<environment>-<version>-<code>`. The script sets `VITE
 to match the flavour and rejects a bundle containing the other environment's Supabase URL.
 `pnpm android --target sandbox|production` bundles the matching values and URL scheme.
 Android Studio Run defaults to `productionDebug`; pick `sandboxDebug` in Build Variants for
-Pebble Dev so the package matches the sandbox scheme. `android/app/google-services.json`
+Pebble Dev so the package matches the sandbox scheme. `frontend/android/app/google-services.json`
 holds Firebase clients for both packages.
 
 Increment versionCode for every published update; never overwrite a delivered
