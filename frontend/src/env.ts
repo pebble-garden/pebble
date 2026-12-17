@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-export const BrowserEnvSchema = z
+const BrowserEnvSchema = z
   .object({
     VITE_SUPABASE_URL: z.string().url().optional(),
     VITE_SUPABASE_PUBLISHABLE_KEY: z.string().min(1).optional(),
@@ -10,7 +10,7 @@ export const BrowserEnvSchema = z
     'VITE_SUPABASE_URL and VITE_SUPABASE_PUBLISHABLE_KEY must be set together.',
   )
 
-export function parseBrowserEnv(input: unknown) {
+function parseBrowserEnv(input: unknown) {
   const result = BrowserEnvSchema.safeParse(input)
 
   if (!result.success) {

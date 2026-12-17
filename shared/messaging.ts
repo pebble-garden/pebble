@@ -37,6 +37,3 @@ export type TypingEvent = z.infer<typeof TypingEventSchema>
 export const ReadStateSchema = z.object({ lastReadSeq: seq })
 export const MessagingActivitySchema = z.object({ unreadConversations: seq, incomingRequests: seq })
 export type Message = z.infer<typeof MessageSchema>
-export type Conversation = z.infer<typeof ConversationSchema>
-export type Participant = z.infer<typeof ParticipantSchema>
-export type History = z.infer<typeof HistorySchema>

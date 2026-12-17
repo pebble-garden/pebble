@@ -25,7 +25,6 @@ export const SaveProfileCustomizationSchema = z.object({
   expectedRevision: revision.max(Number.MAX_SAFE_INTEGER - 1),
   customization: ProfileCustomizationValueSchema,
 }).strict()
-export type SaveProfileCustomization = z.infer<typeof SaveProfileCustomizationSchema>
 // What another person may see; stale choices are already removed server-side.
 export const ProfileShowcaseSchema = z.object({ interestOrder, gardenItem }).strict()
 export type ProfileShowcase = z.infer<typeof ProfileShowcaseSchema>

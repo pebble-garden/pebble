@@ -53,7 +53,6 @@ export const PhotoCaptionsSchema = z.object({
   revision: z.number().int().nonnegative().safe(),
   captions: z.array(z.string().min(1).max(photoCaptionLimit).nullable()).max(4),
 }).strict()
-export type PhotoCaptions = z.infer<typeof PhotoCaptionsSchema>
 export const SavePhotoCaptionSchema = z.object({
   expectedRevision: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER - 1),
   position: z.number().int().min(1).max(4),

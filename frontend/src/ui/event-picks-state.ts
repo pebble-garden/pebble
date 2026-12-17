@@ -1,8 +1,8 @@
 // When the event-picks tray shows in a direct chat. It steps aside as the
 // conversation gets going and never comes back on its own once hidden.
-export const PICKS_COLLAPSE_EACH = 2
-export const PICKS_HIDE_TOTAL = 20
-export const PICKS_HIDE_AFTER_MS = 3 * 24 * 60 * 60 * 1000
+const PICKS_COLLAPSE_EACH = 2
+const PICKS_HIDE_TOTAL = 20
+const PICKS_HIDE_AFTER_MS = 3 * 24 * 60 * 60 * 1000
 
 export type EventPicksView = 'open' | 'chip' | 'hidden'
 export function eventPicksView(input: {

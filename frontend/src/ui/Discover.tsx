@@ -29,7 +29,7 @@ import { orderInterests } from '../../../shared/profile-customization'
 import { ArtPreview } from '../features/garden/ArtPreview'
 import { gardenItemName } from '../features/garden/showcase'
 const EXPIRED_AREA = 'Area expired · Update'
-export function Connect({
+function Connect({
   id,
   dating = false,
 }: {

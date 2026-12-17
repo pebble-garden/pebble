@@ -7,4 +7,3 @@ export const geodeRocks = [
 ] as const
 export type GeodeId = typeof geodeRocks[number]['id']
 export const isGeode = (id: string): id is GeodeId => geodeRocks.some(rock => rock.id === id)
-export const geodeImage = (id: string) => `/garden/geodes/${id}.png`

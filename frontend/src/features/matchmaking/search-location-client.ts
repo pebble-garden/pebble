@@ -2,7 +2,7 @@ import { z, type ZodType } from 'zod'
 import { SearchLocationReceiptSchema } from '../../../../shared/search-locations'
 import { apiUrl } from '../../platform/native'
 import { MapConfigSchema, MapSuggestionsSchema, MapPreviewSchema, MapSelectionSchema, type MapSuggestionsRequest, type MapPreviewRequest, type MapTicket } from '../../../../shared/location-picker'
-export class SearchLocationError extends Error { constructor(readonly status: number,message: string){super(message)} }
+class SearchLocationError extends Error { constructor(readonly status: number,message: string){super(message)} }
 export function searchLocationClient(token: string) {
  async function request<T>(path: string,schema: ZodType<T>,body?: unknown,signal?: AbortSignal):Promise<T>{
   const controller=new AbortController(),abort=()=>controller.abort();signal?.addEventListener('abort',abort,{once:true});if(signal?.aborted)abort()

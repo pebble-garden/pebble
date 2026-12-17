@@ -32,6 +32,3 @@ export const EventPoolSchema = z.object({
 
 export type EventPickReason = z.infer<typeof EventPickReasonSchema>
 export type EventPick = z.infer<typeof EventPickSchema>
-export type EventPicksResponse = z.infer<typeof EventPicksResponseSchema>
-export type EventPool = z.infer<typeof EventPoolSchema>
-export type EventPoolEvent = z.infer<typeof EventPoolEventSchema>

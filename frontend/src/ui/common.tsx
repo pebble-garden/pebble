@@ -27,7 +27,7 @@ export function ErrorMessage({ children }: { children?: ReactNode }) {
   ) : null;
 }
 // Generic placeholder for panels and dialogs without a page-specific skeleton.
-export function Loading() {
+function Loading() {
   return (
     <div className="inline-skeleton" role="status" aria-label="Loading">
       <span className="skeleton-shape skeleton-line" aria-hidden="true" />

@@ -27,7 +27,7 @@ function onRiver({ x, y }: Position) {
     return Math.hypot(x - ax - t * dx, y - ay - t * dy) < 47
   })
 }
-export function validPlacement(point: Position, id: MovableId): boolean {
+function validPlacement(point: Position, id: MovableId): boolean {
   if (!Number.isFinite(point.x) || !Number.isFinite(point.y)) return false
   const u = ((point.y - 250) / 340 + (point.x - 724) / 630) / 2
   const v = ((point.y - 250) / 340 - (point.x - 724) / 630) / 2
