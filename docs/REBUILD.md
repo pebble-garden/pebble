@@ -19,6 +19,7 @@ work goes on top of clutter.
 | Auth | **Better Auth**, replacing the hand-written auth scaffolded in `0932a38`. Email/password (sign-up, confirmation, reset, email change) and Google. Migrated bcrypt hashes keep working through a custom password verify. |
 | Photos | **Garage** (S3-compatible object storage), behind a small storage interface. Not stored in Postgres. |
 | Database | Postgres 17 + PostGIS. Business logic in TypeScript services, not SQL functions. |
+| ORM | **Drizzle** (was Kysely). All code here is AI-written, so one schema file is the source of truth for tables, types and migrations, instead of hand-kept types next to hand-written migrations. |
 | Local dev, CI, deploy | One `compose.yaml` used for all three (PEB-34). |
 | Hosting | A VPS runs Pangolin in front of the nodes; each node runs the `api` and `web` containers. Postgres lives on one homelab server with offsite backups. Details still open are listed below. |
 | Mobile shell | **Open** (PEB-35): Capacitor vs Expo, decided with both teammates. Blocks only mobile Google sign-in and push, nothing else. |
@@ -31,11 +32,16 @@ work goes on top of clutter.
 
 - **Runtime:** Node 22, TypeScript, pnpm.
 - **HTTP:** Hono on `@hono/node-server`, zod validation with the schemas in `shared/`.
-- **Database:** Postgres 17 + PostGIS. Kysely for typed queries; SQL migrations in
-  `backend/migrations/`. Concurrency rules from the contract (per-pair and per-actor
+- **Database:** Postgres 17 + PostGIS. Drizzle ORM (node-postgres driver). Each module declares
+  its tables in its own Drizzle schema file, combined under `backend/src/db/`; that schema is the
+  single source of truth for tables and types. Migrations are generated from it with
+  `drizzle-kit generate` and committed as SQL in `backend/migrations/`, with hand-written SQL
+  for data migrations and what drizzle-kit cannot express (PostGIS, custom indexes). CI fails
+  when the schema and the migrations are out of sync. Concurrency rules from the contract (per-pair and per-actor
   serialization, leases) use explicit transactions, row locks and advisory locks in
   the service layer.
-- **Auth:** Better Auth mounted at `/api/auth/*`, on the same Postgres through Kysely.
+- **Auth:** Better Auth mounted at `/api/auth/*`, on the same Postgres through its Drizzle adapter,
+  with its tables in the same schema.
   Mail via SMTP (nodemailer, already in `backend/src/mail/`). Features read the signed-in
   user only through the auth middleware, so they don't depend on Better Auth directly.
 - **Storage:** Garage, accessed through an S3 client behind a storage interface. One
