@@ -97,17 +97,15 @@ Dating preferences link to their real preference editors. The five existing acco
 settings categories live in `/profile?section=settings`; each category returns to
 that hub. Editor sections follow the URL, including browser Back/Forward. Mobile
 profile Save/Cancel stays above bottom navigation. Compact account dialogs use
-full-screen sheets; short tasks (filters, safety, confirmations, member lists,
-Find a group) use content-sized bottom sheets with a drag handle; desktop
-retains centered dialogs.
+full-screen sheets; short tasks (filters, safety, confirmations, member lists)
+use content-sized bottom sheets with a drag handle; desktop retains centered
+dialogs.
 
 Direct Friends and Dating chats show up to three event picks in a tray under the
 chat header. It tucks into a chip once both people are talking, disappears later
 and reopens from ••• → Event ideas. A pick opens the full event as a deeper
 screen; Send shares it as an event card. See `docs/event-picks.md`.
 
-Matches & Plans has Upcoming, Connections and Past tabs. Populate these only
-from supported services; unsupported plan history must not become sample history.
 Messages uses inbox/chat columns on desktop and a single selected pane on mobile.
 The message history scrolls independently of its composer. Forms must fit 320px,
 short screens, large text and the bottom safe area. Dialogs scroll internally and
@@ -138,8 +136,8 @@ password drafts without moving between screens.
 Choosing an event category or resetting it applies the choice and closes the
 filter sheet. Tapping Discover's search-area label opens the map directly; saving
 or canceling returns to Discover. Filters retain their separate entry point.
-Friends interests and weekly availability, Dating details, and group availability
-can be edited in focused dialogs within the current task. Their saves still use
+Friends interests and weekly availability and Dating details can be edited in
+focused dialogs within the current task. Their saves still use
 the canonical resources and retain revision checks and uncertain-write recovery.
 
 Selecting a gallery photo uploads it immediately, with a pending preview and
@@ -148,15 +146,11 @@ photos and matching-setup photos remain staged until their labeled Save action.
 Choosing a prompt opens its answer field immediately; the profile form saves it.
 The profile-completion photo action opens the file picker directly. Garden's
 illustrative friend islands link directly to Friends discovery. Accepting a
-connection request from Activity opens its confirmed conversation; opening an
-event notification also marks it read.
+connection request from Activity opens its confirmed conversation.
 
 Dating setup's final action is Save and start Dating, with the visibility change
-explained beside it. There is no separate ready screen. Group setup opens as soon
-as a missing prerequisite is detected after Find a group, and completed search
-areas are rechecked without an extra Finish tap. Event and group queues retain an
-explicit join action. Keep confirmations for account/photo deletion, blocking,
-removing connections, leaving groups and resetting the Garden.
+explained beside it. There is no separate ready screen. Keep confirmations for
+account/photo deletion, blocking, removing connections and resetting the Garden.
 
 ## Profile customization
 
@@ -188,9 +182,8 @@ and lets people search or use their current device timezone. Put matching setup
 beside the matching action and open it in a focused, full-screen mobile dialog.
 
 Each matching feature requires one saved profile photo, at least one interest
-and a confirmed search area. Friends and Dating have separate areas. Event and
-group matching use the Friends search area. Weekly availability is optional
-until group matching, which needs a continuous hour and a confirmed timezone.
+and a confirmed search area. Friends and Dating have separate areas. Weekly
+availability is optional.
 In matching setup, choosing a photo stages a preview. Save and continue uploads
 the selected photo and saves the interests before opening the next step.
 Profile and matching setup offer a photo manager with up to four ordered photos.
@@ -214,7 +207,7 @@ revision checks and explicit reconciliation requirements.
 Finishing Friends or Dating setup starts discovery for that mode. State the
 visibility change on the final action and preserve existing privacy choices.
 Dating drafts and search-area confirmations do not start discovery by themselves.
-Event and group queues still require a separate join action. Device location requires an explicit action;
+Device location requires an explicit action;
 Profile home and per-mode search areas stay separate. Interests and weekly
 availability use one canonical Profile resource.
 
@@ -251,8 +244,7 @@ can be dragged. Reset refunds actual regular purchases and returns collected roc
 to free inventory without refunding or rerolling unlocks. Previous device saves
 are retained but are not imported as trusted ownership or currency. Development
 funds enter an explicitly labeled temporary preview, never the account wallet.
-Unsupported planning, group growth,
-provider sessions, support delivery, account export and account deletion must not
+Unsupported planning, provider sessions, support delivery, account export and account deletion must not
 show simulated success. Use the existing policy contact for manual data requests.
 
 ## Prototype parity and age visibility
