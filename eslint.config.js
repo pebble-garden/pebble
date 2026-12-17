@@ -15,10 +15,6 @@ export default tseslint.config(
     languageOptions: { globals: globals.node },
   },
   {
-    files: ['frontend/src/ui/garden*.js'],
-    languageOptions: { globals: globals.browser },
-  },
-  {
     files: ['**/*.{ts,tsx}'],
     languageOptions: {
       globals: { ...globals.browser, ...globals.node },
