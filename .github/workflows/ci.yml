@@ -1,0 +1,47 @@
+name: CI
+
+on:
+  push:
+    branches: [main, rebuild]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: self-hosted
+    timeout-minutes: 30
+    env:
+      # The runner is a shared machine: use a Compose project, host ports and image tags of
+      # our own so a run never touches a development or production stack on the same host.
+      # The ports are fixed, so two runners on one host must not run this job at the same time.
+      COMPOSE_PROJECT_NAME: pebble-ci-${{ github.run_id }}
+      DB_PORT: 56329
+      S3_PORT: 56900
+      API_IMAGE: pebble-api:ci
+      WEB_IMAGE: pebble-web:ci
+      TEST_DATABASE_ADMIN_URL: postgres://pebble:pebble@127.0.0.1:56329/pebble
+      TEST_S3_ENDPOINT: http://127.0.0.1:56900
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - name: Frontend unit tests
+        run: pnpm test
+      - name: Start Postgres and Garage
+        run: docker compose up -d --wait db garage
+      - name: Backend integration tests
+        run: pnpm test:backend
+      - name: Build the api and web images
+        run: docker compose --profile app build
+      - name: Remove the Compose project
+        if: always()
+        run: docker compose --profile app down --volumes --remove-orphans

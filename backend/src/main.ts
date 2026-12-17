@@ -9,13 +9,21 @@ import { pruneRateLimits } from './http/rate-limit.js'
 import { startJobs } from './jobs/runner.js'
 import { consoleMailer, smtpMailer } from './mail/mailer.js'
 import { createRealtimeHub } from './realtime/hub.js'
+import { s3Storage } from './storage/s3.js'
 
 const env = loadEnv()
 await migrate(env.DATABASE_URL, line => console.log(`[migrate] ${line}`))
 const { db, pool } = createDb(env.DATABASE_URL)
 const mailer = env.SMTP_URL ? smtpMailer(env.SMTP_URL, env.MAIL_FROM) : consoleMailer()
 const realtime = await createRealtimeHub({ db, databaseUrl: env.DATABASE_URL, jwtSecret: env.AUTH_JWT_SECRET })
-const app = createApp({ env, db, mailer, realtime })
+const storage = s3Storage({
+  endpoint: env.S3_ENDPOINT,
+  region: env.S3_REGION,
+  bucket: env.S3_BUCKET,
+  accessKeyId: env.S3_ACCESS_KEY_ID,
+  secretAccessKey: env.S3_SECRET_ACCESS_KEY,
+})
+const app = createApp({ env, db, mailer, realtime, storage })
 
 const jobs = await startJobs(env.DATABASE_URL, [
   { name: 'auth-prune', cron: '17 * * * *', run: () => pruneAuth(db) },

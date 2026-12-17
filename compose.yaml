@@ -1,0 +1,119 @@
+# Local development, CI and the base for production.
+#
+#   docker compose up -d --wait                  db, mail and garage (what `pnpm dev` starts)
+#   docker compose --profile app up -d --wait    plus the built api and web images
+#
+# Every host port and credential has a default matching .env.example, so the file also works
+# without a .env (CI). Production overrides the environment and does not run `mail`.
+name: pebble
+
+services:
+  db:
+    image: docker.io/postgis/postgis:17-3.5
+    environment:
+      POSTGRES_USER: pebble
+      POSTGRES_PASSWORD: pebble
+      POSTGRES_DB: pebble
+    ports:
+      - 127.0.0.1:${DB_PORT:-54329}:5432
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      # -h forces TCP: the socket is up during the image's init phase, before the real start.
+      test: [CMD, pg_isready, -U, pebble, -d, pebble, -h, 127.0.0.1]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # Catches outgoing mail in development. UI: http://127.0.0.1:8025
+  mail:
+    image: docker.io/axllent/mailpit:v1.35.1
+    ports:
+      - 127.0.0.1:${MAIL_SMTP_PORT:-1025}:1025
+      - 127.0.0.1:${MAIL_UI_PORT:-8025}:8025
+
+  # S3-compatible photo storage. `--single-node --default-bucket` lays out the one-node
+  # cluster and creates the bucket and key below on first start.
+  garage:
+    image: docker.io/dxflrs/garage:v2.3.0
+    command: [/garage, server, --single-node, --default-bucket]
+    environment:
+      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:-00000000000000000000000000000000000000000000000000000000000000de}
+      GARAGE_DEFAULT_BUCKET: ${S3_BUCKET:-pebble}
+      GARAGE_DEFAULT_ACCESS_KEY: ${S3_ACCESS_KEY_ID:-GK0000000000000000000000de}
+      GARAGE_DEFAULT_SECRET_KEY: ${S3_SECRET_ACCESS_KEY:-00000000000000000000000000000000000000000000000000000000000000de}
+    configs:
+      - source: garage
+        target: /etc/garage.toml
+    ports:
+      - 127.0.0.1:${S3_PORT:-3900}:3900
+    volumes:
+      - garage:/var/lib/garage
+    healthcheck:
+      # The image has no shell; healthy once the default bucket exists.
+      test: [CMD, /garage, bucket, info, "${S3_BUCKET:-pebble}"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  api:
+    profiles: [app]
+    image: ${API_IMAGE:-pebble-api}
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    # After .env, so the container reaches its neighbours by service name.
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgres://pebble:pebble@db:5432/pebble
+      SMTP_URL: smtp://mail:1025
+      S3_ENDPOINT: http://garage:3900
+      # nginx (`web`) is the one proxy in front.
+      TRUST_PROXY_HOPS: 1
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:3001/api/health]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      db: { condition: service_healthy }
+      garage: { condition: service_healthy }
+
+  web:
+    profiles: [app]
+    image: ${WEB_IMAGE:-pebble-web}
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
+    ports:
+      - 127.0.0.1:${WEB_PORT:-8080}:8080
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/healthz]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  db:
+  garage:
+
+configs:
+  garage:
+    content: |
+      metadata_dir = "/var/lib/garage/meta"
+      data_dir = "/var/lib/garage/data"
+      db_engine = "sqlite"
+      replication_factor = 1
+      rpc_bind_addr = "[::]:3901"
+
+      [s3_api]
+      s3_region = "${S3_REGION:-garage}"
+      api_bind_addr = "[::]:3900"

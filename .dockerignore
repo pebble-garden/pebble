@@ -1,0 +1,15 @@
+# Images are built from the repo root with an allowlist: only what the builds read.
+*
+!package.json
+!pnpm-lock.yaml
+!pnpm-workspace.yaml
+!shared
+!backend
+!frontend
+**/node_modules
+**/dist
+**/.env*
+**/Dockerfile
+frontend/android
+frontend/tests
+backend/test

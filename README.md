@@ -10,32 +10,37 @@ The old code remains on `main`.
 
 ## Develop
 
-Node 22 and pnpm (version pinned in `package.json`). Nix users: `nix develop`.
-
-```
-frontend/   React app (web + Capacitor mobile), its tests and the Android project
-backend/    API server
-shared/     zod contracts used by both
-```
+You need Node 22, pnpm (version pinned in `package.json`) and Docker or Podman with
+Compose v2. `nix develop` (or direnv) provides all but the container engine.
 
 ```sh
+cp .env.example .env              # the defaults work as they are
 pnpm install --frozen-lockfile
-pnpm dev          # web frontend (proxies /api to API_PORT, default 3001)
-pnpm dev:mobile   # mobile frontend (Capacitor app source)
-pnpm verify       # lint, frontend tests, build
+pnpm dev
 ```
 
-### Backend
+`pnpm dev` starts Postgres, Mailpit and Garage with `docker compose up`, then runs the API
+and both Vite servers with hot reload. Ctrl-C stops the API and Vite; the containers keep
+running until `docker compose down`.
+
+| | |
+| --- | --- |
+| Signed-in app (`frontend/src/mobile/`, also the Capacitor Android app) | http://127.0.0.1:3002 |
+| Public site (`frontend/src/web/`) | http://127.0.0.1:3000 |
+| API (applies migrations on start; Vite proxies `/api` to it) | http://127.0.0.1:3001 |
+| Mail sent locally | http://127.0.0.1:8025 |
 
 ```sh
-cp backend/.env.example backend/.env         # then set AUTH_JWT_SECRET
-pnpm --filter @pebble/backend services up    # Postgres + PostGIS and Mailpit (Docker or Podman)
-pnpm --filter @pebble/backend dev            # API on :3001, applies migrations on start
-pnpm test:backend                            # integration tests against a real database
+pnpm verify          # lint, frontend tests, build
+pnpm test:backend    # integration tests against the Compose Postgres and Garage
+docker compose --profile app up -d --wait --build   # the built images behind nginx, on :8080
 ```
 
-Mail sent locally appears at http://127.0.0.1:8025.
+```
+frontend/      React app, its tests, the Android project, and the nginx image that serves it
+backend/       API server and its image
+shared/        zod contracts used by both
+compose.yaml   db, mail, garage; with --profile app also api and web
+```
 
-- Web (`frontend/src/web/`): the public site, landing page, events and legal pages.
-- Mobile (`frontend/src/mobile/`): the signed-in app, shipped through Capacitor for Android.
-- Design authority: [docs/DESIGN.md](docs/DESIGN.md); route plan: [docs/UI-PLAN.md](docs/UI-PLAN.md).
+Design authority: [docs/DESIGN.md](docs/DESIGN.md); route plan: [docs/UI-PLAN.md](docs/UI-PLAN.md).

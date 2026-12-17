@@ -66,10 +66,12 @@ work goes on top of clutter.
 ## Layout
 
 ```
-frontend/          React app: src/, tests/, public/, android/ (Capacitor), Vite configs
-backend/           new API: src/, migrations/, test/
+frontend/          React app: src/, tests/, public/, android/ (Capacitor), Vite configs, nginx image
+backend/           new API: src/, migrations/, test/, Dockerfile
 shared/            zod contracts, imported by relative path from frontend/ and backend/
 docs/contract/     behavior of the old backend (reference)
+compose.yaml       db, mail, garage; with `--profile app` also the api and web images
+.env.example       every setting, for Compose, the API and Vite; copied to .env
 ```
 
 ## Plan
@@ -85,8 +87,10 @@ Next, in order. Each step is its own branch off `rebuild`, merged back when its
 checks pass.
 
 4. **Compose for dev, CI and deploy (PEB-34).** `compose.yaml` with `db`, `mail`
-   (dev only), `api` and `web`. One command for dev, one root `.env.example`.
-   Deletes `backend/scripts/services.mjs`, `.pebble/` and the dead env files.
+   (dev only), `garage`, and behind the `app` profile `api` and `web` (nginx). `pnpm dev`
+   is the one command for dev, the root `.env.example` the one env file, and
+   `.github/workflows/ci.yml` runs the checks and builds both images. The deploy half
+   (`compose.prod.yaml`, deploy workflow, backups) is still to write.
    Settle the open hosting questions below before writing the deploy half.
 5. **Better Auth (PEB-36).** Replace `backend/src/auth/` and `0001_auth.sql` with Better
    Auth: email/password and web Google. Keep the auth middleware's interface and the

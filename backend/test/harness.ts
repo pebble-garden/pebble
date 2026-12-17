@@ -6,6 +6,7 @@ import { createDb } from '../src/db/index.js'
 import { loadEnv } from '../src/env.js'
 import { captureMailer } from '../src/mail/mailer.js'
 import { notifyOnly } from '../src/realtime/hub.js'
+import { memoryStorage } from '../src/storage/memory.js'
 import { testDatabaseUrl } from './db-url.js'
 
 export const testEnv = (overrides: Record<string, string> = {}) => loadEnv({
@@ -15,6 +16,10 @@ export const testEnv = (overrides: Record<string, string> = {}) => loadEnv({
   API_URL: 'http://api.test',
   CORS_ORIGINS: 'http://app.test,https://localhost',
   AUTH_JWT_SECRET: 'test-secret-test-secret-test-secret-0123456789',
+  S3_ENDPOINT: 'http://storage.test',
+  S3_BUCKET: 'test',
+  S3_ACCESS_KEY_ID: 'test',
+  S3_SECRET_ACCESS_KEY: 'test',
   ...overrides,
 })
 
@@ -26,10 +31,12 @@ export function createHarness(envOverrides: Record<string, string> = {}) {
   const env = testEnv(envOverrides)
   const { db } = createDb(env.DATABASE_URL, 4)
   const mailer = captureMailer()
-  const app = createApp({ env, db, mailer, realtime: notifyOnly })
+  const storage = memoryStorage()
+  const app = createApp({ env, db, mailer, realtime: notifyOnly, storage })
 
   beforeEach(async () => {
     mailer.clear()
+    storage.objects.clear()
     const tables = await sql<{ name: string }>`
       select quote_ident(table_schema) || '.' || quote_ident(table_name) as name from information_schema.tables
       where table_schema = 'public' and table_type = 'BASE TABLE' and table_name <> 'schema_migrations'`.execute(db)
@@ -54,7 +61,7 @@ export function createHarness(envOverrides: Record<string, string> = {}) {
     return { id, email, token: session.accessToken }
   }
 
-  return { env, db, mailer, app, request, user }
+  return { env, db, mailer, storage, app, request, user }
 }
 
 /** Pulls the `token` query parameter out of the last link mailed to `to`. */

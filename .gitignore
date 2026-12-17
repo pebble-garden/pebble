@@ -23,7 +23,6 @@ dist/
 .agents/
 .playwright-mcp/
 /qa/
-/.pebble/
 /supabase/
 test-results/
 playwright-report/

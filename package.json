@@ -4,7 +4,9 @@
   "type": "module",
   "packageManager": "pnpm@11.25.0",
   "scripts": {
-    "dev": "pnpm --filter @pebble/frontend dev",
+    "dev": "docker compose up -d --wait && pnpm run \"/^dev:(api|web|mobile)$/\"",
+    "dev:api": "pnpm --filter @pebble/backend dev",
+    "dev:web": "pnpm --filter @pebble/frontend dev",
     "dev:mobile": "pnpm --filter @pebble/frontend dev:mobile",
     "build": "pnpm --filter @pebble/frontend build && pnpm --filter @pebble/backend build",
     "typecheck": "pnpm -r typecheck",
