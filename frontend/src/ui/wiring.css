@@ -45,26 +45,6 @@ legend {
 .row {
   min-width: 0;
 }
-.event-group-heading {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-.group-search-spinner {
-  display: inline-block;
-  width: 16px;
-  height: 16px;
-  flex: 0 0 16px;
-  border: 2px solid var(--line);
-  border-top-color: var(--green);
-  border-radius: 50%;
-  animation: group-search-spin 0.8s linear infinite;
-}
-@keyframes group-search-spin {
-  to {
-    transform: rotate(1turn);
-  }
-}
 .sr-only {
   position: absolute;
   width: 1px;
@@ -580,23 +560,6 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
 .event-description {
   white-space: pre-wrap;
 }
-.proposal-members {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 24px;
-  margin: 20px 0;
-}
-.proposal-members > div {
-  display: grid;
-  justify-items: center;
-  gap: 8px;
-}
-.proposal-members > div > :is(.portrait, .initial-avatar) {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  object-fit: cover;
-}
 .live-messages {
   display: grid;
   grid-template-columns: minmax(220px, 30%) minmax(0, 1fr);
@@ -790,16 +753,6 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
   border-radius: 50%;
   object-fit: cover;
 }
-.messaging-page .group-avatar .portrait,
-.messaging-page .group-avatar .initial-avatar {
-  position: absolute;
-  width: 33px;
-  height: 33px;
-  border: 2px solid #fffdf9;
-  border-radius: 50%;
-}
-.messaging-page .group-avatar > :first-child { left: 0; top: 0; }
-.messaging-page .group-avatar > :last-child { right: 0; bottom: 0; }
 .messaging-page .unread-count {
   padding: 0;
   min-width: 18px;
@@ -1236,17 +1189,9 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
 
 /* Matching keeps the alternate frontend's existing cards and dialog controls. */
 .discovery-card-slot[hidden] { display: none !important; }
-.group-roster { list-style: none; padding: 0; margin: 16px 0; }
-.group-roster li { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; min-height: 48px; padding: 10px 0; border-bottom: 1px solid var(--line); }
-.group-roster li > span:first-child { flex: 1; min-width: 80px; overflow-wrap: anywhere; }
-.active-friends-flow .row, .group-controls .row, .matching-schedule .row { flex-wrap: wrap; }
-.active-friends-flow .check { display: flex; align-items: center; gap: 12px; min-height: 44px; }
-.active-friends-flow .check input { width: 20px; height: 20px; flex: none; }
-.group-controls { flex: none; max-height: 30dvh; overflow: auto; padding: 8px 16px; border-bottom: 1px solid var(--line); }
-.group-controls summary, .matching-schedule summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
-.group-controls .btn { margin: 6px 6px 6px 0; }
+.matching-schedule .row { flex-wrap: wrap; }
+.matching-schedule summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
 .matching-schedule { margin-top: 16px; }
-.active-friends-flow input:not([type=checkbox]), .group-controls input { max-width: 100%; }
 .live-profile .profile-summary .large-avatar { width: 76px; height: 76px; border-radius: 50%; flex: none; font-size: 30px; }
 .live-profile .profile-summary > div { flex: 1; min-width: 0; }
 .live-profile .account-edit-text { background: transparent; border: 0; }
@@ -1312,11 +1257,6 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
 .event-detail .event-description { margin-bottom: 18px; font-size: 14px; line-height: 1.75; }
 .event-detail .event-detail-date { font-size: 13px; font-weight: 700; margin-bottom: 4px; }
 .event-detail .event-detail-location { font-size: 14px; margin-top: 0; }
-.event-detail .event-company { display: flex; align-items: center; gap: 10px; color: #637557; font-size: 12px; margin: 22px 0; }
-.event-detail .event-company .ui-icon { width: 20px; height: 20px; }
-.event-group-controls { margin-top: 22px; }
-.event-group-controls h3 { font-size: 16px; }
-.event-group-controls p { font-size: 13px; line-height: 1.7; color: #82705e; }
 @media (min-width: 801px) {
   .app-navigation { padding-top: 32px; }
   .app-navigation > a:first-child { display: none; }

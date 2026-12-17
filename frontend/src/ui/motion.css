@@ -284,37 +284,6 @@ dialog.account-modal.is-closing::backdrop {
 }
 
 /* The event's main action stays within thumb reach. */
-@media (max-width: 800px) {
-  .event-detail:has(.event-group-actions .btn) {
-    padding-bottom: calc(110px + env(safe-area-inset-bottom));
-  }
-  .event-detail .event-group-actions:has(.btn) {
-    position: fixed;
-    inset: auto 0 0 0;
-    z-index: 3;
-    display: grid;
-    gap: 8px;
-    margin: 0;
-    animation: rise-in 320ms var(--ease-out) both;
-    padding: 12px 24px calc(12px + env(safe-area-inset-bottom));
-    background: #fffdf9f2;
-    border-top: 1px solid #eee4d8;
-    backdrop-filter: blur(8px);
-  }
-  .event-detail .event-group-actions .row.wrap {
-    display: grid;
-    grid-auto-flow: column;
-    grid-auto-columns: 1fr;
-    gap: 8px;
-  }
-  .event-detail .event-group-actions .row.wrap:empty {
-    display: none;
-  }
-  .event-detail .event-group-actions .btn {
-    width: 100%;
-    margin: 0;
-  }
-}
 
 /* Pull-to-refresh indicator. */
 .pull-refresh {
@@ -847,21 +816,6 @@ dialog.account-modal.is-closing::backdrop {
 }
 
 /* Find a group: one heading, clear size and slider numbers. */
-.group-search-summary {
-  border-top: 0;
-  padding-top: 0;
-  margin-top: 0;
-}
-.group-search-summary .group-search-size {
-  margin: 0 0 10px;
-  font-size: 15px;
-  color: var(--muted);
-}
-.group-search-summary .group-search-size b {
-  color: #302b28;
-  font-size: 22px;
-  letter-spacing: -0.4px;
-}
 .range-ticks {
   display: flex;
   justify-content: space-between;
@@ -1048,7 +1002,4 @@ dialog.modal-ghost {
 }
 @media (min-width: 651px) and (max-width: 800px) {
   /* Keep the event action bar aligned with the centred detail column. */
-  .event-detail .event-group-actions:has(.btn) {
-    padding-inline: max(24px, calc((100vw - 600px) / 2 + 24px));
-  }
 }

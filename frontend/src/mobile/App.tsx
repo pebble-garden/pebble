@@ -26,7 +26,6 @@ import { Profile } from "../ui/Profile";
 import { Onboarding } from "../ui/Onboarding";
 import { Settings } from "../ui/Settings";
 import { Events, EventDetail } from "../ui/Events";
-import { EventGroup } from './EventGroup';
 import { Messages } from "../ui/Messages";
 import { Requests } from "../ui/Requests";
 import { Activity } from "../ui/Activity";
@@ -55,14 +54,14 @@ function Shell() {
   const client = useQueryClient(), current = useCurrent();
   useUsageHeartbeat(current.session.access_token);
   useEffect(() => {
-    const warm = () => { prefetchNavigation(client, '/events', current.session.access_token); prefetchNavigation(client, '/messages', current.session.access_token); };
+    const warm = () => { prefetchNavigation(client, '/events'); prefetchNavigation(client, '/messages'); };
     if ('requestIdleCallback' in window) {
       const idle = window.requestIdleCallback(warm, { timeout: 1000 });
       return () => window.cancelIdleCallback(idle);
     }
     const timer = setTimeout(warm, 300);
     return () => clearTimeout(timer);
-  }, [client, current.session.access_token]);
+  }, [client]);
   const location = useLocation(),
     garden = ["/home", "/community"].includes(location.pathname),
     inChat = location.pathname === '/messages/chat';
@@ -118,7 +117,7 @@ function Shell() {
           {links.map(([label, to]) => label === 'Garden' ? (
             <Link key={label} to={to} className={garden ? 'active' : undefined} aria-current={garden ? 'page' : undefined}><Icon name={label}/><span>{label}</span></Link>
           ) : (
-            <NavLink key={label} to={to} onPointerEnter={() => prefetchNavigation(client, to, current.session.access_token)} onFocus={() => prefetchNavigation(client, to, current.session.access_token)}>
+            <NavLink key={label} to={to} onPointerEnter={() => prefetchNavigation(client, to)} onFocus={() => prefetchNavigation(client, to)}>
               <Icon name={label} />
               <span>{label}</span>
               {label === "Messages" &&
@@ -131,7 +130,6 @@ function Shell() {
             </NavLink>
           ))}
           <div className="sub">
-            <NavLink to="/matches">Matches &amp; Plans</NavLink>
             <NavLink to="/activity">Activity</NavLink>
             <Link className={location.pathname === "/profile" && location.search.includes("section=settings") ? "active" : undefined} to="/profile?section=settings">Settings</Link>
           </div>
@@ -146,7 +144,7 @@ function Shell() {
 }
 function routePlace(pathname: string, search: string) {
   const parts = pathname.split('/').filter(Boolean);
-  const tab = ['home', 'community'].includes(parts[0]) ? 'garden' : parts[0] === 'matches' ? 'activity' : parts[0] ?? 'matchmaking';
+  const tab = ['home', 'community'].includes(parts[0]) ? 'garden' : parts[0] ?? 'matchmaking';
   const section = new URLSearchParams(search).get('section');
   if (tab === 'profile' && section) return { tab, depth: section === 'settings' ? 1 : 2 };
   if (tab === 'matchmaking') return { tab, depth: 0 };
@@ -220,17 +218,12 @@ export default function App() {
             <Route path="/community" element={<Garden />} />
             <Route path="/matchmaking" element={<Discover />} />
             <Route path="/events" element={<Events />} />
-            <Route path="/events/:id" element={<EventDetail renderGroup={(id, available) => <EventGroup id={id} available={available} />} />} />
+            <Route path="/events/:id" element={<EventDetail />} />
             <Route path="/messages" element={<Messages />} />
             <Route path="/messages/chat" element={<Messages />} />
             <Route path="/profile" element={<Profile />} />
             <Route path="/settings" element={<Settings />} />
             <Route path="/activity" element={<Activity />} />
-            <Route path="/matches" element={<Activity />} />
-            <Route
-              path="/downtime-matchmaking"
-              element={<Navigate replace to="/settings" />}
-            />
             <Route
               path="/complete-profile"
               element={<Navigate replace to="/onboarding" />}

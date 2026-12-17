@@ -1,8 +1,6 @@
 import { type z } from 'zod'
 import { AccountSchema, SaveAccountSchema, accountOnboardingHeader, type SaveAccount } from '../../../../shared/account'
-import { JoinQueueSchema, QueueStatusSchema, MatchResultSchema, MatchingProfileSchema, ProfileResponseSchema, SavedProfileResponseSchema, MatchingErrorSchema, type MatchingMode, type MatchingProfile } from '../../../../shared/matchmaking'
-import { EventGroupQueueSchema, MatchingNotificationsSchema, EventCompatibilityResponseSchema, ListingIdSchema, ListingMatchmakingStatusSchema } from '../../../../shared/matchmaking'
-import { AccountProfileSchema, AccountProfileResponseSchema, SavedAccountProfileResponseSchema, type AccountProfile } from '../../../../shared/account-profile'
+import { MatchingErrorSchema } from '../../../../shared/matchmaking'
 import { apiUrl } from '../../platform/native'
 
 export class MatchmakingClientError extends Error {
@@ -41,24 +39,7 @@ export function matchmakingClient(token: string) {
     } finally { clearTimeout(timer); signal?.removeEventListener('abort', abort) }
   }
   return {
-    accountProfile: () => request('account-profile', AccountProfileResponseSchema),
-    saveAccountProfile: (profile: AccountProfile) => request('account-profile', SavedAccountProfileResponseSchema, 'PUT', AccountProfileSchema.parse(profile)),
     account: () => request('account', AccountSchema),
     saveAccount: (account: SaveAccount) => request('account', AccountSchema, 'PUT', SaveAccountSchema.parse(account)),
-    status: () => request('status', QueueStatusSchema),
-    join: (mode: MatchingMode) => request('queue', QueueStatusSchema, 'POST', JoinQueueSchema.parse({ mode })),
-    leave: () => request('queue', QueueStatusSchema, 'DELETE'),
-    result: () => request('result', MatchResultSchema),
-    profile: () => request('profile', ProfileResponseSchema),
-    save: (profile: MatchingProfile) => request('profile', SavedProfileResponseSchema, 'PUT', MatchingProfileSchema.parse(profile)),
-    eventStatus: (listingId: string) => request(`events/${ListingIdSchema.parse(listingId)}/status`, ListingMatchmakingStatusSchema),
-    eventInterest: (listingId: string) => request(`events/${ListingIdSchema.parse(listingId)}/interest`, ListingMatchmakingStatusSchema, 'POST', {}),
-    eventWithdraw: (listingId: string) => request(`events/${ListingIdSchema.parse(listingId)}/interest`, ListingMatchmakingStatusSchema, 'DELETE'),
-    eventMatches: (listingId: string) => request(`events/${ListingIdSchema.parse(listingId)}/matches`, EventCompatibilityResponseSchema),
-    groupQueue: (listingId: string, signal?: AbortSignal) => request(`events/${ListingIdSchema.parse(listingId)}/group-queue`, EventGroupQueueSchema, 'GET', undefined, signal),
-    groupJoin: (listingId: string) => request(`events/${ListingIdSchema.parse(listingId)}/group-queue`, EventGroupQueueSchema, 'POST', {}),
-    groupLeave: (listingId: string) => request(`events/${ListingIdSchema.parse(listingId)}/group-queue`, EventGroupQueueSchema, 'DELETE'),
-    notifications: () => request('notifications', MatchingNotificationsSchema),
-    notificationRead: (id: string) => request(`notifications/${ListingIdSchema.parse(id)}/read`, MatchingNotificationsSchema, 'POST', {}),
   }
 }

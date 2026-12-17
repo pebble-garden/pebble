@@ -1983,34 +1983,12 @@ nav button.active .ui-icon {
 .contact-row.selected {
   background: #f3ebe1;
 }
-.contact-avatar,
-.group-avatar {
+.contact-avatar {
   width: 48px;
   height: 48px;
   border-radius: 50%;
   flex-shrink: 0;
   object-fit: cover;
-}
-.group-avatar {
-  display: flex;
-  position: relative;
-  background: #e7ded2;
-}
-.group-avatar img {
-  position: absolute;
-  width: 33px;
-  height: 33px;
-  border: 2px solid #fffdf9;
-  border-radius: 50%;
-  object-fit: cover;
-}
-.group-avatar img:first-child {
-  left: 0;
-  top: 0;
-}
-.group-avatar img:last-child {
-  right: 0;
-  bottom: 0;
 }
 .contact-copy {
   min-width: 0;
@@ -2071,9 +2049,6 @@ nav button.active .ui-icon {
 .connection-kind.dating {
   color: #a36151;
 }
-.connection-kind.downtime {
-  color: #797455;
-}
 .contact-empty {
   padding: 25px;
   color: var(--muted);
@@ -2094,8 +2069,7 @@ nav button.active .ui-icon {
   padding: 16px 22px;
   border-bottom: 1px solid var(--line);
 }
-.conversation-header .contact-avatar,
-.conversation-header .group-avatar {
+.conversation-header .contact-avatar {
   width: 40px;
   height: 40px;
 }
@@ -2155,9 +2129,6 @@ nav button.active .ui-icon {
 .message-meta {
   font-size: 12px;
   padding: 0 3px;
-}
-.sender-name {
-  font-size: 12px;
 }
 .composer {
   display: flex;
@@ -2273,8 +2244,7 @@ nav button.active .ui-icon {
   .contact-row.selected {
     background: transparent;
   }
-  .contact-avatar,
-  .group-avatar {
+  .contact-avatar {
     width: 52px;
     height: 52px;
   }
@@ -4527,67 +4497,10 @@ button.dating-interest:focus-visible {
 .active-group-filters .existing-group-preference input {
   flex: none;
 }
-
-.messages-header-actions {
-  gap: 9px;
-}
-.messages-group-action {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  min-height: 44px;
-  padding: 10px 14px;
-  border: 1px solid #e3d6c8;
-  border-radius: 24px;
-  background: #f0e4d6;
-  color: #794a38;
-  white-space: nowrap;
-  font-size: 12px;
-  font-weight: 500;
-}
-.messages-group-action > .ui-icon {
-  width: 21px;
-  height: 21px;
-  flex: none;
-}
-.messages-group-action:hover {
-  background: #e9d8c4;
-}
-.messages-group-action:active {
-  transform: scale(0.98);
-}
-.messages-group-action.is-searching {
-  background: #ece6db;
-}
-.group-update-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: #9d503d;
-  flex: none;
-}
 .messaging-page > .pagehead {
   gap: 12px;
 }
 @media (max-width: 400px) {
-  .messages-header-actions {
-    gap: 7px;
-  }
-  .messages-group-action {
-    padding: 10px;
-    width: 44px;
-    height: 44px;
-    position: relative;
-  }
-  .messages-group-action > span {
-    display: none;
-  }
-  .messages-group-action .group-update-dot {
-    position: absolute;
-    right: 5px;
-    top: 5px;
-  }
   .messaging-page > .pagehead h2 {
     font-size: 27px;
   }

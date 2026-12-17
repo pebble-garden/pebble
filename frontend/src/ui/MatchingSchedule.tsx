@@ -86,7 +86,7 @@ export function MatchingSchedule({ token, disabled, onSaved, compact = false, on
       </div>}
     </div>
     <label className="check"><input type="checkbox" checked={visible} disabled={!saved || busy || disabled} onChange={event=>{setVisible(event.target.checked);if(compact)void save(zone,event.target.checked)}}/><span>Allow shared-time explanations</span></label>
-    <p className="account-note">Group proposals can show a common time when everyone allows it. Your full weekly schedule stays private.</p>
+    <p className="account-note">Matches can show times you’re both free when you both allow it. Your full weekly schedule stays private.</p>
     <div className="row">
       {(!compact || error) && <button type="button" className="btn light" disabled={busy || disabled} onClick={() => void load()}>Reload timezone</button>}
       {!compact && <button type="button" className="btn light" disabled={!saved || busy || disabled} onClick={() => void save()}>Save timezone & sharing</button>}

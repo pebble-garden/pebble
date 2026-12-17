@@ -46,8 +46,8 @@ function SafetyForm({ id }: { id: string }) {
       />
       <ErrorMessage>{action.error}</ErrorMessage>
       <p className="account-note">
-        Blocking prevents new contact actions. Existing shared groups and
-        history may remain visible.
+        Blocking prevents new contact actions. Existing history may remain
+        visible.
       </p>
       {state.value && !confirm && (
         <button

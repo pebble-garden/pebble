@@ -5,12 +5,10 @@ import { SessionQueryProvider } from '../../src/data/SessionQueryProvider'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { Messages } from '../../src/ui/Messages'
 
-const api = vi.hoisted(() => ({ request: vi.fn(), group: vi.fn(), history: vi.fn(), read: vi.fn(), send: vi.fn(), groups: vi.fn() }))
+const api = vi.hoisted(() => ({ request: vi.fn() }))
 const identity = vi.hoisted(() => ({ id: 'me' }))
 vi.mock('../../src/features/messaging/client', () => ({ messagingRequest: api.request }))
-vi.mock('../../src/ui/matching-client', () => ({ matchingClient: () => api }))
 vi.mock('../../src/ui/current', () => ({ useCurrent: () => ({ session: { access_token: 'token', user: { id: identity.id } } }) }))
-vi.mock('../../src/ui/ActiveFriends', () => ({ ActiveFriends: () => null, GroupControls: () => null }))
 vi.mock('../../src/ui/Safety', () => ({ SafetyActions: () => null }))
 vi.mock('../../src/ui/common', async importOriginal => {
   const original = await importOriginal<typeof import('../../src/ui/common')>()
@@ -24,17 +22,17 @@ async function incoming() { act(() => { realtime.broadcast?.() }); await tick(10
 
 const participants = [{ id: 'me', display_name: 'Me', last_read_seq: 0 }, { id: 'them', display_name: 'Friend', last_read_seq: 0 }]
 const message = (seq: number, sender_id = 'them') => ({ id: `message-${seq}`, conversation_id: 'chat', sender_id, body: `Message ${seq}`, seq, created_at: '2026-10-31T12:00:00Z' })
-let snapshot: { kind: 'direct'; canSend: boolean; messages: ReturnType<typeof message>[]; participants: typeof participants; nextCursor: number | null }
+let snapshot: { canSend: boolean; messages: ReturnType<typeof message>[]; participants: typeof participants; nextCursor: number | null }
 let failHistory = false
 let pendingHistory: Promise<typeof snapshot> | undefined
 const historyCalls = () => api.request.mock.calls.filter(([path, , options]) => path === '/chat/messages' && !options?.body)
 const readCalls = () => api.request.mock.calls.filter(([path]) => path === '/chat/read')
 async function tick(ms = 100) { await act(async () => { await vi.advanceTimersByTimeAsync(ms) }) }
-function open(group = false) {
-  return render(<SessionQueryProvider scope="me"><MemoryRouter initialEntries={[`/messages/chat?${group ? 'group' : 'conversation'}=chat`]}><Messages /></MemoryRouter></SessionQueryProvider>)
+function open() {
+  return render(<SessionQueryProvider scope="me"><MemoryRouter initialEntries={['/messages/chat?conversation=chat']}><Messages /></MemoryRouter></SessionQueryProvider>)
 }
 function openNavigable() {
-  return render(<SessionQueryProvider scope="me"><MemoryRouter initialEntries={['/messages/chat?conversation=chat']}><Link to="/elsewhere">Other tab</Link><Link to="/messages/chat?conversation=chat">Open direct</Link><Link to="/messages/chat?group=chat">Open group</Link><Routes><Route path="/messages/*" element={<Messages />} /><Route path="/elsewhere" element={<p>Other tab content</p>} /></Routes></MemoryRouter></SessionQueryProvider>)
+  return render(<SessionQueryProvider scope="me"><MemoryRouter initialEntries={['/messages/chat?conversation=chat']}><Link to="/elsewhere">Other tab</Link><Link to="/messages/chat?conversation=chat">Open direct</Link><Routes><Route path="/messages/*" element={<Messages />} /><Route path="/elsewhere" element={<p>Other tab content</p>} /></Routes></MemoryRouter></SessionQueryProvider>)
 }
 beforeEach(() => {
   vi.useFakeTimers()
@@ -51,7 +49,7 @@ beforeEach(() => {
   })
   Object.defineProperty(document, 'visibilityState', { configurable: true, value: 'visible' })
   focusManager.setFocused(undefined)
-  snapshot = { kind: 'direct', canSend: true, messages: [message(1)], participants: participants.map(person => ({ ...person })), nextCursor: null }
+  snapshot = { canSend: true, messages: [message(1)], participants: participants.map(person => ({ ...person })), nextCursor: null }
   failHistory = false; pendingHistory = undefined
   api.request.mockImplementation(async (path: string, _schema: unknown, options?: { body?: unknown }) => {
     if (path === '?page=1') return { conversations: [], hasMore: false }
@@ -65,10 +63,6 @@ beforeEach(() => {
     if (path === '/chat/messages' && options?.body) return message(3, 'me')
     throw new Error(`Unexpected request: ${path}`)
   })
-  api.groups.mockResolvedValue({ groups: [] })
-  api.group.mockResolvedValue({ id: 'chat', name: 'Group', members: participants })
-  api.history.mockImplementation(async () => snapshot)
-  api.read.mockResolvedValue({})
 })
 afterEach(() => {
   cleanup()
@@ -149,18 +143,17 @@ it('retains history and editable draft through pending/failed realtime refreshes
   expect(composer.value).toBe('Keep this')
 })
 
-it('refreshes group history on notifications and updates read indicators without duplicate read writes', async () => {
+it('refreshes history on notifications and updates read indicators without duplicate read writes', async () => {
   snapshot = { ...snapshot, messages: [message(1, 'me')] }
-  open(true); await tick()
+  open(); await tick()
   expect(screen.getByText(/· Sent/)).toBeTruthy()
   snapshot = { ...snapshot, messages: [message(1, 'me'), message(2)], participants: participants.map(person => ({ ...person, last_read_seq: 2 })) }
-  api.group.mockResolvedValue({ id: 'chat', name: 'Group', members: snapshot.participants })
   await incoming()
   expect(screen.getByText('Message 2')).toBeTruthy()
   expect(screen.getByText(/· Read/)).toBeTruthy()
-  expect(api.read).toHaveBeenCalledTimes(2)
+  expect(readCalls()).toHaveLength(2)
   await tick(8000)
-  expect(api.read).toHaveBeenCalledTimes(2)
+  expect(readCalls()).toHaveLength(2)
 })
 
 it('keeps loaded earlier messages and does not scroll a reader away from older history', async () => {
@@ -279,26 +272,6 @@ it('keeps pending sends locked after remount and clears a late success even whil
   fireEvent.click(screen.getByRole('link', { name: 'Open direct' })); await tick()
   expect((screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement).value).toBe('')
   expect(screen.getByText('Message 3')).toBeTruthy()
-})
-
-it('retains group retries independently of a direct conversation with the same ID', async () => {
-  api.send.mockRejectedValueOnce(new Error('Lost acknowledgement')).mockResolvedValue(message(3, 'me'))
-  openNavigable(); await tick()
-  fireEvent.change(screen.getByRole('textbox', { name: 'Message' }), { target: { value: 'Direct draft' } })
-  fireEvent.click(screen.getByRole('link', { name: 'Open group' })); await tick()
-  expect((screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement).value).toBe('')
-  fireEvent.change(screen.getByRole('textbox', { name: 'Message' }), { target: { value: 'Message 3' } })
-  fireEvent.click(screen.getByRole('button', { name: 'Send' })); await tick()
-  fireEvent.click(screen.getByRole('link', { name: 'Other tab' })); await tick()
-  fireEvent.click(screen.getByRole('link', { name: 'Open direct' })); await tick()
-  expect((screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement).value).toBe('Direct draft')
-  fireEvent.click(screen.getByRole('link', { name: 'Open group' })); await tick()
-  await tick(8000)
-  expect(api.send).toHaveBeenCalledTimes(1)
-  fireEvent.click(screen.getByRole('button', { name: 'Retry same message' })); await tick()
-  expect(api.send).toHaveBeenCalledTimes(2)
-  expect(api.send.mock.calls[0]).toEqual(api.send.mock.calls[1])
-  expect((screen.getByRole('textbox', { name: 'Message' }) as HTMLTextAreaElement).value).toBe('')
 })
 
 it('catches up on subscribe/reconnect, coalesces bursts, and displays connection failures', async () => {

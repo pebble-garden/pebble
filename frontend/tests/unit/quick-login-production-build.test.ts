@@ -24,10 +24,8 @@ it.each(['web', 'mobile'])('removes quick-login UI and anonymous Auth call sites
     const javascript = chunks.map(chunk => chunk.code).join('\n')
     if (product === 'web') {
       expect(javascript).not.toContain('auth-password')
-      expect(javascript).not.toContain('Join group queue')
     } else {
       expect(javascript).toContain('auth-password')
-      expect(javascript).toContain('Join group queue')
     }
     expect(javascript).not.toContain('Quick sign in (local only)')
     expect(javascript).not.toContain('Sign in as development user')

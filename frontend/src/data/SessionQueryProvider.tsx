@@ -8,7 +8,7 @@ export function SessionQueryProvider({ children, scope }: { children: ReactNode;
   const drafts = useMemo(() => createMessageDrafts(scope), [scope])
   useEffect(() => () => drafts.clear(), [drafts])
   useEffect(() => {
-    const activity = () => { void client.invalidateQueries({ predicate: query => ['inbox', 'groups', 'activity', 'connections'].includes(String(query.queryKey[0])) }) }
+    const activity = () => { void client.invalidateQueries({ predicate: query => ['inbox', 'activity', 'connections'].includes(String(query.queryKey[0])) }) }
     const matching = () => {
       client.removeQueries({ queryKey: ['discovery-deck'] })
       void client.invalidateQueries({ predicate: query => !['events', 'event', 'discovery-deck'].includes(String(query.queryKey[0])) })

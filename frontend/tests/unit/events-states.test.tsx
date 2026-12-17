@@ -15,19 +15,11 @@ function wrap(ui: React.ReactNode, path = '/events') {
   return render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><MemoryRouter initialEntries={[path]}>{ui}</MemoryRouter></QueryClientProvider>)
 }
 
-it('labels a started event and hides the find-people promise on its card', async () => {
+it('labels only a started event as happening now on its card', async () => {
   stub(200, { events: [{ ...base, starts_at: new Date(Date.now() - 3600e3).toISOString() }, { ...base, id: '22222222-2222-4222-8222-222222222222', title: 'Later', starts_at: new Date(Date.now() + 86400e3).toISOString() }], categories: [], page: 1, hasMore: false })
   wrap(<Events />)
   await screen.findByText('Festival')
   expect(screen.getAllByText('Happening now')).toHaveLength(1)
-  expect(screen.getAllByText('Find people looking for company')).toHaveLength(1)
-})
-
-it('hides the find-people line on a started event detail', async () => {
-  stub(200, { ...base, starts_at: new Date(Date.now() - 3600e3).toISOString() })
-  wrap(<Routes><Route path="/events/:id" element={<EventDetail />} /></Routes>, '/events/11111111-1111-4111-8111-111111111111')
-  await screen.findByText('Festival')
-  expect(screen.queryByText('Find people looking for company')).toBeNull()
 })
 
 it('explains an unavailable event calmly without a reload button', async () => {

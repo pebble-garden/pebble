@@ -1,5 +1,3 @@
-import { ActiveFriends, GroupControls, type ActiveGroup } from './ActiveFriends';
-import { matchingClient } from './matching-client';
 import {
   Fragment,
   useCallback,
@@ -59,11 +57,8 @@ function inboxTime(value: string | undefined) {
 export function Messages() {
   const current = useCurrent(),
     [search] = useSearchParams(),
-    selectedGroup = search.get("group"),
-    selected = selectedGroup ?? search.get("conversation"),
+    selected = search.get("conversation"),
     [query, setQuery] = useState(''),
-    [findGroup,setFindGroup] = useState(false),
-    [groupSetupBusy,setGroupSetupBusy] = useState(false),
     [page, setPage] = useState(1);
   const realtime = useMessagingRealtime(current.session.user.id);
   const inbox = useCachedLoad(
@@ -74,37 +69,26 @@ export function Messages() {
     ),
     ["inbox", page], 5000,
   );
-  const groups = useCachedLoad(useCallback(signal=>matchingClient(current.session.access_token).groups(signal),[current.session.access_token]),["groups"],5000)
   const activity = useCachedLoad(useCallback(signal => messagingRequest('/activity', MessagingActivitySchema, { signal }), []), ['activity'],2000);
-  const reloadInbox=inbox.reload,reloadGroups=groups.reload,reloadActivity=activity.reload
-  const changed=useCallback(()=>{reloadInbox();reloadGroups();reloadActivity()},[reloadInbox,reloadGroups,reloadActivity])
+  const reloadInbox=inbox.reload,reloadActivity=activity.reload
+  const changed=useCallback(()=>{reloadInbox();reloadActivity()},[reloadInbox,reloadActivity])
   useEffect(()=>{window.addEventListener('pebble:matching-changed',changed);return()=>window.removeEventListener('pebble:matching-changed',changed)},[changed])
-  const rows = [
-    ...(groups.value?.groups ?? []).map(group => ({ id: group.id, group: true, title: group.name || group.members.filter(person => person.id !== current.session.user.id).map(person => person.display_name).join(', ') || 'Friends group',
-      people: group.members.filter(person => person.id !== current.session.user.id).map(person => ({ id: person.id, display_name: person.display_name, avatar_url: null as string | null })),
-      preview: group.latestMessage?.body ?? 'Say hello', date: group.latestMessage?.created_at, unread: group.unreadCount, label: 'Friends',
-    })),
-    ...(inbox.value?.conversations ?? []).map(conversation => {
-      const people = conversation.participants.filter(person => person.id !== current.session.user.id).map(named);
-      return { id: conversation.id, group: false, title: people.map(person => person.display_name).join(', ') || 'Conversation', people,
-        preview: conversation.latest_message ? eventMessageText(conversation.latest_message.body) : 'Say hello', date: conversation.latest_message?.created_at ?? conversation.created_at,
-        unread: conversation.unread_count, label: conversation.kind === 'direct' ? conversation.mode === 'friends' ? 'Friends' : conversation.mode === 'dating' ? 'Dating' : '' : conversation.kind === 'event_group' ? 'Event group' : 'Friends',
-      };
-    }),
-  ].sort((a, b) => (Date.parse(b.date ?? '') || 0) - (Date.parse(a.date ?? '') || 0) || a.id.localeCompare(b.id));
+  const rows = (inbox.value?.conversations ?? []).map(conversation => {
+    const peer = conversation.participants.filter(person => person.id !== current.session.user.id).map(named)[0];
+    return { id: conversation.id, title: peer?.display_name ?? 'Conversation', peer,
+      preview: conversation.latest_message ? eventMessageText(conversation.latest_message.body) : 'Say hello', date: conversation.latest_message?.created_at ?? conversation.created_at,
+      unread: conversation.unread_count, label: conversation.mode === 'friends' ? 'Friends' : conversation.mode === 'dating' ? 'Dating' : '',
+    };
+  }).sort((a, b) => (Date.parse(b.date ?? '') || 0) - (Date.parse(a.date ?? '') || 0) || a.id.localeCompare(b.id));
   const filtered = rows.filter(row => `${row.title} ${row.preview}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
-  const draftKey = `${current.session.user.id}:${selectedGroup ? 'group' : 'direct'}:${selected}`;
+  const draftKey = `${current.session.user.id}:${selected}`;
   return (
     <section className={`messaging-page ${selected ? "chat-selected" : ""}`}>
       <div className="pagehead">
         <h2>Messages</h2>
-        <div className="row messages-header-actions">
-          <button type="button" className="messages-group-action" aria-label="Find a group" onClick={()=>setFindGroup(true)}><Icon name="Friends" /><span>Find a group</span></button>
-          <Link className="round messages-activity" to="/activity" state={{ from: "/messages" }} aria-label="Activity inbox"><Icon name="Bell" /></Link>
-        </div>
+        <Link className="round messages-activity" to="/activity" state={{ from: "/messages" }} aria-label="Activity inbox"><Icon name="Bell" /></Link>
       </div>
       {realtime.error && <div><ErrorMessage>{realtime.error}</ErrorMessage><ActionButton secondary onClick={realtime.reconnect}>Reconnect live updates</ActionButton></div>}
-      {findGroup&&<Modal variant="sheet" title="Find a group" close={()=>{if(!groupSetupBusy)setFindGroup(false)}}><ActiveFriends key={current.session.user.id} close={()=>setFindGroup(false)} changed={changed} onSetupBusy={setGroupSetupBusy}/></Modal>}
       <div className="live-messages">
         <aside className="live-inbox">
           <div className="inbox-search">
@@ -118,8 +102,7 @@ export function Messages() {
             reload={inbox.reload}
             skeleton={<PageSkeleton view="inbox" label="Loading conversations"/>}
           />
-          <ResourceState loading={groups.loading && !inbox.loading && !rows.length} error={groups.error} reload={groups.reload} skeleton={<PageSkeleton view="inbox" label="Loading groups"/>}/>
-          {inbox.value && groups.value && !inbox.value.conversations.length && !groups.value.groups.length && (
+          {inbox.value && !inbox.value.conversations.length && (
             <Empty title="Your next conversation starts with a hello.">
               <Link to="/matchmaking">Find people</Link>
             </Empty>
@@ -127,15 +110,14 @@ export function Messages() {
           {filtered.map(row => {
             return (
               <SwipeReveal
-                key={`${row.group ? 'group' : 'direct'}:${row.id}`}
-                action={!row.group && row.people[0] ? <SafetyActions id={row.people[0].id} name={row.title} /> : null}
+                key={row.id}
+                action={row.peer ? <SafetyActions id={row.peer.id} name={row.title} /> : null}
               >
               <Link
                 className={`conversation-row contact-row ${selected === row.id ? "selected" : ""}`}
-                to={`/messages/chat?${row.group ? 'group' : 'conversation'}=${encodeURIComponent(row.id)}`}
+                to={`/messages/chat?conversation=${encodeURIComponent(row.id)}`}
               >
-                {row.people.length > 1 ? <span className="group-avatar">{row.people.slice(0, 2).map(person => <MemberPhoto key={person.id} person={person} />)}</span>
-                  : row.people[0] ? <MemberPhoto person={row.people[0]} /> : <Avatar name={row.title} />}
+                {row.peer ? <MemberPhoto person={row.peer} /> : <Avatar name={row.title} />}
                 <span className="contact-copy">
                   <span className="contact-top"><b>{row.title}</b><small><time dateTime={row.date}>{inboxTime(row.date)}</time></small></span>
                   <span className="contact-bottom"><span className={`contact-preview ${row.unread ? 'unread' : ''}`}>{row.preview}</span>
@@ -169,7 +151,7 @@ export function Messages() {
           )}
         </aside>
         {selected ? (
-          <Chat key={draftKey} draftKey={draftKey} id={selected} changed={changed} isGroup={!!selectedGroup} connectionLabel={rows.find(row => row.id === selected)?.label ?? ''} typing={realtime.typing} />
+          <Chat key={draftKey} draftKey={draftKey} id={selected} changed={changed} connectionLabel={rows.find(row => row.id === selected)?.label ?? ''} typing={realtime.typing} />
         ) : (
           <div className="chat-empty">
             <Icon name="Messages"/>
@@ -186,8 +168,7 @@ const named = <T extends { display_name: string }>(person: T): T => unavailable(
 function MemberPhoto({ person }: { person: { id: string; display_name: string; avatar_url?: string | null } }) {
   return unavailable(person) ? <Avatar name={person.display_name} /> : <PersonPhoto id={person.id} name={person.display_name} fallback={person.avatar_url} />
 }
-function Chat({ id, changed, isGroup=false, connectionLabel='', draftKey, typing }: { id: string; changed: () => void; isGroup?: boolean; connectionLabel?: string; draftKey: string; typing: TypingEvent[] }) {
-  const [group,setGroup]=useState<ActiveGroup|null>(null)
+function Chat({ id, changed, connectionLabel='', draftKey, typing }: { id: string; changed: () => void; connectionLabel?: string; draftKey: string; typing: TypingEvent[] }) {
   const [removeOpen, setRemoveOpen] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
   const historyElement = useRef<HTMLDivElement>(null), lastVisibleMessage = useRef<string | null>(null);
@@ -207,27 +188,21 @@ function Chat({ id, changed, isGroup=false, connectionLabel='', draftKey, typing
     return () => observer.disconnect();
   }, []);
   const current = useCurrent()
-  const token = current.session.access_token
   const action = useAction(),
     history = useCachedLoad(
-      useCallback(async(signal)=>{
-        if(!isGroup)return messagingRequest(`/${encodeURIComponent(id)}/messages`,HistorySchema,{signal})
-        const [group,value]=await Promise.all([matchingClient(token).group(id,signal),matchingClient(token).history(id,undefined,signal)])
-        if(!signal.aborted)setGroup(group)
-        return {kind:'friends_group' as const,canSend:true,messages:value.messages,participants:group.members,nextCursor:value.nextCursor}
-      },[token,id,isGroup]),
-      ["message-history", isGroup ? "group" : "direct", id], 0,
+      useCallback(signal => messagingRequest(`/${encodeURIComponent(id)}/messages`, HistorySchema, { signal }), [id]),
+      ["message-history", id], 0,
       { retainDataOnError: true },
     );
   // Display data survives a failed refresh, but never grants stale send permissions.
   const canSend = !!history.value?.canSend && !history.error && !history.refreshing;
-  const historyPage=async(before:number)=>isGroup?matchingClient(token).history(id,before):messagingRequest(`/${encodeURIComponent(id)}/messages?before=${before}`,HistorySchema)
+  const historyPage = (before: number) => messagingRequest(`/${encodeURIComponent(id)}/messages?before=${before}`, HistorySchema)
 
   const { draft, store } = useMessageDraft(draftKey);
   const { body, confirmed } = draft;
   const sending = draft.status === 'pending', uncertain = draft.status === 'uncertain';
   const closed = !!history.value && !history.value.canSend;
-  const announceTyping = useConversationTyping(id, isGroup, !!history.value?.canSend && !history.error && !sending, current.session.user.id)
+  const announceTyping = useConversationTyping(id, !!history.value?.canSend && !history.error && !sending, current.session.user.id)
   const [older, setOlder] = useState<Message[]>([]),
     [cursor, setCursor] = useState<number | null>(null),
     [readError, setReadError] = useState("");
@@ -287,7 +262,7 @@ function Chat({ id, changed, isGroup=false, connectionLabel='', draftKey, typing
     pendingRead.current?.controller.abort();
     const controller = new AbortController();
     pendingRead.current = { seq: newest, controller };
-    void (isGroup?matchingClient(token).read(id,newest,controller.signal):messagingRequest(`/${encodeURIComponent(id)}/read`,ReadStateSchema,{body:{seq:newest},signal:controller.signal}))
+    void messagingRequest(`/${encodeURIComponent(id)}/read`, ReadStateSchema, { body: { seq: newest }, signal: controller.signal })
       .then(() => {
         if (!controller.signal.aborted) {
           acknowledgedRead.current = newest;
@@ -304,13 +279,13 @@ function Chat({ id, changed, isGroup=false, connectionLabel='', draftKey, typing
       }).finally(() => {
         if (pendingRead.current?.controller === controller) pendingRead.current = null;
       });
-  }, [id, newest, changed, token, isGroup, history.refreshing, history.error, history.value?.canSend, history.updatedAt]);
+  }, [id, newest, changed, history.refreshing, history.error, history.value?.canSend, history.updatedAt]);
   async function send(event: FormEvent) {
     event.preventDefault();
     if (action.busy) return;
     announceTyping(false)
     const saved = await store.send(draftKey, id, current.session.user.id, canSend, operation =>
-      isGroup ? matchingClient(token).send(id, operation) : messagingRequest(`/${encodeURIComponent(id)}/messages`, MessageSchema, { body: operation }));
+      messagingRequest(`/${encodeURIComponent(id)}/messages`, MessageSchema, { body: operation }));
     if (saved && live.current) {
       haptic('light');
       history.reload();
@@ -322,13 +297,13 @@ function Chat({ id, changed, isGroup=false, connectionLabel='', draftKey, typing
       (person) => person.id !== current.session.user.id,
     ).map(named) ?? [];
   const olderCursor = cursor ?? history.value?.nextCursor;
-  const typists = history.value?.canSend && !history.error ? others.filter(person => typing.some(event => event.conversationId === id && event.isGroup === isGroup && event.userId === person.id)) : []
+  const typists = history.value?.canSend && !history.error ? others.filter(person => typing.some(event => event.conversationId === id && event.userId === person.id)) : []
   const typingLabel = typists.length === 1 ? `${typists[0].display_name} is typing` : `${typists.length} people are typing`
-  // Event picks: direct chats only, after the history confirms a peer.
+  // Event picks wait until the history confirms a peer.
   const me = current.session.user.id
-  const direct = !isGroup && history.value?.kind === 'direct' && !!others[0]
+  const direct = !!others[0]
   const peerName = others[0]?.display_name ?? 'them'
-  const picks = useEventPicks(id, !isGroup)
+  const picks = useEventPicks(id)
   const shared = sharedEvents(messages, me)
   const [picksSignal, setPicksSignal] = useState(0)
   const [eventDetail, setEventDetail] = useState<{ event: LiveEvent; reason: EventPickReason | null } | null>(null)
@@ -353,8 +328,7 @@ function Chat({ id, changed, isGroup=false, connectionLabel='', draftKey, typing
         </Link>
         {others[0] && <MemberPhoto person={others[0]} />}
         <button className="chat-identity-button" type="button" aria-label="View conversation members" onClick={() => setPeopleOpen(true)}><h3>
-          {group?.name || others.map((person) => person.display_name).join(", ") ||
-            "Conversation"}
+          {others[0]?.display_name ?? "Conversation"}
         </h3>{connectionLabel && <span className={`connection-kind ${connectionLabel === 'Dating' ? 'dating' : ''}`}>{connectionLabel}</span>}</button>
         <details className="chat-options" ref={optionsMenu} onKeyDown={event => {
           if (event.key === 'Escape') {
@@ -378,14 +352,14 @@ function Chat({ id, changed, isGroup=false, connectionLabel='', draftKey, typing
         >
           Refresh messages
         </ActionButton>
-        {history.value?.kind === "direct" && others[0] && (
+        {others[0] && (
           <><SafetyActions id={others[0].id} name={others[0].display_name} />
           <ActionButton secondary onClick={() => setRemoveOpen(true)}>Remove connection</ActionButton></>
         )}
           </div>
         </details>
       </header>
-      {peopleOpen && <Modal variant="sheet" title={isGroup ? 'Group members' : 'Conversation members'} close={() => setPeopleOpen(false)}><div className="conversation-members">{history.value?.participants.map(named).map(person => <div className="row item" key={person.id}><MemberPhoto person={person}/><div><b>{person.id === current.session.user.id ? 'You' : person.display_name}</b></div>{person.id !== current.session.user.id && <SafetyActions id={person.id} name={person.display_name}/>}</div>)}</div></Modal>}
+      {peopleOpen && <Modal variant="sheet" title="Conversation members" close={() => setPeopleOpen(false)}><div className="conversation-members">{history.value?.participants.map(named).map(person => <div className="row item" key={person.id}><MemberPhoto person={person}/><div><b>{person.id === current.session.user.id ? 'You' : person.display_name}</b></div>{person.id !== current.session.user.id && <SafetyActions id={person.id} name={person.display_name}/>}</div>)}</div></Modal>}
       {removeOpen && others[0] && <Modal variant="sheet" title="Remove connection?" close={() => setRemoveOpen(false)}>
         <p>Remove your connection with {others[0].display_name}? This does not block the account or erase saved messages.</p>
         <ErrorMessage>{action.error}</ErrorMessage>
@@ -396,7 +370,6 @@ function Chat({ id, changed, isGroup=false, connectionLabel='', draftKey, typing
         }); }}>Remove connection</ActionButton>
         <ActionButton secondary disabled={action.busy} onClick={() => setRemoveOpen(false)}>Cancel</ActionButton>
       </Modal>}
-      {isGroup&&group&&<GroupControls group={group} changed={()=>{refreshHistory();changed()}}/>}
       {direct && <EventPicksBar conversationId={id} me={me} peerName={peerName} dating={connectionLabel === 'Dating'} picks={picks} messages={messages}
         canSend={canSend} sender={eventSender} openSignal={picksSignal} openPick={pick => setEventDetail({ event: pick.event, reason: pick.reason })} focusOptions={focusOptions} />}
       {eventDetail && <EventPickDetail event={eventDetail.event} reason={eventDetail.reason} peerName={peerName} shared={shared.get(eventDetail.event.id)}
@@ -446,7 +419,6 @@ function Chat({ id, changed, isGroup=false, connectionLabel='', draftKey, typing
           <div
             className={`live-message ${message.sender_id === current.session.user.id ? "mine" : ""} ${Date.parse(message.created_at) > openedAt ? "is-new" : ""}`}
           >
-            {isGroup && message.sender_id !== current.session.user.id && <small className="sender-name">{history.value?.participants.find(person => person.id === message.sender_id)?.display_name ?? 'Group member'}</small>}
             {eventLinkId(message.body)
               ? <EventMessageCard eventId={eventLinkId(message.body)!} body={message.body} open={openEvent} />
               : <p>{message.body}</p>}

@@ -1,23 +1,20 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { EventSchema, type LiveEvent } from '../../../shared/events'
-import type { EventPicksResponse } from '../../../shared/event-picks'
 import { MessageSchema, type Message } from '../../../shared/messaging'
 import { useCachedLoad } from '../data/useCachedLoad'
 import { eventLinkId, eventMessageBody, eventPicksRequest } from '../features/events/picks'
 import { messagingRequest } from '../features/messaging/client'
 import { EventRequestError, eventRequest } from '../features/events/client'
 
-const emptyPicks: EventPicksResponse = { picks: [], algorithmVersion: '' }
-
 /** Picks for a direct chat. Failures stay quiet: the chat works without them. */
-export function useEventPicks(conversationId: string, enabled: boolean) {
+export function useEventPicks(conversationId: string) {
   const [now, setNow] = useState(() => Date.now())
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 15_000)
     return () => window.clearInterval(timer)
   }, [])
-  const load = useCallback((signal: AbortSignal) => enabled ? eventPicksRequest(conversationId, signal) : Promise.resolve(emptyPicks), [conversationId, enabled])
-  const picks = useCachedLoad(load, ['event-picks', enabled ? 'direct' : 'off', conversationId], 60_000, { refetchOnWindowFocus: true, refetchInterval: enabled ? 60_000 : false })
+  const load = useCallback((signal: AbortSignal) => eventPicksRequest(conversationId, signal), [conversationId])
+  const picks = useCachedLoad(load, ['event-picks', conversationId], 60_000, { refetchOnWindowFocus: true, refetchInterval: 60_000 })
   return picks.error ? [] : (picks.value?.picks ?? []).filter(pick => eventCanBeSuggested(pick.event, now))
 }
 

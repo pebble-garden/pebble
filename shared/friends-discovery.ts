@@ -11,7 +11,6 @@ export const FriendsDiscoveryStatusSchema = z.object({
 export const MatchingSetupStatusSchema = z.object({
   profileReady: z.boolean(),
   friendsAreaReady: z.boolean(),
-  groupScheduleReady: z.boolean(),
 }).strict()
 export type MatchingSetupStatus = z.infer<typeof MatchingSetupStatusSchema>
 

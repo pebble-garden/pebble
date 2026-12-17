@@ -12,10 +12,10 @@ afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 const flush = () => act(async () => { await vi.advanceTimersByTimeAsync(0) })
 
 it('throttles activity without sending draft content and stops when editing becomes idle', async () => {
-  const view = renderHook(() => useConversationTyping('chat', false, true, 'me'))
+  const view = renderHook(() => useConversationTyping('chat', true, 'me'))
   act(() => { view.result.current(true); view.result.current(true) }); await flush()
   expect(api.request).toHaveBeenCalledTimes(1)
-  expect(api.request.mock.calls[0][2].body).toEqual({ isGroup: false, typing: true })
+  expect(api.request.mock.calls[0][2].body).toEqual({ typing: true })
   expect(api.request.mock.calls[0][2].expectedUserId).toBe('me')
   await act(async () => { await vi.advanceTimersByTimeAsync(2000) })
   act(() => view.result.current(true)); await flush()
@@ -26,10 +26,10 @@ it('throttles activity without sending draft content and stops when editing beco
 })
 
 it('stops on blur, permission loss, hiding and unmount; it never starts without permission', async () => {
-  const view = renderHook(({ enabled }) => useConversationTyping('chat', true, enabled, 'me'), { initialProps: { enabled: true } })
+  const view = renderHook(({ enabled }) => useConversationTyping('chat', enabled, 'me'), { initialProps: { enabled: true } })
   act(() => view.result.current(true)); await flush()
   act(() => window.dispatchEvent(new Event('blur'))); await flush()
-  expect(api.request.mock.calls.at(-1)?.[2].body).toEqual({ isGroup: true, typing: false })
+  expect(api.request.mock.calls.at(-1)?.[2].body).toEqual({ typing: false })
   act(() => view.result.current(true)); await flush()
   view.rerender({ enabled: false }); await flush()
   const count = api.request.mock.calls.length
@@ -49,7 +49,7 @@ it('stops on blur, permission loss, hiding and unmount; it never starts without 
 it('keeps a slow start ahead of its stop and treats unavailable typing as best effort', async () => {
   let complete!: () => void
   api.request.mockImplementationOnce(() => new Promise<void>(resolve => { complete = resolve }))
-  const view = renderHook(() => useConversationTyping('chat', false, true, 'me'))
+  const view = renderHook(() => useConversationTyping('chat', true, 'me'))
   act(() => view.result.current(true)); await flush()
   act(() => view.result.current(false)); await flush()
   expect(api.request).toHaveBeenCalledTimes(1)

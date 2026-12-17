@@ -15,26 +15,23 @@ export const MessageSchema = z.object({
   sender_id: z.string().uuid().nullable(),
   body: z.string(), created_at: z.string(),
 })
-export const ConversationKindSchema = z.enum(['direct', 'event_group', 'friends_group'])
 export const ConversationSchema = z.object({
   mode: RelationshipModeSchema.nullable().optional(),
-  id: z.string().uuid(), kind: ConversationKindSchema, created_at: z.string(),
+  id: z.string().uuid(), created_at: z.string(),
   participants: z.array(ParticipantSchema), latest_message: MessageSchema.nullable(), unread_count: seq,
 })
 export const ConversationsSchema = z.object({ conversations: z.array(ConversationSchema), hasMore: z.boolean() })
 export const HistorySchema = z.object({
-  kind: ConversationKindSchema, canSend: z.boolean(),
-  messages: z.array(MessageSchema), participants: z.array(ParticipantSchema), nextCursor: seq.nullable(),
+  canSend: z.boolean(), messages: z.array(MessageSchema), participants: z.array(ParticipantSchema), nextCursor: seq.nullable(),
 })
-export const ConversationIdSchema = z.object({ conversationId: z.string().uuid() })
 export const SendMessageSchema = z.object({
   body: z.string().trim().min(1).max(MESSAGE_MAX_LENGTH), clientRequestId: z.string().uuid(),
 }).strict()
 export const MarkReadSchema = z.object({ seq }).strict()
-export const TypingRequestSchema = z.object({ typing: z.boolean(), isGroup: z.boolean() }).strict()
+export const TypingRequestSchema = z.object({ typing: z.boolean() }).strict()
 export const TypingResponseSchema = z.object({ ok: z.literal(true) }).strict()
 export const TypingEventSchema = z.object({
-  conversationId: z.uuid(), userId: z.uuid(), isGroup: z.boolean(), typing: z.boolean(),
+  conversationId: z.uuid(), userId: z.uuid(), typing: z.boolean(),
 })
 export type TypingEvent = z.infer<typeof TypingEventSchema>
 export const ReadStateSchema = z.object({ lastReadSeq: seq })

@@ -38,7 +38,7 @@ it('landing previews remain ephemeral and never call APIs or touch account stora
   write.mockRestore()
 })
 
-it('web event browsing reads the registry without private group controls', async () => {
+it('web event browsing reads only the public registry', async () => {
   const event = {
     id: 'a0000000-0000-4000-8000-000000000001', title: 'Campus coffee walk',
     description: 'Meet at the library.', category: 'Social', starts_at: '2099-01-01T12:00:00Z', ends_at: null,
@@ -53,10 +53,8 @@ it('web event browsing reads the registry without private group controls', async
   expect(await screen.findByRole('heading', { name: event.title })).toBeTruthy()
   expect(fetch).toHaveBeenCalledWith(expect.stringContaining('/api/events?'), expect.anything())
   expect(screen.getByRole('link', { name: 'Get Pebble' }).getAttribute('href')).toBe('/#install')
-  fireEvent.click(screen.getByRole('link', { name: 'Campus coffee walk: see event and people' }))
+  fireEvent.click(screen.getByRole('link', { name: 'Campus coffee walk: see event' }))
   expect(await screen.findByText('Meet at the library.')).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Get Pebble to find a group' }).getAttribute('href')).toBe('/#install')
-  expect(screen.queryByRole('button', { name: 'Join group queue' })).toBeNull()
   expect(fetch.mock.calls.every(([url]) => url.startsWith('/api/events'))).toBe(true)
 })
 

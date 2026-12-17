@@ -4,7 +4,7 @@ import { getLocalDevelopmentEnvironment, isLocalDevelopment } from '../auth/loca
 
 const mobileViews = [
   { group: 'Account', pages: [['Sign in', '/login'], ['Register', '/register'], ['Password recovery', '/forgot-password']] },
-  { group: 'Mobile', pages: [['Garden', '/home'], ['Discover', '/matchmaking'], ['Events', '/events'], ['Messages', '/messages'], ['Requests', '/messages/requests'], ['Profile', '/profile'], ['Settings', '/settings'], ['Activity / Matches', '/activity'], ['Onboarding', '/onboarding']] },
+  { group: 'Mobile', pages: [['Garden', '/home'], ['Discover', '/matchmaking'], ['Events', '/events'], ['Messages', '/messages'], ['Requests', '/messages/requests'], ['Profile', '/profile'], ['Settings', '/settings'], ['Activity', '/activity'], ['Onboarding', '/onboarding']] },
 ]
 const legalViews = [
   { group: 'Legal', pages: [['Privacy', '/privacy'], ['Terms', '/terms'], ['Cookies', '/cookies']] },
