@@ -9,11 +9,11 @@ import { apiUrl } from '../../platform/native'
 import { ProfilePromptsSchema, type ProfilePrompt } from '../../../../shared/profile-prompts'
 import { useAccount } from '../../auth/account-context'
 
-export class ProfileCustomizationError extends Error {
+class ProfileCustomizationError extends Error {
   constructor(readonly code: string, readonly status: number, message: string) { super(message) }
 }
 
-export function profileCustomizationClient(token: string) {
+function profileCustomizationClient(token: string) {
   async function request<T>(path: string, schema: z.ZodType<T>, init: RequestInit = {}, signal?: AbortSignal): Promise<T> {
     const controller = new AbortController()
     const abort = () => controller.abort()

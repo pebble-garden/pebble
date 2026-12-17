@@ -76,7 +76,7 @@ export function refreshGarden(owner:string){
  void promise.finally(()=>{if(refreshes.get(owner)===entry)refreshes.delete(owner)}).catch(()=>undefined)
  return promise
 }
-export function ensureGarden(owner:string){
+function ensureGarden(owner:string){
  const current=gardenFor(owner),age=Date.now()-(confirmedAt.get(owner)??-Infinity)
  if(current.remote&&!current.error&&!current.preview&&!current.pending&&age>=0&&age<DISPLAY_FRESH_MS)return Promise.resolve(current.community)
  return refreshGarden(owner)
@@ -95,7 +95,7 @@ async function serialized<T>(owner:string,work:()=>Promise<T>):Promise<T>{
  // Web Locks improve same-browser ordering, but PostgreSQL locks/revisions remain authoritative.
  return run()
 }
-export function earnPebbles(owner:string,action:GardenRewardAction){
+function earnPebbles(owner:string,action:GardenRewardAction){
  refreshes.delete(owner)
  const scope=gardenFor(owner).generation
  return enqueue(owner,()=>serialized(owner,async()=>{

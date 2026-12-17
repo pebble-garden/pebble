@@ -2,10 +2,8 @@ import { z } from 'zod'
 import { apiUrl } from '../platform/native'
 import { FriendsBatchRequestSchema, FriendsBatchResponseSchema, FriendsDiscoveryStatusSchema, MatchingSetupStatusSchema } from '../../../shared/friends-discovery'
 import { DatingBatchRequestSchema, DatingBatchResponseSchema } from '../../../shared/dating-live'
-import { ActiveStatusSchema, ActiveGroupsSchema, ActiveGroupSchema, ActiveHistorySchema, type ActiveCommand } from '../../../shared/active-friends'
 import { MatchingScoringSettingsResponseSchema, SaveMatchingScoringSettingsSchema, type SaveMatchingScoringSettings } from '../../../shared/matching-scoring'
 import { ConnectionStateSchema } from '../../../shared/connections'
-import { MessageSchema, ReadStateSchema } from '../../../shared/messaging'
 const peopleLoadError = 'Couldn’t load people. Check your connection and try again.'
 export class MatchingError extends Error { constructor(readonly status: number, message: string, readonly code?: string) { super(message) } }
 export function matchingClient(token: string) {
@@ -42,18 +40,5 @@ export function matchingClient(token: string) {
     acceptFriend: (target: string) => request(`/friends/requests/${encodeURIComponent(target)}/accept`, ConnectionStateSchema, { body: {} }),
     schedule: (signal?: AbortSignal) => request('/schedule', MatchingScoringSettingsResponseSchema, { signal }),
     saveSchedule: (value: SaveMatchingScoringSettings, signal?: AbortSignal) => request('/schedule', MatchingScoringSettingsResponseSchema, { body: SaveMatchingScoringSettingsSchema.parse(value), method: 'PUT', signal }),
-    status: (signal?: AbortSignal) => request('/active-friends/status', ActiveStatusSchema, { signal }),
-    check: () => request('/active-friends/check', ActiveStatusSchema, { body: {} }),
-    command: (action: ActiveCommand['action'], data: Record<string, unknown>, requestId = crypto.randomUUID()) => {
-      const prefix = '/active-friends', { proposalId, groupId, ...rest } = data
-      const path = action === 'join' || action === 'cancel' ? '/queue' : ['accept', 'decline', 'smaller'].includes(action)
-        ? `/proposals/${encodeURIComponent(String(proposalId))}/${action}` : `/groups/${encodeURIComponent(String(groupId))}/${action}`
-      return request(prefix + path, ActiveStatusSchema, { body: { requestId, ...rest }, method: action === 'cancel' ? 'DELETE' : 'POST' })
-    },
-    groups: (signal?: AbortSignal) => request('/active-friends/groups', ActiveGroupsSchema, { signal }),
-    group: (id: string, signal?: AbortSignal) => request(`/active-friends/groups/${encodeURIComponent(id)}`, ActiveGroupSchema, { signal }),
-    history: (id: string, before?: number, signal?: AbortSignal) => request(`/active-friends/groups/${encodeURIComponent(id)}/messages${before === undefined ? '' : `?before=${before}`}`, ActiveHistorySchema, { signal }),
-    send: (id: string, body: { body: string; clientRequestId: string }) => request(`/active-friends/groups/${encodeURIComponent(id)}/messages`, MessageSchema, { body }),
-    read: (id: string, seq: number, signal?: AbortSignal) => request(`/active-friends/groups/${encodeURIComponent(id)}/read`, ReadStateSchema, { body: { seq }, signal }),
   }
 }

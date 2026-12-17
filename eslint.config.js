@@ -11,10 +11,6 @@ export default tseslint.config(
   ...tseslint.configs.recommended,
   { languageOptions: { parserOptions: { tsconfigRootDir: import.meta.dirname } } },
   {
-    files: ['frontend/src/ui/garden*.js'],
-    languageOptions: { globals: globals.browser },
-  },
-  {
     files: ['**/*.{ts,tsx}'],
     languageOptions: {
       globals: { ...globals.browser, ...globals.node },

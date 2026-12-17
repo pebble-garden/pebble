@@ -1,5 +1,5 @@
 /* Inbox, requests, activity and chat. */
-:root main .messaging-page :is(.messages-group-action, .messages-activity) { border: 0; background: var(--surface); box-shadow: var(--shadow-card); color: var(--ink); }
+:root main .messaging-page .messages-activity { border: 0; background: var(--surface); box-shadow: var(--shadow-card); color: var(--ink); }
 :root main .messaging-page .inbox-search input { min-height: 48px; padding-inline: 20px; border: 0; border-radius: var(--pill); background: var(--surface); box-shadow: var(--shadow-card); }
 :root main .messaging-page .requests-row { gap: 14px; margin: 14px 0 10px; padding: 14px 16px; border: 0; border-radius: 20px; background: var(--primary-soft); }
 :root main .messaging-page .requests-row-icon { background: var(--surface); }
@@ -48,5 +48,3 @@
 :root main .activity-page section.card > h3 { font-size: 17px; font-weight: 800; }
 :root main .activity-page .item { gap: 12px; }
 :root main .activity-page .item > .row.wrap { flex: 1 1 auto; justify-content: flex-end; }
-:root main .plans-page .pagehead > h2 { font-size: 24px; }
-:root main .activity-page .eyebrow { color: var(--green); }

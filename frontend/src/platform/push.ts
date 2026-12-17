@@ -42,7 +42,6 @@ export function setPushEnabled(userId: string, enabled: boolean) {
 // Where tapping a notification opens. Only the kind travels in the payload, never a path.
 export function routeForPush(kind: unknown): string | null {
   if (kind === 'message' || kind === 'connection_request' || kind === 'connection_accepted') return '/messages'
-  if (kind === 'dating_match') return '/matchmaking?mode=dating'
   return null
 }
 

@@ -29,7 +29,7 @@ function MasterSettings({ category }: { category: 'discovery' | 'notifications' 
     setDraft(current.account!.settings);
   }
   // The legacy account availability flag is persisted but is not consulted by
-  // discovery_details or group proposal projections. Do not present it as a
+  // discovery_details. Do not present it as a
   // sharing gate or copy it into the independent scoring-settings opt-in.
   const labels: Record<Exclude<keyof Account["settings"], 'availability'>, string> = {
     notifications: "Notifications",

@@ -1,6 +1,6 @@
 import { geodeRocks, isGeode, type GeodeId } from './geodes'
 import { parsePositions, type Positions } from './community-placement'
-export const landscapeUpgrades = [
+const landscapeUpgrades = [
   { id: 'river', name: 'River', cost: 80 },
   { id: 'tree-cluster', name: 'Tree Cluster', cost: 60 },
   { id: 'walkway', name: 'Walkway', cost: 45 },

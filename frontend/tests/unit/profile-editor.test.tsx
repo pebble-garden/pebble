@@ -227,7 +227,7 @@ it('offers the canonical sharing control in Privacy, not the unused legacy accou
   fireEvent.click(screen.getByText('Timezone & shared availability'));
   await waitFor(() => expect(fetch).toHaveBeenCalled());
   expect(screen.getByLabelText('Allow shared-time explanations')).toBeTruthy();
-  expect(screen.getByText(/Group proposals can show a common time/)).toBeTruthy();
+  expect(screen.getByText(/Matches can show times you’re both free/)).toBeTruthy();
   await waitFor(() => expect((screen.getByLabelText('Allow shared-time explanations') as HTMLInputElement).disabled).toBe(false));
   fireEvent.click(screen.getByLabelText('Allow shared-time explanations'));
   expect(vi.mocked(fetch).mock.calls.filter(call => call[1]?.method === 'PUT')).toHaveLength(0);

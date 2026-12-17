@@ -1,5 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { matchmakingClient } from '../../src/features/matchmaking/client'
+import { accountFixture } from './complete-profile-fixture'
 
 afterEach(() => { vi.unstubAllGlobals(); vi.useRealTimers() })
 it('aborts a stalled request before headers and returns a safe timeout error', async () => {
@@ -9,13 +10,13 @@ it('aborts a stalled request before headers and returns a safe timeout error', a
     signal = init.signal
     return new Promise((_resolve, reject) => signal.addEventListener('abort', () => reject(new DOMException('private network detail', 'AbortError')), { once: true }))
   }))
-  const outcome = matchmakingClient('synthetic-jwt').notifications().catch(error => error)
+  const outcome = matchmakingClient('synthetic-jwt').account().catch(error => error)
   await vi.advanceTimersByTimeAsync(15000)
   expect(signal.aborted).toBe(true)
   expect(await outcome).toMatchObject({ code: 'provider', status: 503, message: expect.stringMatching(/timed out/i) })
   expect(vi.getTimerCount()).toBe(0)
 })
-for (const method of ['GET', 'DELETE']) it(`keeps the ${method} deadline attached after headers while body consumption stalls`, async () => {
+it('keeps the deadline attached after headers while body consumption stalls', async () => {
   vi.useFakeTimers()
   let signal!: AbortSignal
   let headersReturned = false
@@ -28,8 +29,7 @@ for (const method of ['GET', 'DELETE']) it(`keeps the ${method} deadline attache
     headersReturned = true
     return response
   }))
-  const client = matchmakingClient('synthetic-jwt')
-  const outcome = (method === 'GET' ? client.notifications() : client.groupLeave('e0000000-0000-4000-8000-000000000001')).catch(error => error)
+  const outcome = matchmakingClient('synthetic-jwt').account().catch(error => error)
   await vi.advanceTimersByTimeAsync(0)
   expect(headersReturned).toBe(true)
   expect(signal.aborted).toBe(false)
@@ -42,7 +42,8 @@ for (const method of ['GET', 'DELETE']) it(`keeps the ${method} deadline attache
 })
 it('cleans up the deadline only after a successful body is consumed', async () => {
   vi.useFakeTimers()
-  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ notifications: [], unreadCount: 0 })))
-  expect(await matchmakingClient('synthetic-jwt').notifications()).toEqual({ notifications: [], unreadCount: 0 })
+  const account = accountFixture(null)
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json(account)))
+  expect(await matchmakingClient('synthetic-jwt').account()).toEqual(account)
   expect(vi.getTimerCount()).toBe(0)
 })

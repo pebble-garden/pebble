@@ -15,10 +15,10 @@ it('rejects malformed public batch responses rather than rendering private field
 })
 it('does not retry an uncertain mutation',async()=>{
  const fetch=vi.fn(async()=>{throw new Error('offline')});vi.stubGlobal('fetch',fetch)
- await expect(matchingClient('owner').command('accept',{proposalId:id},id)).rejects.toBeInstanceOf(MatchingError)
+ await expect(matchingClient('owner').connect('Friends',id)).rejects.toBeInstanceOf(MatchingError)
  expect(fetch).toHaveBeenCalledOnce()
  const [url,init]=fetch.mock.calls[0] as unknown as [string,RequestInit]
- expect(url).toContain(`/proposals/${id}/accept`);expect(JSON.parse(String(init.body))).toEqual({requestId:id})
+ expect(url).toContain(`/friends/requests/${id}`);expect(JSON.parse(String(init.body))).toEqual({})
 })
 it('uses plain read wording, not the saved-changes warning, when a load fails',async()=>{
  vi.stubGlobal('fetch',vi.fn(async()=>{throw new Error('offline')}))

@@ -19,7 +19,7 @@ import { datingLiveClient } from '../features/matchmaking/dating-live-client';
 import { useAction } from './hooks';
 
 type Bounds = Pick<FriendsPreferences, "ageMin" | "ageMax" | "radiusMiles">;
-export function BoundsFields({
+function BoundsFields({
   value,
   change,
 }: {

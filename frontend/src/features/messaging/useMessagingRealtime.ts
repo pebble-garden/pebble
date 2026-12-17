@@ -4,7 +4,7 @@ import type { RealtimeChannel } from '@supabase/supabase-js'
 import { supabase } from '../../supabase'
 import { TypingEventSchema, type TypingEvent } from '../../../../shared/messaging'
 
-const messagingKeys = new Set(['inbox', 'groups', 'activity', 'message-history', 'connections'])
+const messagingKeys = new Set(['inbox', 'activity', 'message-history', 'connections'])
 // The SDK reuses channels with the same topic. Await the previous leave before
 // rejoining, including rapid navigation, explicit reconnect and Strict Mode.
 let channelRemoval: Promise<unknown> = Promise.resolve()
@@ -68,7 +68,7 @@ export function useMessagingRealtime(userId: string) {
         const event = parsed.data
         setTyping(value => {
           const peers = (value.owner === userId ? value.peers : []).filter(peer => peer.expires > Date.now() &&
-            !(peer.conversationId === event.conversationId && peer.isGroup === event.isGroup && peer.userId === event.userId))
+            !(peer.conversationId === event.conversationId && peer.userId === event.userId))
           return { owner: userId, peers: event.typing ? [...peers.slice(-63), { ...event, expires: Date.now() + 5000 }] : peers }
         })
       })

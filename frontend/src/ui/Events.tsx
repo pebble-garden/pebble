@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState, type MouseEvent, type ReactNode } from "react";
+import { useCallback, useEffect, useState, type MouseEvent } from "react";
 import { PullToRefresh } from './PullToRefresh';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -77,7 +77,7 @@ export function Events({ publicView = false }: { publicView?: boolean }) {
         </button>
       </div>
       {!publicView && <PullToRefresh onRefresh={resource.reload} label="Refreshing events"/>}
-      {publicView && <p className="mini muted">Explore events. Get Pebble to find a group to go with.</p>}
+      {publicView && <p className="mini muted">Explore events. Get Pebble to find people to go with.</p>}
       {category && <p id="event-filter-summary" className="event-filter-summary">Category: {categoryLabel(category)}</p>}
       {filtersOpen && <Modal variant="sheet" title="Filter events" close={() => setFiltersOpen(false)}>
         <label htmlFor="event-category-filter">Category</label>
@@ -102,7 +102,7 @@ export function Events({ publicView = false }: { publicView?: boolean }) {
       )}
       <div className="eventgrid event-directory stagger-in">
         {resource.value?.events.map((event) => (
-            <Link className="event-card" key={event.id} viewTransition state={{ fromEventDirectory: true }} to={`${publicView ? "/explore" : "/events"}/${event.id}?${searchParams}`} aria-label={`${event.title}: see event and people`}>
+            <Link className="event-card" key={event.id} viewTransition state={{ fromEventDirectory: true }} to={`${publicView ? "/explore" : "/events"}/${event.id}?${searchParams}`} aria-label={`${event.title}: see event`}>
                 <EventDateChip startsAt={event.starts_at}/>
                 <MediaImage
                   style={{ viewTransitionName: eventImageTransition(event.id) }}
@@ -123,10 +123,8 @@ export function Events({ publicView = false }: { publicView?: boolean }) {
                 {[event.location_name, event.city].filter(Boolean).join(' · ') || 'Location to be announced'}
               </span></span>
               <div className="event-card-footer">
-                {hasStarted(event.starts_at)
-                  ? <span className="event-company"><Icon name="Clock" /><span>Happening now</span></span>
-                  : <span className="event-company"><Icon name="Friends" /><span>Find people looking for company</span></span>}
-                <span className="event-cta">{hasStarted(event.starts_at) ? 'See event' : <>See event &amp; people</>} <Icon name="ArrowRight" /></span>
+                {hasStarted(event.starts_at) && <span className="event-company"><Icon name="Clock" /><span>Happening now</span></span>}
+                <span className="event-cta">See event <Icon name="ArrowRight" /></span>
               </div>
               </div>
             </Link>
@@ -196,7 +194,7 @@ function EventDateChip({ startsAt }: { startsAt: string | null | undefined }) {
     <b>{date.getDate()}</b>
   </span>;
 }
-export function EventDetail({ publicView = false, renderGroup }: { publicView?: boolean; renderGroup?: (id: string, available: boolean) => ReactNode }) {
+export function EventDetail({ publicView = false }: { publicView?: boolean }) {
   const location = useLocation();
   const directory = `${publicView ? "/explore" : "/events"}${location.search}`;
   const navigate = useNavigate();
@@ -228,7 +226,7 @@ export function EventDetail({ publicView = false, renderGroup }: { publicView?: 
     );
     return () => clearTimeout(timer);
   }, [startsAt, now]);
-  const groupAvailable =
+  const upcoming =
     !!event &&
     ["active", "rescheduled"].includes(event.status) &&
     startsAt > now;
@@ -261,9 +259,8 @@ export function EventDetail({ publicView = false, renderGroup }: { publicView?: 
               .filter(Boolean)
               .join(" · ") || "Location to be announced"}
           </p>
-          {groupAvailable && <p className="event-company"><Icon name="Friends"/>Find people looking for company</p>}
           <div className="event-detail-links">
-          {groupAvailable && calendarLink(event) && (
+          {upcoming && calendarLink(event) && (
             <a
               className="btn light"
               href={calendarLink(event)!}
@@ -284,20 +281,6 @@ export function EventDetail({ publicView = false, renderGroup }: { publicView?: 
             </a>
           )}
           </div>
-          {publicView ? groupAvailable ? (
-            <p>
-              <a
-                className="btn"
-                href="/#install"
-              >
-                Get Pebble to find a group
-              </a>
-            </p>
-          ) : (
-            <p>Group matching is closed for this event.</p>
-          ) : (
-            renderGroup?.(event.id, groupAvailable)
-          )}
         </>
       )}
     </div>
