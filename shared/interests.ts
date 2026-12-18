@@ -14,7 +14,7 @@ export function normalizedInterest(label: string): string {
 
 export function canonicalInterest(label: string): string {
   const normalized = normalizedInterest(label)
-  return Object.hasOwn(interestAliases, normalized) ? interestAliases[normalized] : normalized
+  return Object.hasOwn(interestAliases, normalized) ? interestAliases[normalized]! : normalized
 }
 
 export function interestSimilarity(a: readonly string[], b: readonly string[]) {

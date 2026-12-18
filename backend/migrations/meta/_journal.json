@@ -8,6 +8,20 @@
       "when": 1797553859395,
       "tag": "0000_init",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797559399883,
+      "tag": "0001_postgis",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797560084321,
+      "tag": "0002_domains",
+      "breakpoints": true
     }
   ]
 }
