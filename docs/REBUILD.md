@@ -142,7 +142,8 @@ are those of [contract/platform-auth.md](contract/platform-auth.md).
   (§8 question 4).
 - **Mailed links** (§2.3 flows 3 and 8, §2.4) open `/auth/confirm`, `/auth/reset` or
   `/auth/email-change` with a `token` parameter, and the page calls the API. They replace
-  `/auth/callback` with a session in the URL, and no longer carry `returnTo`.
+  `/auth/callback` with a session in the URL, and no longer carry `returnTo`. They always open
+  the web app: one requested from the Android app used to open the app through its URL scheme.
 - **Confirmation** (§2.3 flows 1 to 3): a link signs in the first time it is used; used again
   it does nothing. Signing up again for an address that never confirmed replaces the earlier
   sign-up, so only the newest password and link work.
