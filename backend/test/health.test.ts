@@ -15,8 +15,6 @@ const sockets: Socket[] = []
 /** The app on a database of the test's choosing. */
 function appOn(databaseUrl: string) {
   const { db, pool } = createDb(databaseUrl, 1)
-  // An idle client that loses its server reports it here; unheard, that would end the process.
-  pool.on('error', () => {})
   pools.push(pool)
   return { db, request: (path: string) => createApp({ ...h.deps, db }).request(path) }
 }

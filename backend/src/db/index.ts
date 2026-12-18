@@ -10,5 +10,9 @@ export type Queryable = Db | Tx
 
 export function createDb(connectionString: string, max = 10): { db: Db, pool: pg.Pool } {
   const pool = new pg.Pool({ connectionString, max })
+  // An idle connection the server closes (a restart, a switch of the database's leader) is
+  // reported here; unheard, that would end the process. The pool drops it and opens a new one
+  // when one is next needed.
+  pool.on('error', error => console.error(`[db] a pooled connection was lost while idle: ${error.message}`))
   return { db: drizzle({ client: pool, schema }), pool }
 }
