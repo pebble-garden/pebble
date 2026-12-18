@@ -26,7 +26,7 @@ work goes on top of clutter.
 | API shape | Clean, uniform API. The frontend's API clients are rewritten to match; UI stays. |
 | Compatibility | Behavior follows the contract docs **except** where they record a bug; each deliberate change is listed under *Behavior changes* below. |
 | Dropped | Unused routes (legacy queue, `POST /api/connections/:id`, `/api/dining`, listing-compatibility, always-503 conversation routes, unused search-location routes), Active Friends, the event-group queue, Ticketmaster and dining ingestion, `dating_matches`. |
-| Data | Production users and data are migrated: bcrypt hashes, Google identities, ids, garden ledger, photos byte-for-byte (into Garage), location proofs, block quarantine. |
+| Data | Production users and data are migrated: bcrypt hashes, Google identities, ids, garden ledger, photos byte-for-byte (into Garage), search areas with their expiry, and connections that a block ended. [DATA-MIGRATION.md](DATA-MIGRATION.md) maps every old table to its new one. |
 
 ## Stack
 
@@ -49,7 +49,7 @@ work goes on top of clutter.
 - **Realtime:** WebSocket at `/api/realtime`, authenticated with the Better Auth session,
   fed by Postgres `LISTEN/NOTIFY` after commit. Same `changed` / `typing` semantics.
 - **Jobs:** pg-boss (Postgres-backed queue and cron) for push dispatch, SB Engaged
-  ingestion, interest embeddings (async, out of the request transaction), map-location
+  ingestion, work a request hands off (queued in the request's transaction), map-location
   purge.
 
 ## API conventions
@@ -101,9 +101,12 @@ checks pass.
    and mail templates (see [backend/README.md](../backend/README.md#auth)). Next: switch the
    frontend's sign-in screens and session handling to it. Mobile Google sign-in waits for
    PEB-35.
-6. **Garage storage (PEB-36).** Add Garage to Compose and the storage interface, so
-   the photo domain has somewhere to write.
-7. **Port the domains (PEB-36),** test-first against `docs/contract/`. Each domain
+6. **Garage storage (PEB-36).** Done: Garage is in Compose and photos go through the storage
+   interface in `backend/src/storage/`.
+7. **Port the domains (PEB-36),** test-first against `docs/contract/`. The shared foundation
+   is done: every kept table, the rules more than one domain applies
+   (`backend/src/rules/`), locks, revisions, idempotent requests, queued jobs and an empty
+   router per module, all described in [backend/README.md](../backend/README.md). Each domain
    ports its server routes **and** its frontend client together, so the app works
    end to end against Compose after every step:
    1. Account, profile, photos
@@ -183,3 +186,42 @@ are those of [contract/platform-auth.md](contract/platform-auth.md).
   to refresh on it. A socket closes within 30 seconds of its session ending.
 - **Error codes** on `/api/auth/*` are Better Auth's, for example `INVALID_EMAIL_OR_PASSWORD`
   and `EMAIL_NOT_VERIFIED` where Supabase said `invalid_credentials` and `email_not_confirmed`.
+
+The entries below come from the shared rules and schema. Section numbers are those of
+[contract/matchmaking-safety.md](contract/matchmaking-safety.md) unless another document is
+named.
+
+- **Mutual Friends requests** (§2.2, §5.3) connect the two at once. The second request used to
+  fail.
+- **After an unblock** (§2.7; social-events.md §5.2) either person can send a new request, which
+  starts the connection over. A stale row used to refuse every new request.
+- **A blocked person cannot remove the shared connection** (§5.3): declining, cancelling and
+  disconnecting act only on a connection that still stands.
+- **A block hides the conversation** (§2.7) from both inboxes. It used to stay listed with the
+  other person's messages hidden.
+- **Reports outlive the account that filed them** (§4.4). Deleting the account used to delete
+  them.
+- **Deleting an account deletes its conversations and messages** for both people. The old
+  system kept the rows with no sender, where nobody could read them.
+- **Distance** (§5.3; social-events.md §1.5) is computed one way, by PostGIS, in miles. There
+  were three computations that disagreed slightly.
+- **The 18+ rule** (account-profile.md §3.2, §3.7) is judged on the campus date
+  (America/New_York) everywhere. The account save and the Garden used the UTC date.
+- **Interest embeddings are gone** (account-profile.md §6; social-events.md §2.7.6). Only
+  dropped features read them, so saving interests no longer calls a model.
+- **The daily request limit** (§2.8) is one counter and answers 429 `request_limit` with the
+  allowance in `details`.
+- **Connecting across modes** (§2.6) answers 409 `connection_mode_conflict`, and a pair the
+  rules do not allow answers 403 `connection_unavailable`.
+- **A person the viewer may not see** has no name in a list (social-events.md §2.1). It used to
+  be `"Account <uuid>"`.
+- **Discoverability** (§2.1): only the current rule applies, so someone who was discoverable
+  under the legacy rule alone (a complete old profile with no photo or Friends setup) is hidden
+  until they add both. A user with no settings row has the defaults; the old rule required a
+  valid row.
+- **A device-assisted search area** (§2.9, §5.3) works only while the location setting is on.
+  The old map flow checked the setting once.
+- **Search areas keep their expiry** (§2.9), so after cutover most users choose their area
+  again within 30 days.
+- **SB Engaged ingestion** (social-events.md §2.7) no longer splits into a producer and a
+  mirror.

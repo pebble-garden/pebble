@@ -65,10 +65,11 @@ Repo layout: `frontend/` (React app and the Capacitor Android project), `backend
 - **Fixed rather than ported:** unblocking someone leaves a stale connection that blocks
   new requests; a blocked user can delete the shared connection; deleting an account
   deletes the reports it filed; mutual Friends requests fail instead of connecting;
-  distance is computed three different ways (PostGIS becomes the only one); saving
-  interests calls the embedding model inside the database transaction (it becomes a job).
+  distance is computed three different ways (PostGIS becomes the only one).
 - **Dropped:** Active Friends, the event-group queue, dining and Ticketmaster ingestion,
-  `dating_matches`, and routes nothing calls.
+  `dating_matches`, routes nothing calls, and interest embeddings (only dropped features
+  read them, and saving interests called the embedding model inside the database
+  transaction).
 
 ## Still open
 
