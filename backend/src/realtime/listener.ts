@@ -23,6 +23,15 @@ export interface Listener {
 }
 
 /**
+ * The end of a log line about a lost connection. Losing it is expected and mends itself, so the
+ * line says why and carries no stack. A refused connection can come without a message.
+ */
+function cause(error: unknown) {
+  if (!(error instanceof Error)) return ''
+  return `: ${error.message || ('code' in error ? String(error.code) : error.name)}`
+}
+
+/**
  * Subscribes to a NOTIFY channel on a connection of its own and keeps the subscription for as
  * long as the process runs. NOTIFY reaches only the connections that listen at that moment, so
  * when the connection is lost (the database restarts or fails over, the network drops it, it
@@ -67,7 +76,7 @@ export async function listen(options: {
       if (subscribed !== client) return
       subscribed = null
       if (closed) return
-      console.error('[realtime] the listener lost its connection', reason ?? '')
+      console.error(`[realtime] the listener lost its connection${cause(reason)}`)
       resubscribeLater()
     }
     // A connection that breaks emits `error`, which ends the process when nothing handles it,
@@ -108,10 +117,11 @@ export async function listen(options: {
       retry = undefined
       subscribe().then(() => {
         failures = 0
+        console.log('[realtime] the listener is subscribed again')
         onResubscribed()
       }, (error: unknown) => {
         if (closed) return
-        console.error('[realtime] the listener could not subscribe; it will try again', error)
+        console.error(`[realtime] the listener could not subscribe and will try again${cause(error)}`)
         resubscribeLater()
       })
     }, wait)
