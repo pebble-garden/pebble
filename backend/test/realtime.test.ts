@@ -11,9 +11,11 @@ import { sessions, users } from '../src/auth/schema.js'
 import { allowedOrigins } from '../src/http/origins.js'
 import { createRealtimeHub, REALTIME_PATH, type RealtimeHub } from '../src/realtime/hub.js'
 import { LISTENER_APPLICATION_NAME, type ListenerTimings } from '../src/realtime/listener.js'
+import { createFixtures } from './fixtures.js'
 import { createHarness, tokenFromMail } from './harness.js'
 
 const h = createHarness()
+const f = createFixtures(h)
 let hub: RealtimeHub
 let url: string
 let close: () => Promise<void>
@@ -319,6 +321,21 @@ describe('publishing', () => {
     await sleep(50)
     expect(a.frames).toEqual([ready, changed])
     a.socket.close()
+  })
+
+  it('reaches the sockets of the people a change concerns when the API makes it', async () => {
+    const [ada, bo, cy] = [await f.friend(), await f.friend(), await f.friend()]
+    const id = await f.connect(ada, bo)
+    const [a, b, c] = [await connect(ada.token), await connect(bo.token), await connect(cy.token)]
+    await h.request('POST', `/api/conversations/${id}/messages`, { token: ada.token, body: { body: 'hello', requestId: crypto.randomUUID() } })
+    await waitFor(() => a.frames.length === 2 && b.frames.length === 2)
+    await h.request('POST', `/api/conversations/${id}/typing`, { token: bo.token, body: { typing: true } })
+    await waitFor(() => a.frames.length === 3)
+    await sleep(50)
+    expect(a.frames).toEqual([ready, changed, { type: 'event', event: 'typing', data: { conversationId: id, userId: bo.id, typing: true } }])
+    expect(b.frames).toEqual([ready, changed])
+    expect(c.frames).toEqual([ready])
+    for (const { socket } of [a, b, c]) socket.close()
   })
 })
 

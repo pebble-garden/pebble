@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef } from 'react'
-import { TypingResponseSchema } from '../../../../shared/messaging'
-import { messagingRequest } from './client'
+import { messaging } from './client'
 
 /** Send only activity flags, at most once per two seconds while editing. */
 export function useConversationTyping(id: string, enabled: boolean, userId: string) {
@@ -11,8 +10,8 @@ export function useConversationTyping(id: string, enabled: boolean, userId: stri
     let idle: ReturnType<typeof setTimeout> | undefined
     const send = (typing: boolean) => {
       // Serialize start/stop so a slow start cannot arrive after its stop.
-      pending.current = pending.current.then(() => messagingRequest(`/${encodeURIComponent(id)}/typing`, TypingResponseSchema,
-        { body: { typing }, expectedUserId: userId, signal: AbortSignal.timeout(3000) })).then(() => {}, () => {})
+      pending.current = pending.current.then(() => messaging.typing(id, typing, { expectedUserId: userId, signal: AbortSignal.timeout(3000) }))
+        .then(() => {}, () => {})
     }
     const stop = () => {
       if (idle !== undefined) clearTimeout(idle)

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { EventSchema, type LiveEvent } from '../../../shared/events'
-import { MessageSchema, type Message } from '../../../shared/messaging'
+import type { Message } from '../../../shared/messaging'
 import { useCachedLoad } from '../data/useCachedLoad'
 import { eventLinkId, eventMessageBody, eventPicksRequest } from '../features/events/picks'
-import { messagingRequest } from '../features/messaging/client'
+import { messaging } from '../features/messaging/client'
 import { EventRequestError, eventRequest } from '../features/events/client'
 
 /** Picks for a direct chat. Failures stay quiet: the chat works without them. */
@@ -37,7 +37,7 @@ export function sharedEvents(messages: readonly Message[], me: string) {
   const shared = new Map<string, 'me' | 'peer'>()
   for (const message of messages) {
     const id = eventLinkId(message.body)
-    if (id && !shared.has(id)) shared.set(id, message.sender_id === me ? 'me' : 'peer')
+    if (id && !shared.has(id)) shared.set(id, message.senderId === me ? 'me' : 'peer')
   }
   return shared
 }
@@ -65,7 +65,7 @@ export function useEventPickSend(conversationId: string, canSend: boolean, sent:
       // An unconfirmed write must retain its exact payload as well as its ID,
       // even if the live event's title or time changes before an explicit retry.
       body ??= eventMessageBody(fresh)
-      await messagingRequest(`/${encodeURIComponent(conversationId)}/messages`, MessageSchema, { body: { body, clientRequestId: requestId } })
+      await messaging.send(conversationId, { body, requestId })
       if (!live.current) return
       setState(null)
       sent()
