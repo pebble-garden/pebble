@@ -8,6 +8,7 @@ import { loadEnv } from './env.js'
 import { allowedOrigins } from './http/origins.js'
 import { allJobs } from './jobs/registry.js'
 import { createJobRunner } from './jobs/runner.js'
+import { photonGeocoder } from './locations/photon.js'
 import { consoleMailer, smtpMailer } from './mail/mailer.js'
 import { createRealtimeHub } from './realtime/hub.js'
 import { s3Storage } from './storage/s3.js'
@@ -26,7 +27,8 @@ const storage = s3Storage({
   secretAccessKey: env.S3_SECRET_ACCESS_KEY,
 })
 const jobs = createJobRunner(env.DATABASE_URL)
-const deps = { env, db, mailer, realtime, storage, auth, jobs }
+const geocoder = photonGeocoder({ url: env.PHOTON_URL, userAgent: `Pebble (${env.APP_URL})` })
+const deps = { env, db, mailer, realtime, storage, auth, jobs, geocoder }
 const app = createApp(deps)
 await jobs.start(allJobs(deps))
 

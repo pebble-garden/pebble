@@ -16,12 +16,23 @@ export type DiscoveryMode = 'friends' | 'dating'
 
 const preferencesOf = { friends: friendsPreferences, dating: datingProfiles }
 
-function usable(location: Record<'userId' | 'mode' | 'expiresAt' | 'origin', SQLWrapper>, mode: DiscoveryMode, user: SQL) {
+/** Whether the user has switched the location setting on. It is off until they do. */
+export function locationSettingOn(user: UserRef): SQL<boolean> {
   const s = alias(settings, 'location_settings')
+  return sql`exists (select 1 from ${settings} as ${s} where ${s.userId} = ${ref(user)} and ${s.location})`
+}
+
+function usable(location: Record<'userId' | 'mode' | 'expiresAt' | 'origin', SQLWrapper>, mode: DiscoveryMode, user: SQL) {
   return sql`${location.userId} = ${user} and ${location.mode} = ${mode}
     and (${location.expiresAt} is null or ${location.expiresAt} > now())
-    and (${location.origin} <> 'device-assisted' or exists (select 1 from ${settings} as ${s} where ${s.userId} = ${user} and ${s.location}))`
+    and (${location.origin} <> 'device-assisted' or ${locationSettingOn(user)})`
 }
+
+/**
+ * Whether a row of `search_locations` could serve as the user's search area for a mode right now,
+ * whether or not their preferences point at it. A filter for queries on that table.
+ */
+export const usableLocation = (mode: DiscoveryMode, user: UserRef): SQL<boolean> => sql`(${usable(searchLocations, mode, ref(user))})`
 
 /**
  * The position of the user's usable search area for a mode, as a scalar `geography_point`

@@ -441,7 +441,7 @@ second runs the first:
 | `age.ts` | 18 or over today on campus (America/New_York) | `adult(birthdate)`, `ageOf(birthdate)`, `userIsAdult(user)` | `isAdult`, `isAdultBirthdate` for a birthdate not yet stored |
 | `blocks.ts` | a block in either direction cuts two people off | `blocked(a, b)`, `notBlocked(a, b)` | `isBlocked` |
 | `distance.ts` | the one way distance is computed: PostGIS, in miles | `milesBetween(a, b)`, `withinMiles(a, b, miles)`, `pointValue(point)` | `distanceMiles` |
-| `location.ts` | a user's usable search area for a mode | `hasSearchArea(mode, user)`, `searchPoint(mode, user)` | `searchArea` |
+| `location.ts` | a user's usable search area for a mode | `hasSearchArea(mode, user)`, `searchPoint(mode, user)`, `usableLocation(mode, user)`, `locationSettingOn(user)` | `searchArea` |
 | `discovery.ts` | onboarded; admitted to discovery; profile ready; discoverable | `onboarded`, `inGoodStanding`, `discoveryAllowed`, `profileReady`, `friendsDiscoveryOn`, `datingDiscoveryOn`, `discoverable` | `isOnboarded`, `isDiscoveryAllowed`, `isProfileReady`, `isDiscoverable` |
 | `friends.ts` | who takes part in Friends, and which pairs it may show | `friendsEligible(user)`, `friendsPairAllowed(a, b)` | `isFriendsEligible`, `isFriendsPairAllowed` |
 | `dating.ts` | who is eligible for Dating, and which pairs it may show | `datingEligible(user)`, `datingPairAllowed(a, b)` | `isDatingEligible`, `isDatingPairAllowed` |
@@ -656,7 +656,8 @@ every table in the schema before each test. `createHarness()` in `test/harness.t
 file its app, database handle, captured mail and signed-in users: `await h.user()` returns
 `{ id, email, token }` for a confirmed user, and `h.request(method, path, { token, body })` calls
 the API as that user. `h.deps` is what the app runs with, `h.storage.objects` holds what was
-stored, and `h.jobs.drain()` runs queued jobs.
+stored, `h.jobs.drain()` runs queued jobs, and `h.geocoder` answers place lookups with what a test
+puts in it.
 
 Tests run against the real database, through HTTP wherever a route exists, and cover the refusals
 of a rule as well as what it allows. `createFixtures(h)` in `test/fixtures.ts` builds the states
