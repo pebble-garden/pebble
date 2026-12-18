@@ -1,30 +1,55 @@
 import { z } from 'zod'
-import { DatingAggregateSchema, completeDatingProfile } from './dating.js'
-import { MatchingProfileSchema } from './matchmaking.js'
-import { discoveryDetailFields } from './discovery-details.js'
-export const DatingRuntimeSchema=z.object({available:z.literal(true),aggregate:DatingAggregateSchema,canStart:z.boolean(),globalDiscovery:z.boolean(),datingDiscovery:z.boolean()}).strict()
-export const DatingEnableSchema=z.object({expectedProfileRevision:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER-1),expectedSearchRevision:z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER-1),enabled:z.boolean()}).strict()
-export const DatingCandidateRequestSchema=z.object({excludedIds:z.array(z.uuid()).max(50).refine(value=>new Set(value).size===value.length)}).strict()
-export const DatingCandidateSchema=z.object({...discoveryDetailFields,id:z.uuid(),name:MatchingProfileSchema.shape.display_name,age:z.number().int().min(18).max(99),city:MatchingProfileSchema.shape.location_city,bio:MatchingProfileSchema.shape.bio,
- avatar:MatchingProfileSchema.shape.avatar_url,photoRevision:z.number().int().nonnegative().safe(),interests:MatchingProfileSchema.shape.interests,
- areaDistanceMiles:z.number().int().nonnegative().max(100),heightInches:z.number().int().min(24).max(107).nullable(),gender:z.string().max(120).nullable(),sexuality:z.string().max(120).nullable(),intent:z.string().max(120),style:z.string().max(120)}).strict()
-export const DatingCandidateResultSchema=z.object({candidate:DatingCandidateSchema.nullable()}).strict()
-export const DatingBatchRequestSchema=DatingCandidateRequestSchema.extend({limit:z.number().int().min(1).max(10).default(10)}).strict()
-export const DatingBatchResponseSchema=z.object({candidates:z.array(DatingCandidateSchema).max(10),algorithmVersion:z.literal('dating-rules-v1')}).strict().refine(value=>new Set(value.candidates.map(person=>person.id)).size===value.candidates.length)
-export type DatingCandidate=z.infer<typeof DatingCandidateSchema>
-export type DatingRuntime=z.infer<typeof DatingRuntimeSchema>
-export type DatingEnable=z.infer<typeof DatingEnableSchema>
+import { RevisionSchema } from './api.js'
+import { DiscoveryCardSchema, recommendationsRequestSchema } from './discovery-details.js'
 
-// Guidance derives from the owner-only server snapshot, never a guessed device
-// age/location or an inferred participation choice. API eligibility still rules.
-export function datingDiscoveryBlocker(value: DatingRuntime) {
-  const { aggregate } = value
-  if (!aggregate.eligibility.adult) return 'age'
-  if (!value.globalDiscovery || !value.datingDiscovery) return 'discovery_off'
-  if (!completeDatingProfile(aggregate.profile)) return 'profile'
-  if (!aggregate.search?.searchArea.resolvedLocationRef) return 'preferences'
-  if (!aggregate.eligibility.locationResolved) return 'location'
-  if (!value.canStart) return 'unavailable'
-  if (!aggregate.profile.enabled) return 'paused'
-  return aggregate.effectiveEnabled ? null : 'unavailable'
-}
+/**
+ * Whether the signed-in user takes part in Dating, and what is missing when they do not:
+ *
+ * - `age`: Dating is for adults;
+ * - `discovery_off`: they switched off being discoverable, or Dating discovery;
+ * - `profile`: their Dating details are incomplete;
+ * - `preferences`: no saved search with a search area;
+ * - `location`: their search area has expired or may no longer be used;
+ * - `unavailable`: something else is missing, such as a photo or an interest;
+ * - `paused`: everything is in place and they have not switched Dating on.
+ *
+ * `eligible` is everything but their own choice, `enabled`. `revision` is the revision of
+ * their Dating preferences, which switching Dating on or off expects.
+ */
+export const DatingStatusSchema = z.object({
+  eligible: z.boolean(),
+  enabled: z.boolean(),
+  reason: z.enum(['age', 'discovery_off', 'profile', 'preferences', 'location', 'unavailable', 'paused']).nullable(),
+  profileReady: z.boolean(),
+  areaReady: z.boolean(),
+  revision: RevisionSchema,
+})
+
+/** Switches taking part in Dating on or off. */
+export const SetDatingEnabledSchema = z.object({ expectedRevision: RevisionSchema, enabled: z.boolean() }).strict()
+
+/**
+ * What Dating shows of a person it recommends. Gender, sexuality and height are null unless
+ * their owner chose to show them.
+ */
+export const DatingCardSchema = DiscoveryCardSchema.extend({
+  intent: z.string(),
+  style: z.string(),
+  gender: z.string().nullable(),
+  sexuality: z.string().nullable(),
+  heightInches: z.number().int().nullable(),
+})
+
+export const DatingRecommendationsRequestSchema = recommendationsRequestSchema(50)
+
+/** The next people Dating shows, best first. */
+export const DatingRecommendationsSchema = z.object({
+  candidates: z.array(DatingCardSchema),
+  algorithmVersion: z.literal('dating-rules-v1'),
+})
+
+export type DatingStatus = z.infer<typeof DatingStatusSchema>
+export type SetDatingEnabled = z.infer<typeof SetDatingEnabledSchema>
+export type DatingCard = z.infer<typeof DatingCardSchema>
+export type DatingRecommendationsRequest = z.infer<typeof DatingRecommendationsRequestSchema>
+export type DatingRecommendations = z.infer<typeof DatingRecommendationsSchema>

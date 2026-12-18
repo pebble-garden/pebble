@@ -1,5 +1,6 @@
 import { sql, type SQL } from 'drizzle-orm'
 import { alias } from 'drizzle-orm/pg-core'
+import type { SharedAvailability } from '../../../shared/discovery-details.js'
 import { ref, type UserRef } from '../rules/sql.js'
 import { availabilityWindows, scheduleSettings } from './schema.js'
 
@@ -11,13 +12,6 @@ import { availabilityWindows, scheduleSettings } from './schema.js'
 export interface Interval {
   start: string
   end: string
-}
-
-/** What a card may say about when two people are both free: a weekday and a part of the day. */
-export interface SharedAvailability {
-  dayOfWeek: number
-  period: 'late night' | 'morning' | 'afternoon' | 'evening'
-  timeZone: string
 }
 
 /**
