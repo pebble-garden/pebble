@@ -1,9 +1,7 @@
 import { CurrentContext } from "./current";
 import { useState, type ReactNode } from "react";
 import { Navigate, Outlet, useLocation } from "react-router";
-import { hasBasicProfile } from "../../../shared/account";
-import { AccountContext } from "../auth/account-context";
-import { useUnifiedAccount } from "../auth/useUnifiedAccount";
+import { useAccountSummary } from "../auth/useAccountSummary";
 import { safeReturnTo } from "../auth/returnTo";
 import type { Session } from "../auth/session-store";
 import { signOutOfApp } from "../auth/signOut";
@@ -62,7 +60,7 @@ function AccountLoader({
   session: Session;
   children: ReactNode;
 }) {
-  const account = useUnifiedAccount(session.access_token),
+  const account = useAccountSummary(session.user.id),
     location = useLocation();
   if (!account.account && account.loading && !account.error) return <BootLoading />;
   if (!account.account)
@@ -77,11 +75,9 @@ function AccountLoader({
         <SignOutButton />
       </main>
     );
-   if (account.account.profile?.birthdate && !meetsMinimumAge(account.account.profile.birthdate)) return <AdultAdmission />;
-   if (
-    !hasBasicProfile(account.account.profile) &&
-    location.pathname !== "/onboarding"
-  )
+  const { profile, onboarded } = account.account;
+  if (profile?.birthdate && !meetsMinimumAge(profile.birthdate)) return <AdultAdmission />;
+  if (!onboarded && location.pathname !== "/onboarding")
     return (
       <Navigate
         replace
@@ -89,20 +85,8 @@ function AccountLoader({
       />
     );
   return (
-    <CurrentContext.Provider value={{ ...account, session }}>
-      <AccountContext.Provider
-        value={{
-          session,
-          account: account.account,
-          loaded: true,
-          busy: account.busy,
-          error: account.error,
-          save: account.save,
-          reload: account.reload,
-        }}
-      >
-        {children}
-      </AccountContext.Provider>
+    <CurrentContext.Provider value={{ ...account, account: account.account, session }}>
+      {children}
     </CurrentContext.Provider>
   );
 }

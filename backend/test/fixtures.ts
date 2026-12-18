@@ -8,7 +8,7 @@ import { datingProfiles } from '../src/dating/schema.js'
 import type { Point } from '../src/db/columns.js'
 import { friendsPreferences } from '../src/friends/schema.js'
 import { searchLocations } from '../src/locations/schema.js'
-import { photoGalleries, photos } from '../src/photos/schema.js'
+import { photoBytes, photoGalleries, photos } from '../src/photos/schema.js'
 import { profileInterests, profiles } from '../src/profile/schema.js'
 import { pushDevices } from '../src/push/schema.js'
 import { revokeContact } from '../src/rules/connections.js'
@@ -46,13 +46,12 @@ export function createFixtures(h: Harness) {
   const { db } = h
   const pair = (a: TestUser, b: TestUser) => (a.id < b.id ? { userA: a.id, userB: b.id } : { userA: b.id, userB: a.id })
 
-  /** A photo row with its object in storage. Position 1 is the primary photo. */
+  /** A photo row with its bytes. Position 1 is the primary photo. */
   async function photo(user: TestUser, position = 1) {
-    const objectKey = `photos/${user.id}/${crypto.randomUUID()}.jpg`
-    await h.storage.put(objectKey, new Uint8Array([0xff, 0xd8, 0xff, 0xd9]), 'image/jpeg')
     await db.insert(photoGalleries).values({ userId: user.id, revision: 1 })
       .onConflictDoUpdate({ target: photoGalleries.userId, set: { revision: sql`${photoGalleries.revision} + 1` } })
-    const [row] = await db.insert(photos).values({ userId: user.id, position, objectKey, contentType: 'image/jpeg', byteSize: 4, width: 1080, height: 1350 }).returning()
+    const [stored] = await db.insert(photoBytes).values({ userId: user.id, bytes: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) }).returning({ id: photoBytes.photoId })
+    const [row] = await db.insert(photos).values({ id: stored!.id, userId: user.id, position, contentType: 'image/jpeg', byteSize: 4, width: 1080, height: 1350 }).returning()
     return row!
   }
 

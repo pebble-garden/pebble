@@ -12,7 +12,6 @@ import { createJobRunner } from '../src/jobs/runner.js'
 import { cannedGeocoder } from '../src/locations/canned.js'
 import { captureMailer } from '../src/mail/mailer.js'
 import { notifyOnly } from '../src/realtime/hub.js'
-import { memoryStorage } from '../src/storage/memory.js'
 import { testDatabaseUrl } from './db-url.js'
 
 export const testEnv = (overrides: Record<string, string> = {}) => loadEnv({
@@ -21,10 +20,6 @@ export const testEnv = (overrides: Record<string, string> = {}) => loadEnv({
   APP_URL: 'http://app.test',
   CORS_ORIGINS: 'http://app.test,https://localhost',
   AUTH_SECRET: 'test-secret-test-secret-test-secret-0123456789',
-  S3_ENDPOINT: 'http://storage.test',
-  S3_BUCKET: 'test',
-  S3_ACCESS_KEY_ID: 'test',
-  S3_SECRET_ACCESS_KEY: 'test',
   ...overrides,
 })
 
@@ -39,17 +34,15 @@ export function createHarness(envOverrides: Record<string, string> = {}) {
   const env = testEnv(envOverrides)
   const { db, pool } = createDb(env.DATABASE_URL, 4)
   const mailer = captureMailer()
-  const storage = memoryStorage()
   const auth = createAuth({ env, db, mailer })
   const jobs = createJobRunner(env.DATABASE_URL, { log: () => {}, schedules: false, pollingIntervalSeconds: 3600 })
   const geocoder = cannedGeocoder()
-  const deps = { env, db, mailer, realtime: notifyOnly, storage, auth, jobs, geocoder }
+  const deps = { env, db, mailer, realtime: notifyOnly, auth, jobs, geocoder }
   const app = createApp(deps)
 
   beforeAll(() => jobs.start(allJobs(deps)))
   beforeEach(async () => {
     mailer.clear()
-    storage.objects.clear()
     geocoder.reset()
     await jobs.clear()
     await db.execute(sql.raw(`truncate ${tables} restart identity cascade`))
@@ -77,7 +70,7 @@ export function createHarness(envOverrides: Record<string, string> = {}) {
     return { id: row!.id, email, token: `${session.token}.${await makeSignature(session.token, env.AUTH_SECRET)}` }
   }
 
-  return { env, db, mailer, storage, auth, jobs, geocoder, deps, app, request, user }
+  return { env, db, mailer, auth, jobs, geocoder, deps, app, request, user }
 }
 
 /** Pulls the `token` query parameter out of a mailed link. */

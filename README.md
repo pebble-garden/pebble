@@ -19,8 +19,8 @@ pnpm install --frozen-lockfile
 pnpm dev
 ```
 
-`pnpm dev` starts Postgres, Mailpit and Garage with `docker compose up`, then runs the API
-and both Vite servers with hot reload. Ctrl-C stops the API and Vite; the containers keep
+`pnpm dev` starts Postgres and Mailpit with `docker compose up`, then runs the API and both
+Vite servers with hot reload. Ctrl-C stops the API and Vite; the containers keep
 running until `docker compose down`.
 
 | | |
@@ -32,7 +32,7 @@ running until `docker compose down`.
 
 ```sh
 pnpm verify          # lint, frontend tests, build
-pnpm test:backend    # integration tests against the Compose Postgres and Garage
+pnpm test:backend    # integration tests against the Compose Postgres
 docker compose --profile app up -d --wait --build   # the built images behind nginx: site on :8080, app on :8082
 ```
 
@@ -40,7 +40,7 @@ docker compose --profile app up -d --wait --build   # the built images behind ng
 frontend/      React app, its tests, the Android project, and the nginx image that serves it
 backend/       API server and its image
 shared/        zod contracts used by both
-compose.yaml   db, mail, garage; with --profile app also api and web
+compose.yaml   db, mail; with --profile app also api and web
 deploy/        production stacks, rollout and backups: see docs/DEPLOY.md
 ```
 

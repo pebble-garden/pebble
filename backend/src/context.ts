@@ -5,7 +5,6 @@ import type { Jobs } from './jobs/runner.js'
 import type { Geocoder } from './locations/geocoder.js'
 import type { Mailer } from './mail/mailer.js'
 import type { Realtime } from './realtime/hub.js'
-import type { Storage } from './storage/storage.js'
 
 /** Long-lived dependencies shared by every request handler. */
 export interface Deps {
@@ -13,7 +12,6 @@ export interface Deps {
   db: Db
   mailer: Mailer
   realtime: Realtime
-  storage: Storage
   auth: Auth
   jobs: Jobs
   geocoder: Geocoder

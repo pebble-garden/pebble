@@ -26,7 +26,7 @@ vi.mock('../../src/ui/MatchingSetup', () => ({ MatchingSetup: () => null }))
 vi.mock('../../src/ui/PhotoGallery', () => ({ DiscoverPhotos: () => null }))
 vi.mock('../../src/ui/Safety', () => ({ SafetyActions: () => null }))
 vi.mock('../../src/ui/ProfileCustomization', () => ({ PromptCards: () => null }))
-vi.mock('../../src/features/account/profile-customization-client', () => ({ useProfileShowcase: () => ({}) }))
+vi.mock('../../src/features/account/profile-client', () => ({ useProfileView: () => ({}) }))
 vi.mock('../../src/features/garden/ArtPreview', () => ({ ArtPreview: () => null }))
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'

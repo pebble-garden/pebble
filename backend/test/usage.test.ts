@@ -4,7 +4,7 @@ import { ErrorResponseSchema } from '../../shared/api.js'
 import { MyUsageSchema, UsageSummarySchema, UsageUsersSchema } from '../../shared/usage.js'
 import { messages } from '../src/conversations/schema.js'
 import { rateLimits } from '../src/http/schema.js'
-import { photos } from '../src/photos/schema.js'
+import { photoBytes } from '../src/photos/schema.js'
 import { profiles } from '../src/profile/schema.js'
 import { usageDays, usagePresence } from '../src/usage/schema.js'
 import { createFixtures, type TestUser } from './fixtures.js'
@@ -470,8 +470,8 @@ describe('GET /api/usage/admin/users/:userId/photo', () => {
     const user = await f.onboarded({ photo: false })
     const second = await f.photo(user, 2)
     const primary = await f.photo(user, 1)
-    await h.storage.put(second.objectKey, new Uint8Array([9, 9]), 'image/png')
-    await h.storage.put(primary.objectKey, new Uint8Array([1, 2, 3, 4, 5]), 'image/jpeg')
+    await h.db.update(photoBytes).set({ bytes: Buffer.from([9, 9]) }).where(eq(photoBytes.photoId, second.id))
+    await h.db.update(photoBytes).set({ bytes: Buffer.from([1, 2, 3, 4, 5]) }).where(eq(photoBytes.photoId, primary.id))
 
     const answer = await photoOf(viewer, user.id)
     expect(answer.status).toBe(200)
@@ -495,14 +495,6 @@ describe('GET /api/usage/admin/users/:userId/photo', () => {
       expect(answer.status).toBe(404)
       expect(await codeOf(answer)).toBe('not_found')
     }
-  })
-
-  it('answers 404 when the stored photo is gone', async () => {
-    const viewer = await admin()
-    const user = await f.onboarded()
-    const [row] = await h.db.select().from(photos).where(eq(photos.userId, user.id))
-    await h.storage.delete(row!.objectKey)
-    expect((await photoOf(viewer, user.id)).status).toBe(404)
   })
 
   it('refuses an id that is not a user id', async () => {

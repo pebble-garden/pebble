@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { storableText } from './text.js'
 
 // Keep in sync with public.profile_prompt_catalog() in the database.
 export const profilePrompts = [
@@ -16,11 +17,10 @@ export const profilePrompts = [
 export type ProfilePromptId = typeof profilePrompts[number]['id']
 export const promptLimit = 3
 export const promptAnswerLimit = 150
-// Short enough to sit on a photo without covering it.
-export const photoCaptionLimit = 40
 
 const ids = profilePrompts.map(prompt => prompt.id) as [ProfilePromptId, ...ProfilePromptId[]]
 const answer = z.string().min(1).max(promptAnswerLimit)
+  .refine(storableText, 'Use valid text.')
   .refine(value => value === value.trim(), 'Remove extra spaces.')
   .refine(value => !/\p{Cc}/u.test(value), 'Remove control characters.')
 // Where a prompt shows. Dating-only questions always show only in Dating.
@@ -48,17 +48,6 @@ export function promptAudience(id: string) {
 export function promptsForMode(prompts: readonly ProfilePrompt[], mode: 'friends' | 'dating') {
   return prompts.filter(prompt => promptShowsIn(prompt) === 'both' || promptShowsIn(prompt) === mode)
 }
-
-export const PhotoCaptionsSchema = z.object({
-  revision: z.number().int().nonnegative().safe(),
-  captions: z.array(z.string().min(1).max(photoCaptionLimit).nullable()).max(4),
-}).strict()
-export const SavePhotoCaptionSchema = z.object({
-  expectedRevision: z.number().int().nonnegative().max(Number.MAX_SAFE_INTEGER - 1),
-  position: z.number().int().min(1).max(4),
-  caption: z.string().max(photoCaptionLimit + 20).refine(value => value.trim().length <= photoCaptionLimit, `Use at most ${photoCaptionLimit} characters.`).refine(value => !/\p{Cc}/u.test(value), 'Remove control characters.'),
-}).strict()
-export type SavePhotoCaption = z.infer<typeof SavePhotoCaptionSchema>
 
 // Public text is visible to others. Point out likely contact details so people
 // share them on purpose; the hint never blocks saving.

@@ -69,7 +69,7 @@ export function Requests() {
       {section.mode === 'earlier' && <p className="muted requests-group-empty">The original mode wasn’t recorded for these older requests.</p>}
       {section.people.map(({ person, mode }) => <section className="request-entry" aria-label={`Request from ${personName(person)}`} key={person.id}>
       <div className="request-profile">
-        <PersonPhoto id={person.id} name={personName(person)} />
+        <PersonPhoto photoId={person.photoId} name={personName(person)} />
         <div className="request-copy"><h2>{personName(person)}</h2><p>{mode === 'friends' ? 'Friends request' : mode === 'dating' ? 'Dating interest' : 'Request'}</p></div>
         <SafetyActions id={person.id} name={personName(person)} iconOnly />
       </div>

@@ -7,6 +7,8 @@ import { ModalLayerContext } from '../../src/ui/modal-layer'
 import { LocationPicker } from '../../src/ui/SearchAreaPicker'
 
 type MapOptions = { center: Point; zoom: number; radiusMiles: number; onMoving: () => void; onMove: (center: Point) => void; signal: AbortSignal }
+const settings = vi.hoisted(() => ({ settings: { location: false }, save: vi.fn<(changes: Record<string, unknown>) => Promise<boolean>>(async () => true) }))
+vi.mock('../../src/features/account/useSettings', () => ({ useSettings: () => settings }))
 const map = vi.hoisted(() => ({
   mounts: [] as { options: unknown; setCenter: ReturnType<typeof vi.fn>; destroy: ReturnType<typeof vi.fn> }[],
   failure: null as Error | null,
@@ -42,13 +44,12 @@ const api = {
   requests: [] as { method: string; url: string; body: Record<string, unknown> | undefined }[],
 }
 const asked = (url: string) => api.requests.filter(request => request.url === url)
-const account = { settings: { location: false } }
-const current = { session: { user: { id: 'user-1', email: 'pat@example.test' }, access_token: 'user-1' }, account, busy: false, available: true, save: vi.fn(async () => true) }
+const current = { session: { user: { id: 'user-1', email: 'pat@example.test' }, access_token: 'user-1' }, busy: false, available: true }
 
 beforeEach(() => {
   Object.assign(api, { saved: () => Response.json(saved), named: () => Response.json({ areaLabel: 'Stony Brook, NY' }), requests: [] })
   Object.assign(map, { mounts: [], failure: null })
-  current.save.mockClear()
+  settings.save.mockClear()
   vi.stubGlobal('fetch', vi.fn(async (url: string, request: RequestInit) => {
     const body = request.body === undefined ? undefined : JSON.parse(String(request.body)) as Record<string, unknown>
     api.requests.push({ method: request.method!, url, body })
@@ -210,7 +211,7 @@ it('starts from the device\'s position once the location setting is on', async (
   fireEvent.click(screen.getByRole('button', { name: 'Use my current location' }))
   await waitFor(() => expect(chosen()).toBe('Stony Brook, NY'))
   const position = { latitude: 40.9151, longitude: -73.1243 }
-  expect(current.save).toHaveBeenCalledExactlyOnceWith({ settings: { location: true } })
+  expect(settings.save).toHaveBeenCalledExactlyOnceWith({ location: true })
   expect(asked('/api/locations/reverse-geocode').map(request => request.body)).toEqual([{ center: position }])
   expect(map.mounts[0]!.setCenter).toHaveBeenCalledExactlyOnceWith(position)
   fireEvent.click(confirmButton())

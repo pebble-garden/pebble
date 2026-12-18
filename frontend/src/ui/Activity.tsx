@@ -63,7 +63,7 @@ export function Activity() {
         {people.value?.incoming.map(({ person }) => (
           <div className="row between item" key={person.id}>
             <div className="row">
-              <PersonPhoto id={person.id} name={personName(person)} />
+              <PersonPhoto photoId={person.photoId} name={personName(person)} />
               <b>{personName(person)}</b>
             </div>
             <div className="row wrap">
@@ -121,7 +121,7 @@ export function Activity() {
         {people.value?.connected.map(({ person, conversationId }) => (
           <div className="row between item" key={person.id}>
             <div className="row">
-              <PersonPhoto id={person.id} name={personName(person)} />
+              <PersonPhoto photoId={person.photoId} name={personName(person)} />
               <b>{personName(person)}</b>
             </div>
             {conversationId && (

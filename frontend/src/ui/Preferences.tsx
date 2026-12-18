@@ -241,8 +241,6 @@ function FriendsForm({
     if (apply) void commit(next);
   }
   const profile = current.account?.profile;
-  const days = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
-  const availability = profile?.availability.map(window => `${days[window.dow]} ${+window.start_time.slice(0,2) < 12 ? 'mornings' : +window.start_time.slice(0,2) < 17 ? 'afternoons' : 'evenings'}`);
   const goals = [...new Set(['New friends', 'Hangout crew', 'Study buddies', 'Activity partners', ...value.goals])];
   const selectedGoal = value.goals.length > 1 ? '__multiple__' : value.goals[0] ?? '';
   const locationPicker = (
@@ -285,7 +283,7 @@ function FriendsForm({
         {submitLabel ? <>{locationPicker}<details className="setup-optional-preferences"><summary>Optional preferences</summary>{matchFilters}</details></> : matchFilters}
       </fieldset>
       {!submitLabel && <><section className="friends-shared-interests"><h4>Interests · shared with Profile</h4><p className="account-note">{profile?.interests.join(' · ') || 'Add your interests'}</p><button type="button" className="btn light" disabled={disabled || saving || finishing} onClick={() => editShared('interests')}>Edit interests</button></section>
-      <section className="friends-shared-availability"><h4>Availability · shared with Profile</h4><div className="row between"><p className="account-note">{[...new Set(availability)].join(', ') || 'Add your availability'}</p><button type="button" className="text-link" disabled={disabled || saving || finishing} onClick={() => editShared('availability')}>Edit availability</button></div></section></>}
+      <section className="friends-shared-availability"><h4>Availability · shared with Profile</h4><div className="row between"><p className="account-note">When you're usually free</p><button type="button" className="text-link" disabled={disabled || saving || finishing} onClick={() => editShared('availability')}>Edit availability</button></div></section></>}
       <ErrorMessage>{validation}</ErrorMessage>
       {saving && <p role="status" className="account-note">Saving preferences…</p>}
       <button className="btn" disabled={disabled || saving || finishing}>{finishing ? 'Checking setup…' : submitLabel ?? 'Done'}</button>

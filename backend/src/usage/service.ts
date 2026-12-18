@@ -4,9 +4,8 @@ import type { Deps } from '../context.js'
 import { conversationParticipants, messages } from '../conversations/schema.js'
 import type { Queryable } from '../db/index.js'
 import { forbidden, notFound } from '../http/errors.js'
-import { photos } from '../photos/schema.js'
+import { photoBytes, photos } from '../photos/schema.js'
 import { profiles } from '../profile/schema.js'
-import type { StoredObject } from '../storage/storage.js'
 import { usageDays, usagePresence } from './schema.js'
 
 // The app sends a heartbeat every 30 seconds while it is open and visible. Every time here is on
@@ -176,10 +175,11 @@ export async function listUsageUsers({ env, db }: Pick<Deps, 'env' | 'db'>, view
 }
 
 /** For an admin: a person's primary photo as it is stored. 404 when they have none. */
-export async function getUsageUserPhoto({ env, db, storage }: Pick<Deps, 'env' | 'db' | 'storage'>, viewerId: string, userId: string): Promise<StoredObject> {
+export async function getUsageUserPhoto({ env, db }: Pick<Deps, 'env' | 'db'>, viewerId: string, userId: string) {
   requireAdmin(env, viewerId)
-  const [photo] = await db.select({ objectKey: photos.objectKey }).from(photos).where(and(eq(photos.userId, userId), eq(photos.position, 1)))
-  const stored = photo ? await storage.get(photo.objectKey) : null
-  if (!stored) throw notFound()
-  return stored
+  const [photo] = await db.select({ contentType: photos.contentType, bytes: photoBytes.bytes }).from(photos)
+    .innerJoin(photoBytes, eq(photoBytes.photoId, photos.id))
+    .where(and(eq(photos.userId, userId), eq(photos.position, 1)))
+  if (!photo) throw notFound()
+  return photo
 }

@@ -70,7 +70,7 @@ frontend/          React app: src/, tests/, public/, android/ (Capacitor), Vite 
 backend/           new API: src/, migrations/, test/, Dockerfile
 shared/            zod contracts, imported by relative path from frontend/ and backend/
 docs/contract/     behavior of the old backend (reference)
-compose.yaml       db, mail, garage; with `--profile app` also the api and web images
+compose.yaml       db, mail; with `--profile app` also the api and web images
 deploy/            production: a Compose stack per machine role, rollout and backup scripts
 .env.example       every setting, for Compose, the API and Vite; copied to .env
 ```
@@ -88,7 +88,7 @@ Next, in order. Each step is its own branch off `rebuild`, merged back when its
 checks pass.
 
 4. **Compose for dev, CI and deploy (PEB-34).** `compose.yaml` with `db`, `mail`
-   (dev only), `garage`, and behind the `app` profile `api` and `web` (nginx). `pnpm dev`
+   (dev only), and behind the `app` profile `api` and `web` (nginx). `pnpm dev`
    is the one command for dev, the root `.env.example` the one env file, and
    `.github/workflows/ci.yml` runs the checks and builds both images. A first deploy half is
    written: the stacks, rollout script and offsite backups in `deploy/`, the release and
@@ -103,9 +103,9 @@ checks pass.
    session and calls the API through it (`frontend/src/auth/`). Not yet run on a device: the
    Android app's bearer-token path. Still to build: mobile Google sign-in, on Capacitor
    (PEB-35 is decided).
-6. **Photo storage (PEB-36).** Garage and a storage interface were added first. On 2026-12-17
-   photos moved into Postgres, so the object store is removed again together with the photos
-   port (step 7.1).
+6. **Photo storage (PEB-36).** Done: photos are stored in Postgres. Garage and a storage
+   interface were added first; on 2026-12-17 photos moved into Postgres, and the photos port
+   (step 7.1) removed the object store from the backend, Compose, CI and the env files.
 7. **Port the domains (PEB-36),** test-first against `docs/contract/`. The shared foundation
    is done: every kept table, the rules more than one domain applies
    (`backend/src/rules/`), locks, revisions, idempotent requests, queued jobs and an empty
@@ -368,3 +368,23 @@ Friends, Dating and the schedule ([contract/matchmaking-safety.md](contract/matc
 - **Overlapping free times on one day are refused**, and an unknown time zone is refused.
 - **Any refused request to connect from a card** shows "request not sent". Only the daily limit
   used to.
+
+Account, profile and photos ([contract/account-profile.md](contract/account-profile.md)):
+
+- **The routes** are `/api/account` (the account summary, onboarding, deleting the account),
+  `/api/profile` (your own profile, its optional details and its customization) and
+  `/api/profiles/:userId` (what another person may see), and `/api/photos`. The four-chapter
+  account document and the single profile-photo slot are gone.
+- **Onboarding is one call** that saves the name, the username and the birthday once. Saving the
+  profile refuses fields it does not know.
+- **Another person's profile answers 404** when the viewer may not see it, the same as when there
+  is no such person.
+- **Photos are stored in Postgres.** An upload (JPEG, PNG or WebP, at most 5 MiB) is turned
+  upright, fitted inside 512 by 512, laid over the app's background where it is transparent and
+  stored as a JPEG at quality 80; nothing else of the original is kept. A person has at most four,
+  each with an optional caption of up to 40 characters. Photos load by id, are served
+  `no-store` like every API answer, and only to someone who may see their owner.
+- **Deleting the account** takes `{ "confirm": "DELETE" }` and answers 204. Photos go in the
+  same transaction as the rest, since there is no object to clean up afterwards.
+- **Account settings and the weekly availability** are no longer edited from the profile:
+  settings live on `/api/settings`, and free times on `/api/schedule`.

@@ -3,7 +3,7 @@ import { datingProfiles } from '../../src/dating/schema.js'
 import type { Point } from '../../src/db/columns.js'
 import { friendsPreferences } from '../../src/friends/schema.js'
 import { searchLocations } from '../../src/locations/schema.js'
-import { photos } from '../../src/photos/schema.js'
+import { photoBytes, photos } from '../../src/photos/schema.js'
 import { profileInterests, profiles } from '../../src/profile/schema.js'
 import { datingTargetColumns } from '../../src/rules/dating.js'
 import type { DiscoveryMode } from '../../src/rules/location.js'
@@ -31,8 +31,10 @@ export async function crowd(h: Harness, mode: DiscoveryMode, count: number, each
       userId, username: `crowd.${nonce}.${indexes[at]}`, displayName: `Crowd ${indexes[at]}`, bio: 'One of many.', birthdate: turns(21, -100), city: 'Stony Brook',
     })))
     await db.insert(profileInterests).values(chunk.flatMap((userId, at) => (each.interests?.(indexes[at]!) ?? ['Coffee']).map(label => ({ userId, label }))))
-    await db.insert(photos).values(chunk.map(userId => ({
-      userId, position: 1, objectKey: `photos/${userId}/${crypto.randomUUID()}.jpg`, contentType: 'image/jpeg', byteSize: 4, width: 1080, height: 1350,
+    const stored = await db.insert(photoBytes).values(chunk.map(userId => ({ userId, bytes: Buffer.from([0xff, 0xd8, 0xff, 0xd9]) })))
+      .returning({ id: photoBytes.photoId, userId: photoBytes.userId })
+    await db.insert(photos).values(stored.map(({ id, userId }) => ({
+      id, userId, position: 1, contentType: 'image/jpeg', byteSize: 4, width: 1080, height: 1350,
     })))
     const areas = await db.insert(searchLocations).values(chunk.map((userId, at) => ({
       userId, mode, origin: 'map-pin', areaLabel: 'Stony Brook', location: each.at?.(indexes[at]!) ?? CAMPUS, requestId: crypto.randomUUID(),

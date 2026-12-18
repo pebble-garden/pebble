@@ -38,8 +38,7 @@ export function usageRoutes() {
 
   app.get('/admin/users/:userId/photo', requireUser, rateLimit({ name: 'usage.admin-photo', max: 600, windowSeconds: 60 }), async c => {
     const photo = await getUsageUserPhoto(c.var.deps, c.var.user.id, param(c, 'userId', UuidSchema))
-    // Copied, because a response takes bytes over a plain ArrayBuffer and storage promises less.
-    return c.body(new Uint8Array(photo.body), 200, { 'Content-Type': photo.contentType, 'X-Content-Type-Options': 'nosniff' })
+    return c.body(new Uint8Array(photo.bytes), 200, { 'Content-Type': photo.contentType, 'X-Content-Type-Options': 'nosniff' })
   })
 
   return app

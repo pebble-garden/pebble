@@ -2,11 +2,8 @@ import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { DiscoverPhotos } from '../../src/ui/PhotoGallery'
 
-vi.mock('../../src/ui/current', () => ({ useCurrent: () => ({ session: { access_token: 't' } }) }))
-vi.mock('../../src/features/account/usePhotoGallery', () => ({
-  usePhotoGallery: () => ({ query: { data: { revision: 3, count: 3 }, isError: false } }),
-  usePhotoSlot: () => ({ data: { url: 'blob:slot' }, isError: false }),
-  usePhotoCaptions: () => ({ data: { revision: 3, captions: [null, null, null] } }),
+vi.mock('../../src/features/account/photos-client', () => ({
+  usePhotoUrl: () => ({ url: 'blob:photo', loading: false, failed: false }),
 }))
 vi.mock('../../src/ui/common', async importOriginal => ({
   ...await importOriginal<typeof import('../../src/ui/common')>(),
@@ -16,7 +13,8 @@ vi.mock('../../src/ui/common', async importOriginal => ({
 afterEach(cleanup)
 
 function viewer() {
-  render(<DiscoverPhotos id="o" name="Hank" revision={3} fallback={null} active/>)
+  const photos = ['1', '2', '3'].map(n => ({ id: `00000000-0000-4000-8000-00000000000${n}`, caption: null }))
+  render(<DiscoverPhotos name="Hank" photos={photos}/>)
   const el = screen.getByRole('group', { name: 'Hank’s photos' })
   el.getBoundingClientRect = () => ({ left: 0, width: 300, top: 0, height: 400, right: 300, bottom: 400, x: 0, y: 0, toJSON() {} })
   el.setPointerCapture = () => {}

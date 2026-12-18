@@ -4,6 +4,7 @@ import type { GeocodedPlace, LocationOrigin, Point, SearchLocation, SearchMode }
 import { ApiRequestError } from '../auth/authorizedRequest'
 import { mountSearchMap, type SearchMap } from '../features/matchmaking/location-map'
 import { searchLocationClient } from '../features/matchmaking/search-location-client'
+import { useSettings } from '../features/account/useSettings'
 import { deviceLocationAvailable, requestDeviceLocation } from '../platform/location'
 import { ErrorMessage, Icon } from './common'
 import { useCurrent } from './current'
@@ -56,6 +57,8 @@ export function LocationPicker(props: Props) {
 
 function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close }: Props & { close: () => void }) {
   const current = useCurrent(), { activate } = useModalLayer()!
+  // Allowing the device location is recorded in the settings, where it can be switched off again.
+  const settings = useSettings(current.session.user.id)
   const savedId = value?.id
   // Where the map opens: at the saved area once it has been read, over the whole country without one.
   const [start, setStart] = useState(savedId ? null : UNITED_STATES)
@@ -183,8 +186,7 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close }: Pr
     try {
       const position = await requestDeviceLocation(async () => {
         if (mine !== version.current) throw new Error('Location request cancelled.')
-        if (!current.account!.settings.location &&
-            !await current.save({ ...current.account!, settings: { ...current.account!.settings, location: true } })) {
+        if (settings.settings && !settings.settings.location && !await settings.save({ location: true })) {
           throw new Error('Location permission was granted, but your search setting could not be saved. Try again.')
         }
       })

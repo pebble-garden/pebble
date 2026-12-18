@@ -112,7 +112,7 @@ section gives the column mapping for every destination named here.
 
 | Old table | Goes to |
 | --- | --- |
-| `photo_private.photos` | `photo_galleries` and `photos`; the image bytes go to object storage |
+| `photo_private.photos` | `photo_galleries`, `photos` and `photo_bytes` |
 | `photo_private.captions` | `photos.caption` |
 | `photo_private.requests` | Dropped: a record of past requests. |
 | `garden_private.wallets` | `garden_wallets` |
@@ -199,25 +199,33 @@ From `public.profile_customization`, whose `customization` document becomes colu
 | `prompts` | `customization.prompts`; `[]` when the key is absent |
 | `dating_bio` | `customization.datingBio`; null when the key is absent |
 
-### `photo_galleries` and `photos`
+### `photo_galleries`, `photos` and `photo_bytes`
 
 `photo_galleries` takes one row per `photo_private.photos` row: `user_id`, `revision` and
 `updated_at` unchanged. A row whose `jpeg` is null (the user removed their photos) becomes a
 gallery with no photos.
 
-`photos` takes one row per stored image:
+The old images are `bytea` values in that same row: the primary photo in `jpeg` and up to three
+more in the array `extra_jpegs`. Each stored image becomes one `photo_bytes` row and one
+`photos` row that share an id and a `user_id`, so the import is a copy from one table to two,
+with the array unnested in order.
 
 | Column | Source |
 | --- | --- |
-| `id` | New uuid |
-| `user_id` | `user_id` |
-| `position` | 1 for `jpeg`; 2, 3, 4 for the elements of `extra_jpegs` in order |
-| `object_key` | The key the image's bytes are stored under in object storage, laid out the way the photos module lays out its own. The bytes are stored unchanged. |
-| `content_type` | `'image/jpeg'` |
-| `byte_size` | The length of the bytes |
-| `width`, `height` | Read from the JPEG's header |
-| `caption` | `photo_private.captions.caption` of the same user where `image_sha` is the SHA-256 of the bytes; null when there is none |
-| `created_at` | `photo_private.photos.updated_at` |
+| `photo_bytes.photo_id` and `photos.id` | One new uuid for both |
+| `photo_bytes.user_id` and `photos.user_id` | `user_id` |
+| `photo_bytes.bytes` | The image, byte for byte |
+| `photos.position` | 1 for `jpeg`; 2, 3, 4 for the elements of `extra_jpegs` in order |
+| `photos.content_type` | `'image/jpeg'` |
+| `photos.byte_size` | The length of the bytes |
+| `photos.width`, `photos.height` | Read from the JPEG's header |
+| `photos.caption` | `photo_private.captions.caption` of the same user where `image_sha` is the SHA-256 of the bytes; null when there is none |
+| `photos.created_at` | `photo_private.photos.updated_at` |
+
+The old API accepted an image only after its own processing (a baseline JPEG of at most 512 by
+512 pixels and 262,144 bytes) and processed it again on every read. The new one serves the
+stored bytes as they are, so an image the import finds outside that profile is reported for a
+decision instead of being copied.
 
 ### `settings`
 

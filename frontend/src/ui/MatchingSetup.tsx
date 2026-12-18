@@ -3,7 +3,8 @@ import { interestSelectionProblem } from '../../../shared/interests'
 import { ApiRequestError } from '../auth/authorizedRequest'
 import { datingClient } from '../features/matchmaking/dating-client'
 import { friendsClient } from '../features/matchmaking/friends-client'
-import { useProfilePhoto } from '../features/account/useProfilePhoto'
+import { useGallery } from '../features/account/photos-client'
+import { editableProfile } from '../features/account/account-client'
 import { ActionButton, ErrorMessage, Modal, ResourceState } from './common'
 import { useCurrent } from './current'
 import { useAction, useLoad } from './hooks'
@@ -108,10 +109,9 @@ function DatingSetupPreferences({ done, finishSetup, onBusyChange }: { done: () 
 
 function SharedProfileStep({ done, onBusyChange }: { done: () => void; onBusyChange: (busy: boolean) => void }) {
   const current = useCurrent()
-  const photo = useProfilePhoto()
+  const gallery = useGallery(true)
   const action = useAction()
-  const account = current.account!
-  const profile = account.profile!
+  const profile = current.account.profile!
   const [interests, setInterests] = useState(profile.interests)
   const photoEditor = useRef<PhotoEditorHandle>(null)
   const saving = useRef(false)
@@ -128,7 +128,7 @@ function SharedProfileStep({ done, onBusyChange }: { done: () => void; onBusyCha
       if (!photoEditor.current) throw new Error('Your photo is still loading. Try again.')
       await photoEditor.current.save()
       if (JSON.stringify(interests) !== JSON.stringify(profile.interests) &&
-          !await current.save({ ...account, profile: { ...profile, interests } })) return
+          !await current.saveProfile({ ...editableProfile(profile), interests })) return
       done()
     }).finally(() => { saving.current = false; onBusyChange(false) })
   }
@@ -141,7 +141,7 @@ function SharedProfileStep({ done, onBusyChange }: { done: () => void; onBusyCha
       <fieldset disabled={busy}><Interests value={interests} change={setInterests}/></fieldset>
       <ErrorMessage>{action.error || current.error}</ErrorMessage>
       {current.error && <ActionButton secondary disabled={busy} onClick={current.reload}>Reload profile</ActionButton>}
-      <button className="btn" disabled={busy || photo.loading || !current.available}>Save and continue</button>
+      <button className="btn" disabled={busy || gallery.isPending || !current.available}>Save and continue</button>
     </form>
   </>
 }

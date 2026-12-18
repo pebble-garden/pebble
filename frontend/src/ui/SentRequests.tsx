@@ -34,7 +34,7 @@ export function SentRequests({ sent, disabled, changed }: { sent: ConnectionRequ
     <ErrorMessage>{error}</ErrorMessage>
     {rows.map(request => <div className="request-entry" key={request.person.id} role="group" aria-label={`Request to ${personName(request.person)}`}>
       <div className="request-profile">
-        <PersonPhoto id={request.person.id} name={personName(request.person)} />
+        <PersonPhoto photoId={request.person.photoId} name={personName(request.person)} />
         <div className="request-copy"><h3>{personName(request.person)}</h3><p>{request.mode === 'dating' ? 'Dating interest sent' : 'Request sent'}</p></div>
       </div>
       <div className="request-actions">

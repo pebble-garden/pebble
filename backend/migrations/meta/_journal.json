@@ -29,6 +29,13 @@
       "when": 1797565442901,
       "tag": "0003_settings_drop_plans",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797572895048,
+      "tag": "0004_photos_bytes_in_postgres",
+      "breakpoints": true
     }
   ]
 }

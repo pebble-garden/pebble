@@ -21,7 +21,8 @@ import { canonicalInterest, interestSelectionProblem } from '../../../shared/int
 import { MatchingSetup } from './MatchingSetup'
 import { DiscoverModes } from './DiscoverModes'
 import { haptic, prefersReducedMotion } from './feedback'
-import { useProfileShowcase } from '../features/account/profile-customization-client'
+import { useProfileView } from '../features/account/profile-client'
+import { editableProfile } from '../features/account/account-client'
 import { PromptCards } from './ProfileCustomization'
 import { orderInterests } from '../../../shared/profile-customization'
 import { ArtPreview } from '../features/garden/ArtPreview'
@@ -37,6 +38,7 @@ function Candidate({
   bio,
   city,
   prompts,
+  photoIds,
   photoGalleryActive = false,
   dating = false,
   onConnect,
@@ -56,6 +58,7 @@ function Candidate({
   bio?: string | null;
   city?: string | null;
   prompts: DiscoveryPerson['prompts'];
+  photoIds: DiscoveryPerson['photoIds'];
   photoGalleryActive?: boolean;
   dating?: boolean;
   onConnect?: () => void;
@@ -79,7 +82,7 @@ function Candidate({
     const next = own.includes(selectedInterest) ? own.filter(item => item !== selectedInterest) : [...own, selectedInterest];
     const problem = interestSelectionProblem(next);
     if (problem) { setInterestError(problem); return; }
-    if (await current.save({ ...current.account, profile: { ...current.account.profile, interests: next } })) setSelectedInterest(null);
+    if (await current.saveProfile({ ...editableProfile(current.account.profile), interests: next })) setSelectedInterest(null);
     else setInterestError('Your interests could not be confirmed. Reload your saved profile before trying again.');
   }
   const content = useRef<HTMLDivElement>(null), moving = useRef(false), live = useRef(true), animation = useRef<Animation | null>(null);
@@ -122,11 +125,13 @@ function Candidate({
   const shared = interests.filter(interest => viewerInterests.has(canonicalInterest(interest)));
   const sharedCount = new Set(shared.map(canonicalInterest)).size;
   // The owner's top interest leads, then shared ones, then the rest in their order.
-  const showcase = useProfileShowcase(id, photoGalleryActive);
-  const ownerOrder = orderInterests(interests, showcase.data?.interestOrder ?? []);
-  const top = showcase.data?.interestOrder.find(label => interests.includes(label));
+  const view = useProfileView(id, dating ? 'dating' : 'friends', photoGalleryActive);
+  const ownerOrder = orderInterests(interests, view.data?.interests ?? []);
+  const top = view.data?.topInterest && interests.includes(view.data.topInterest) ? view.data.topInterest : undefined;
   const sortedInterests = [...(top ? [top] : []), ...ownerOrder.filter(interest => interest !== top && shared.includes(interest)), ...ownerOrder.filter(interest => interest !== top && !shared.includes(interest))];
-  const gardenItem = showcase.data?.gardenItem ?? null;
+  const gardenItem = view.data?.gardenItem ?? null;
+  // The card names the photos; the profile view adds their captions once it has been read.
+  const photos = view.data?.photos.length ? view.data.photos : photoIds.map(photoId => ({ id: photoId, caption: null }));
   return (
     <article className={`dating-focus discovery-profile ${dating ? 'dating-profile' : 'friends-focus'}`}>
     <div className={`card dating-card ${dating ? '' : 'friends-card'}`}>
@@ -134,7 +139,7 @@ function Candidate({
       <div className="photo discovery-photo">
         {onConnect && <><span className="decision-stamp pass" aria-hidden="true" style={{ opacity: Math.max(0, -lean) }}>Pass</span>
         <span className="decision-stamp connect" aria-hidden="true" style={{ opacity: Math.max(0, lean) }}>{dating ? 'Like' : 'Connect'}</span></>}
-        <DiscoverPhotos id={id} name={name} fallback={null} active={photoGalleryActive}/>
+        <DiscoverPhotos name={name} photos={photos}/>
         <div className="phototext">
         <h2>
           {name}
@@ -190,7 +195,7 @@ function Feed({mode,enabled,visible,revision,allowance,refreshStatus,openFilters
     {deck.loading&&!deck.error&&(deck.cards.length ? <p role="status" className="sr-only">Loading more people…</p> : <PageSkeleton view="discover" label="Finding people…"/>)}
    <ErrorMessage>{deck.error}</ErrorMessage>
    {deck.error && <ActionButton secondary disabled={deck.loading} onClick={()=>{setupRefreshed.current=false;deck.reset()}}>Try again</ActionButton>}
-  {deck.cards.slice(0,10).map((person,index)=><div className="discovery-card-slot" hidden={index!==0} key={person.id}><Candidate id={person.id} name={nameOf(person)} interests={person.interests} age={person.age ?? undefined} bio={person.bio} city={person.city} prompts={person.prompts} details={person.details} sharedAvailability={person.sharedAvailability} intent={'intent' in person ? person.intent : undefined} style={'style' in person ? person.style : undefined} photoGalleryActive={visible && index===0} dating={mode==='Dating'} connectDisabled={allowance.blocked} onConnect={()=>void allowance.send(()=>deck.connect(person))} onSkip={()=>deck.advance(person)} onUndo={deck.undo} canUndo={deck.canUndo}/></div>)}
+  {deck.cards.slice(0,10).map((person,index)=><div className="discovery-card-slot" hidden={index!==0} key={person.id}><Candidate id={person.id} name={nameOf(person)} interests={person.interests} age={person.age ?? undefined} bio={person.bio} city={person.city} prompts={person.prompts} photoIds={person.photoIds} details={person.details} sharedAvailability={person.sharedAvailability} intent={'intent' in person ? person.intent : undefined} style={'style' in person ? person.style : undefined} photoGalleryActive={visible && index===0} dating={mode==='Dating'} connectDisabled={allowance.blocked} onConnect={()=>void allowance.send(()=>deck.connect(person))} onSkip={()=>deck.advance(person)} onUndo={deck.undo} canUndo={deck.canUndo}/></div>)}
   {sent&&<section className="friends-waiting" role="status"><Icon name="Check"/><h2>Request sent to {nameOf(sent.person)}.</h2><p>We’ll let you know when they respond.</p><Link className="btn light" to="/messages/requests">View sent requests</Link></section>}
   {empty&&<div className="friends-waiting"><Icon name={mode}/><h2>{sent?'Keep looking':deck.searched?'You’re out of people nearby.':'Your next connection starts here.'}</h2><p className="muted">{deck.searched?'Widen your distance or age range, or check back later.':'Check again as more people join.'}</p><div className="row wrap">{openFilters&&<ActionButton onClick={openFilters}>Change filters</ActionButton>}<ActionButton secondary onClick={deck.reset}>Refresh</ActionButton></div></div>}
   {notices.filter(item=>item.person.id!==sent?.person.id).map(item=><div key={item.person.id} className="account-note" role="status">

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { storableText } from './text.js'
 
 // Pebble comparison v1: fixed numeric case pairs, not runtime/DB locale casing.
 // All Unicode scalar labels are supported. Unlisted scalars compare exactly;
@@ -34,9 +35,7 @@ export function profileLanguageKey(value: string): string {
     return String.fromCodePoint(range ? point + range[3] : point)
   }).join('')
 }
-// /u treats a valid surrogate pair as one scalar; only unpaired surrogates match.
-const validText = (value: string) => !value.includes('\0') && !/[\uD800-\uDFFF]/u.test(value)
-const text = (max: number) => z.string().refine(validText, 'Use valid Unicode text without NUL.')
+const text = (max: number) => z.string().refine(storableText, 'Use valid Unicode text without NUL.')
   .refine(value => Array.from(value).length <= max, `Use at most ${max} characters.`)
 const language = text(60).refine(value => profileLanguageKey(value).length > 0, 'Enter a language.')
 const languages = z.array(language).max(12).refine(values => new Set(values.map(profileLanguageKey)).size === values.length, 'Choose unique languages.')

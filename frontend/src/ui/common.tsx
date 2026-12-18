@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ModalLayerContext } from './modal-layer';
 import { Link } from "react-router";
-import { useProfilePhoto } from "../features/account/useProfilePhoto";
+import { usePhotoUrl } from "../features/account/photos-client";
 import { MediaImage } from './loading/MediaImage';
 import './loading/skeletons.css';
 import { prefersReducedMotion } from './feedback';
@@ -190,22 +190,19 @@ export function Avatar({
     </span>
   );
 }
+/** A person's photo by its id, or their initial while they have none the viewer may see. */
 export function PersonPhoto({
-  id,
+  photoId,
   name,
-  revision,
-  fallback,
   large = false,
 }: {
-  id: string;
+  photoId: string | null;
   name: string;
-  revision?: number;
-  fallback?: string | null;
   large?: boolean;
 }) {
-  const photo = useProfilePhoto({ owner: id, revision });
-  if (photo.loading && !photo.url && !photo.snapshot && !fallback && !photo.error && revision !== 0) return <span className={`initial-avatar photo-pending ${large ? 'large-avatar large' : ''}`} role="img" aria-label={`${name}: photo loading`} />;
-  return <Avatar name={name} url={photo.url ?? fallback} large={large} />;
+  const photo = usePhotoUrl(photoId);
+  if (photo.loading) return <span className={`initial-avatar photo-pending ${large ? 'large-avatar large' : ''}`} role="img" aria-label={`${name}: photo loading`} />;
+  return <Avatar name={name} url={photo.url} large={large} />;
 }
 export function Modal({
   title,
