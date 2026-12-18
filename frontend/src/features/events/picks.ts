@@ -1,11 +1,11 @@
 import { authorizedRequest } from '../../auth/authorizedRequest'
-import { EventPicksResponseSchema, type EventPickReason } from '../../../../shared/event-picks'
+import { EventPicksSchema, type EventPickReason } from '../../../../shared/event-picks'
 import { isProvidedInterest } from '../../../../shared/interests'
 import type { LiveEvent } from '../../../../shared/events'
 import { eventDate } from './client'
 
 export function eventPicksRequest(conversationId: string, signal?: AbortSignal) {
-  return authorizedRequest(`/api/event-picks/${encodeURIComponent(conversationId)}`, EventPicksResponseSchema, { signal })
+  return authorizedRequest(`/api/event-picks/${encodeURIComponent(conversationId)}`, EventPicksSchema, { signal })
 }
 
 // A shared event is a normal chat message: readable as text in notifications,
@@ -18,9 +18,9 @@ export function eventLinkId(body: string) {
 export function eventMessageText(body: string) {
   return eventLinkId(body) ? body.trimEnd().split('\n').slice(0, -1).join('\n').trim() : body
 }
-export function eventMessageBody(event: Pick<LiveEvent, 'id' | 'title' | 'starts_at' | 'location_name'>) {
+export function eventMessageBody(event: Pick<LiveEvent, 'id' | 'title' | 'startsAt' | 'locationName'>) {
   const title = event.title.length > 200 ? `${event.title.slice(0, 199)}…` : event.title
-  const when = [event.starts_at ? eventDate(event.starts_at, null) : null, event.location_name?.slice(0, 200)].filter(Boolean).join(' · ')
+  const when = [event.startsAt ? eventDate(event.startsAt, null) : null, event.locationName?.slice(0, 200)].filter(Boolean).join(' · ')
   return [title, when, `/events/${event.id}`].filter(Boolean).join('\n')
 }
 

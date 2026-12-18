@@ -3,12 +3,12 @@ import type { LiveEvent } from '../../../shared/events'
 import type { EventPick, EventPickReason } from '../../../shared/event-picks'
 import type { Message } from '../../../shared/messaging'
 import { useCachedLoad } from '../data/useCachedLoad'
-import { eventDate, eventImagePlaceholder, safeImage } from '../features/events/client'
+import { eventDate, eventImagePlaceholder, getEvent, safeImage } from '../features/events/client'
 import { eventMessageText, pickReasonText } from '../features/events/picks'
 import { ErrorMessage, Icon, Modal } from './common'
 import { eventPicksView, picksDismissed, setPicksDismissed } from './event-picks-state'
 import { MediaImage } from './loading/MediaImage'
-import { eventCanBeSuggested, loadChatEvent, sharedEvents, type EventPickSender } from './useEventPicks'
+import { eventCanBeSuggested, sharedEvents, type EventPickSender } from './useEventPicks'
 
 
 function SendButton({ event, peerName, sender, shared, canSend, large = false }: { event: LiveEvent; peerName: string; sender: EventPickSender; shared: 'me' | 'peer' | undefined; canSend: boolean; large?: boolean }) {
@@ -97,9 +97,9 @@ export function EventPicksBar({ conversationId, me, peerName, dating, picks, mes
     <ul className="event-picks-rail" ref={rail}>
       {remaining.map(pick => <li key={pick.event.id} className="event-pick">
         <button type="button" className="event-pick-main" onClick={() => openPick(pick)}>
-          <MediaImage src={safeImage(pick.event.image_url)} fallback={eventImagePlaceholder} alt="" referrerPolicy="no-referrer" loading="lazy" />
+          <MediaImage src={safeImage(pick.event.imageUrl)} fallback={eventImagePlaceholder} alt="" referrerPolicy="no-referrer" loading="lazy" />
           <span className="event-pick-body">
-            <span className="event-pick-when">{pickWhen(pick.event.starts_at)}</span>
+            <span className="event-pick-when">{pickWhen(pick.event.startsAt)}</span>
             <b>{pick.event.title}</b>
             <span className="event-pick-why"><Icon name="Star" />{pickReasonText(pick.reason, peerName)}</span>
           </span>
@@ -115,16 +115,16 @@ export function EventPickDetail({ event: initialEvent, reason, peerName, shared,
   event: LiveEvent; reason: EventPickReason | null; peerName: string; shared: 'me' | 'peer' | undefined
   canSend: boolean; sender: EventPickSender; close: () => void
 }) {
-  const load = useCallback((signal: AbortSignal) => loadChatEvent(initialEvent.id, signal), [initialEvent.id])
+  const load = useCallback((signal: AbortSignal) => getEvent(initialEvent.id, signal), [initialEvent.id])
   const fresh = useCachedLoad(load, ['event', initialEvent.id], 0, { refetchOnWindowFocus: true })
   const available = !fresh.loading && !fresh.error && !!fresh.value && eventCanBeSuggested(fresh.value)
   const event = fresh.value ?? initialEvent
-  const place = [event.location_name, event.city].filter(Boolean).join(', ')
+  const place = [event.locationName, event.city].filter(Boolean).join(', ')
   return <Modal title="Event" backLabel="Back to chat" className="event-pick-detail" close={close}>
-    <MediaImage className="event-pick-cover" src={safeImage(event.image_url)} fallback={eventImagePlaceholder} alt="" referrerPolicy="no-referrer" />
+    <MediaImage className="event-pick-cover" src={safeImage(event.imageUrl)} fallback={eventImagePlaceholder} alt="" referrerPolicy="no-referrer" />
     {event.category && <p className="event-pick-category">{event.category}</p>}
     <h3 className="event-pick-title">{event.title}</h3>
-    <p className="event-pick-meta strong"><Icon name="Clock" />{eventDate(event.starts_at, event.ends_at)}</p>
+    <p className="event-pick-meta strong"><Icon name="Clock" />{eventDate(event.startsAt, event.endsAt)}</p>
     {place && <p className="event-pick-meta"><Icon name="Location" />{place}</p>}
     {event.description && <p className="event-pick-description">{event.description}</p>}
     {reason && <section className="event-pick-reasons" aria-label="Why it’s here">
@@ -143,7 +143,7 @@ export function EventPickDetail({ event: initialEvent, reason, peerName, shared,
 
 /** A chat message that carries an event path, drawn from the live event record. */
 export function EventMessageCard({ eventId, body, open }: { eventId: string; body: string; open: (event: LiveEvent) => void }) {
-  const load = useCallback((signal: AbortSignal) => loadChatEvent(eventId, signal), [eventId])
+  const load = useCallback((signal: AbortSignal) => getEvent(eventId, signal), [eventId])
   const event = useCachedLoad(load, ['event', eventId], 5 * 60_000, { refetchOnWindowFocus: true })
   const text = eventMessageText(body)
   const value = event.value
@@ -154,11 +154,11 @@ export function EventMessageCard({ eventId, body, open }: { eventId: string; bod
         : event.loading ? <span role="status">Loading event details…</span>
         : <small>This event is no longer available.</small>}
     </div> : <article className="event-message-card" aria-label={`Event: ${value.title}`}>
-    <MediaImage src={safeImage(value.image_url)} fallback={eventImagePlaceholder} alt="" referrerPolicy="no-referrer" loading="lazy" />
+    <MediaImage src={safeImage(value.imageUrl)} fallback={eventImagePlaceholder} alt="" referrerPolicy="no-referrer" loading="lazy" />
     <div className="event-message-body">
       {value.category && <span className="event-pick-category">{value.category}</span>}
       <b>{value.title}</b>
-      <span>{[shortWhen(value.starts_at), value.location_name].filter(Boolean).join(' · ')}</span>
+      <span>{[shortWhen(value.startsAt), value.locationName].filter(Boolean).join(' · ')}</span>
     </div>
     <button type="button" className="event-message-open" onClick={() => open(value)}>See event<Icon name="ArrowRight" /></button>
   </article>}
