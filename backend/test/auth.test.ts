@@ -313,6 +313,19 @@ describe('password reset', () => {
     await reset(tokenFromMail(h.mailer.last()?.text), 'another password')
     expect((await signIn('ada@example.edu', 'another password')).status).toBe(200)
   })
+
+  it('gives an account that only signs in with Google its first password', async () => {
+    const [ada] = await h.db.insert(users).values({ email: 'ada@example.edu', emailVerified: true }).returning()
+    await h.db.insert(accounts).values({ userId: ada!.id, providerId: 'google', accountId: 'g-1' })
+
+    await forgot('ada@example.edu')
+    await reset(tokenFromMail(h.mailer.last()?.text), password)
+    const signedIn = await signIn('ada@example.edu')
+    expect(signedIn.body.user.id).toBe(ada!.id)
+    // What the client shows as the account's ways of signing in.
+    const methods = await h.request('GET', '/api/auth/list-accounts', { token: signedIn.headers.get('set-auth-token')! })
+    expect(methods.body.map((account: { providerId: string }) => account.providerId).sort()).toEqual(['credential', 'google'])
+  })
 })
 
 describe('changing the password', () => {
