@@ -42,7 +42,7 @@ function AccountPushToggle({ userId }: { userId: string }) {
   }
 
   return <>
-    <label className="pt-toggle-row"><span><strong>Notifications on this phone</strong><small>Get an alert for new messages, connection requests and matches. Alerts never include names or message text.</small></span>
+    <label className="pt-toggle-row"><span><strong>Notifications on this phone</strong><small>Get an alert for new messages, connection requests and accepted requests. Alerts never include names or message text.</small></span>
       <input type="checkbox" role="switch" aria-label="Notifications on this phone" checked={on} disabled={busy} onChange={event => void change(event.target.checked)} />
     </label>
     {message && <p role="alert">{message}</p>}
