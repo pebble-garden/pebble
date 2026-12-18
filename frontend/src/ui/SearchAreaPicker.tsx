@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import { deviceLocationAvailable, requestDeviceLocation } from '../platform/location'
-import type { FriendsPreferences } from '../../../shared/friends-search-preferences'
+import type { SearchArea } from '../../../shared/friends-search-preferences'
 import type { MapCenter, MapPreview, MapPreviewRequest } from '../../../shared/location-picker'
 import type { SearchLocationReceipt } from '../../../shared/search-locations'
 import { mountSearchMap, type SearchMap } from '../features/matchmaking/google-location-map'
@@ -10,15 +10,13 @@ import { ErrorMessage, Icon } from './common'
 import { useModalLayer } from './modal-layer'
 import { useCurrent } from './current'
 
-type Props = { mode: 'friends' | 'dating'; value: FriendsPreferences['searchArea']; radiusMiles: number; disabled?: boolean; openInitially?: boolean; onClose?: () => void; save: (area: FriendsPreferences['searchArea']) => Promise<boolean> }
+type Props = { mode: 'friends' | 'dating'; value: Pick<SearchArea, 'id' | 'areaLabel'> | null; radiusMiles: number; disabled?: boolean; openInitially?: boolean; onClose?: () => void; save: (location: SearchLocationReceipt) => Promise<boolean> }
 export function LocationPicker(props: Props) {
   const current = useCurrent(), layer = useModalLayer(), trigger = useRef<HTMLButtonElement>(null)
   // React keys can appear in diagnostics; never use the bearer token as a key.
   const binding = useMemo(() => ({ token: current.session.access_token, key: crypto.randomUUID() }), [current.session.access_token])
   const [open, setOpen] = useState(props.openInitially ?? false)
-  const label = props.value.resolvedLocationRef
-    ? props.value.source === 'temporary' ? props.value.areaLabel : current.account?.profile?.location_city
-    : null
+  const label = props.value?.areaLabel
   return <div className="search-area">
     <button ref={trigger} type="button" className="account-area search-area-button" disabled={props.disabled || !layer} onClick={() => setOpen(true)}>
       <span><span className="search-area-label">Search area</span><span>{label || 'Choose an area'}</span></span><Icon name="ChevronRight"/>
@@ -29,12 +27,13 @@ export function LocationPicker(props: Props) {
 function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close }: Props & { close: () => void }) {
   const current = useCurrent(), { activate } = useModalLayer()!
   const client = useMemo(() => searchLocationClient(current.session.access_token), [current.session.access_token])
+  const savedId = value?.id
   const [initial, setInitial] = useState<{ center: MapCenter; zoom: number; available: boolean } | null>(null)
   const [ready, setReady] = useState(false), [error, setError] = useState(''), [query, setQuery] = useState('')
   const [suggestions, setSuggestions] = useState<{ placeId: string; label: string }[]>([])
   const [searching, setSearching] = useState(false), [locating, setLocating] = useState(false), [saving, setSaving] = useState(false)
   const [preview, setPreview] = useState<MapPreview | null>(null)
-  const [label, setLabel] = useState(value.resolvedLocationRef ? value.source === 'temporary' ? value.areaLabel : current.account?.profile?.location_city || '' : '')
+  const [label, setLabel] = useState(value?.areaLabel ?? '')
   const [retry, setRetry] = useState(0), [activeSuggestion, setActiveSuggestion] = useState(-1)
   const mapElement = useRef<HTMLDivElement>(null), map = useRef<SearchMap | null>(null)
   const backButton = useRef<HTMLButtonElement>(null)
@@ -54,14 +53,14 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close }: Pr
     void (async () => {
       const config = await client.mapConfig(controller.signal)
       let center = { latitude: 39.5, longitude: -98.35 }, zoom = 4
-      if (config.available && value.resolvedLocationRef) {
-        try { const saved = await client.mapSelection(mode, value.resolvedLocationRef, controller.signal); center = saved.center; zoom = 11; if (live) setLabel(saved.areaLabel) }
+      if (config.available && savedId) {
+        try { const saved = await client.mapSelection(mode, savedId, controller.signal); center = saved.center; zoom = 11; if (live) setLabel(saved.areaLabel) }
         catch { if (live) { setLabel(''); setError('Your previous area could not be loaded. Search for an area to confirm it again.') } }
       }
       if (live) { setInitial({ center, zoom, available: config.available }); if (!config.available) setError('Map search is not configured yet.') }
     })().catch(() => { if (live) setError('Map search is unavailable. Try again.') })
     return () => { live = false; controller.abort() }
-  }, [client, mode, value.resolvedLocationRef, retry])
+  }, [client, mode, savedId, retry])
 
   const resolve = useCallback(async (request: MapPreviewRequest, recenter = false) => {
     if (savingRef.current) return
@@ -141,7 +140,7 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close }: Pr
       const receipt = issued.current?.payload === preview.ticket.payload ? issued.current.receipt : await client.confirmMap(mode, preview.ticket, controller.signal)
       if (!alive.current) return
       issued.current = { payload: preview.ticket.payload, receipt }
-      if (await save({ source: 'temporary', areaLabel: receipt.areaLabel, resolvedLocationRef: receipt.id })) back.current()
+      if (await save(receipt)) back.current()
       else setError('The save could not be confirmed. Go back and reload saved preferences before trying again.')
     } catch (failure) { if (alive.current) setError(failure instanceof Error ? failure.message : 'The search area could not be saved.') }
     finally { if (alive.current) { savingRef.current = false; setSaving(false) } }

@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type CSSProperties } from "react";
-import type { FriendsPreferences } from "../../../shared/friends-search-preferences";
+import type { FriendsPreferences, SaveFriendsSearchPreferences, SearchArea } from "../../../shared/friends-search-preferences";
 import {
   DatingProfileSchema,
   automaticDatingTargets,
@@ -9,13 +9,13 @@ import {
   type DatingSearch,
 } from "../../../shared/dating";
 import { useFriendsPreferences } from "../features/matchmaking/useFriendsPreferences";
-import { matchingClient } from "./matching-client";
+import { friendsClient } from "../features/matchmaking/friends-client";
 import { useDatingPreferences } from "../features/matchmaking/useDatingPreferences";
 import { ErrorMessage, Icon, Modal, ResourceState } from "./common";
 import { SharedProfileEditor } from './SharedProfileEditor';
 import { useCurrent } from "./current";
 import { LocationPicker } from './SearchAreaPicker';
-import { datingLiveClient } from '../features/matchmaking/dating-live-client';
+import { datingClient } from '../features/matchmaking/dating-client';
 import { useAction } from './hooks';
 
 type Bounds = Pick<FriendsPreferences, "ageMin" | "ageMax" | "radiusMiles">;
@@ -75,6 +75,17 @@ function BoundsFields({
   );
 }
 const defaultBounds: Bounds = { ageMin: 18, ageMax: 99, radiusMiles: 15 };
+const noSearch: DatingSearch = { ...defaultBounds, searchArea: null };
+/** The area the picker just made, which the save then points the preferences at. */
+const chosenArea = (location: Pick<SearchArea, "id" | "areaLabel">): SearchArea => ({ id: location.id, areaLabel: location.areaLabel, usable: true });
+const friendsSave = (value: FriendsPreferences, expectedRevision: number): SaveFriendsSearchPreferences => ({
+  expectedRevision, ageMin: value.ageMin, ageMax: value.ageMax, radiusMiles: value.radiusMiles, goals: value.goals, searchLocationId: value.searchArea?.id ?? null,
+});
+/** Why setup cannot finish with this area, or nothing when it can be used. */
+const areaProblem = (area: SearchArea | null) =>
+  !area ? 'Confirm a search area before finishing Friends setup.'
+  : !area.usable ? 'Your saved search area has expired or changed. Confirm it again before finishing.'
+  : '';
 function AgeRange({ value, change, commit }: { value: Pick<Bounds, 'ageMin' | 'ageMax'>; change: (value: Pick<Bounds, 'ageMin' | 'ageMax'>) => void; commit: () => void }) {
   return <div className="friends-age-field">
     <div className="row between"><span>Age range</span><output aria-live="polite">{value.ageMin}–{value.ageMax}</output></div>
@@ -110,11 +121,7 @@ export function FriendsPreferencesPanel({ done, onSavingChange, finishSetup, sub
   const [reloadKey, setReloadKey] = useState(0);
   const [sharedField, setSharedField] = useState<'interests' | 'availability' | null>(null);
   const current = useCurrent(),
-    resource = useFriendsPreferences(
-      current.session.user.id,
-      current.session.access_token,
-      current.busy,
-    );
+    resource = useFriendsPreferences(current.session.user.id, current.busy);
   return (
     <>
       <ResourceState
@@ -123,12 +130,11 @@ export function FriendsPreferencesPanel({ done, onSavingChange, finishSetup, sub
         reload={() => void resource.reload().then(result => { if (result) setReloadKey(value => value + 1); })}
       />
       {resource.snapshot && areaOnly && <LocationPicker mode="friends" openInitially onClose={done}
-        value={resource.snapshot.preferences?.searchArea ?? { source: 'home', resolvedLocationRef: null }}
+        value={resource.snapshot.preferences?.searchArea ?? null}
         radiusMiles={resource.snapshot.preferences?.radiusMiles ?? defaultBounds.radiusMiles} disabled={!resource.canWrite}
-        save={async searchArea => {
+        save={async location => {
           onSavingChange?.(true);
-          try { return !!await resource.save({ expectedRevision: resource.snapshot!.revision,
-            preferences: { ...(resource.snapshot!.preferences ?? { ...defaultBounds, goals: [] }), searchArea } }); }
+          try { return !!await resource.save(friendsSave({ ...(resource.snapshot!.preferences ?? { ...defaultBounds, goals: [] }), searchArea: chosenArea(location) }, resource.snapshot!.revision)); }
           finally { onSavingChange?.(false); }
         }}/>
       }
@@ -139,7 +145,7 @@ export function FriendsPreferencesPanel({ done, onSavingChange, finishSetup, sub
             resource.snapshot.preferences ?? {
               ...defaultBounds,
               goals: [],
-              searchArea: { source: "home", resolvedLocationRef: null },
+              searchArea: null,
             }
           }
           disabled={!resource.canWrite}
@@ -151,8 +157,8 @@ export function FriendsPreferencesPanel({ done, onSavingChange, finishSetup, sub
             onSavingChange?.(true);
             try {
               if (finishSetup) return await finishSetup();
-              const status = await matchingClient(current.session.access_token).friendsStatus();
-              if (status.reason === 'preferences' && !(await matchingClient(current.session.access_token).matchingSetup()).friendsAreaReady) return 'Confirm a search area before finishing Friends setup.';
+              const status = await friendsClient.status();
+              if (status.reason === 'preferences' && !status.areaReady) return 'Confirm a search area before finishing Friends setup.';
               if (status.reason === 'location') return 'Your saved search area has expired or changed. Confirm it again before finishing.';
               return '';
             } catch {
@@ -162,10 +168,7 @@ export function FriendsPreferencesPanel({ done, onSavingChange, finishSetup, sub
           save={async (preferences) => {
             onSavingChange?.(true);
             try {
-              return !!(await resource.save({
-                expectedRevision: resource.snapshot!.revision,
-                preferences,
-              }));
+              return !!(await resource.save(friendsSave(preferences, resource.snapshot!.revision)));
             } finally { onSavingChange?.(false); }
           }}
         />
@@ -202,8 +205,9 @@ function FriendsForm({
   useEffect(() => { alive.current = true; return () => { alive.current = false; }; }, []);
   async function commit(next = latest.current) {
     if (disabled || locked.current) return false;
-    if (!next.searchArea.resolvedLocationRef) {
-      setValidation('Confirm a search area before finishing Friends setup.');
+    const problem = areaProblem(next.searchArea);
+    if (problem) {
+      setValidation(problem);
       return false;
     }
     if (JSON.stringify(next) === JSON.stringify(confirmed.current)) return true;
@@ -247,9 +251,9 @@ function FriendsForm({
       value={value.searchArea}
       radiusMiles={value.radiusMiles}
       disabled={disabled || saving || finishing}
-      save={async searchArea => {
+      save={async location => {
         if (disabled || locked.current) return false;
-        const next = { ...latest.current, searchArea };
+        const next = { ...latest.current, searchArea: chosenArea(location) };
         locked.current = true;
         try {
           if (!await save(next)) return false;
@@ -296,16 +300,13 @@ export function DatingPreferencesPanel({ done, view = 'all', onSavingChange, fin
   const pause = useAction();
   const [pauseUncertain, setPauseUncertain] = useState(false);
   const current = useCurrent(),
-    resource = useDatingPreferences(
-      current.session.user.id,
-      current.session.access_token,
-      current.busy,
-    );
+    resource = useDatingPreferences(current.session.user.id, current.busy);
   async function savePreferences(profile: DatingProfile, search: DatingSearch, notify = true) {
     if (!resource.snapshot) return false;
     if (notify) onSavingChange?.(true);
     const nextProfile = automaticDatingTargets(profile) !== null ? { ...profile, clarifiedTargets: [] } : profile;
-    try { return !!await resource.save({ expectedProfileRevision: resource.snapshot.profileRevision, expectedSearchRevision: resource.snapshot.searchRevision, profile: nextProfile, search }); }
+    const { searchArea, ...bounds } = search;
+    try { return !!await resource.save({ expectedRevision: resource.snapshot.revision, profile: nextProfile, search: { ...bounds, searchLocationId: searchArea?.id ?? null } }); }
     finally { if (notify) onSavingChange?.(false); }
   }
   return (
@@ -316,14 +317,13 @@ export function DatingPreferencesPanel({ done, view = 'all', onSavingChange, fin
         reload={() => void resource.reload().then(result => { if(result) { setReloadKey(value => value + 1); setPauseUncertain(false); } })}
       />
       <ErrorMessage>{finishError}</ErrorMessage>
-      {resource.snapshot?.profile.enabled && (
+      {resource.snapshot?.enabled && (
         <div className="account-note"><p>Pause Dating to edit preferences. Your profile stays paused until you start discovery again.</p>
           <button type="button" className="btn light" disabled={pause.busy || resource.busy || resource.loading || pauseUncertain} onClick={() => {
             onSavingChange?.(true);
             void pause.run(async () => {
               setPauseUncertain(true);
-              await datingLiveClient(current.session.access_token).enable({ enabled: false,
-                expectedProfileRevision: resource.snapshot!.profileRevision, expectedSearchRevision: resource.snapshot!.searchRevision });
+              await datingClient.setEnabled({ enabled: false, expectedRevision: resource.snapshot!.revision });
               if (await resource.reload()) setPauseUncertain(false);
             }).finally(() => onSavingChange?.(false));
           }}>{pause.busy ? 'Pausing…' : 'Pause Dating to edit'}</button>
@@ -331,11 +331,11 @@ export function DatingPreferencesPanel({ done, view = 'all', onSavingChange, fin
       )}
       <ErrorMessage>{pause.error}</ErrorMessage>
       {pauseUncertain && !pause.busy && <><p role="status">Reload Dating preferences to check whether Dating was paused.</p><button type="button" className="btn light" disabled={resource.loading} onClick={() => void resource.reload().then(result => { if (result) { setPauseUncertain(false); setReloadKey(value => value + 1); } })}>Reload Dating preferences</button></>}
-      {resource.snapshot && areaOnly && !resource.snapshot.profile.enabled && <LocationPicker mode="dating" openInitially onClose={done}
-        value={resource.snapshot.search?.searchArea ?? { source: 'home', resolvedLocationRef: null }}
+      {resource.snapshot && areaOnly && !resource.snapshot.enabled && <LocationPicker mode="dating" openInitially onClose={done}
+        value={resource.snapshot.search?.searchArea ?? null}
         radiusMiles={resource.snapshot.search?.radiusMiles ?? defaultBounds.radiusMiles} disabled={!resource.canWrite || pause.busy}
-        save={searchArea => savePreferences(resource.snapshot!.profile, { ...(resource.snapshot!.search ?? defaultBounds), searchArea })}/>}
-      {resource.snapshot && view === 'all' && !areaOnly && <DatingSearchForm key={reloadKey} initialProfile={resource.snapshot.profile} initialSearch={resource.snapshot.search ?? { ...defaultBounds, searchArea: { source: 'home', resolvedLocationRef: null } }} disabled={!resource.canWrite} saving={resource.busy} save={savePreferences} done={done} editDetails={() => setDetailsOpen(true)}/>}
+        save={location => savePreferences(resource.snapshot!.profile, { ...(resource.snapshot!.search ?? noSearch), searchArea: chosenArea(location) })}/>}
+      {resource.snapshot && view === 'all' && !areaOnly && <DatingSearchForm key={reloadKey} initialProfile={resource.snapshot.profile} initialSearch={resource.snapshot.search ?? noSearch} disabled={!resource.canWrite} saving={resource.busy} save={savePreferences} done={done} editDetails={() => setDetailsOpen(true)}/>}
       {detailsOpen && <Modal title="Dating details" close={() => { if (!detailsBusy) setDetailsOpen(false) }}>
         <DatingPreferencesPanel view="profile" onSavingChange={setDetailsBusy} done={() => { setDetailsOpen(false); void resource.reload().then(result => { if (result) setReloadKey(value => value + 1); }); }}/>
       </Modal>}
@@ -344,14 +344,9 @@ export function DatingPreferencesPanel({ done, view = 'all', onSavingChange, fin
           view={view}
           cancel={done}
           saving={resource.phase === 'saving' || finishing}
-          key={`${resource.snapshot.profileRevision}:${resource.snapshot.searchRevision}`}
+          key={resource.snapshot.revision}
           initialProfile={resource.snapshot.profile}
-          initialSearch={
-            resource.snapshot.search ?? {
-              ...defaultBounds,
-              searchArea: { source: "home", resolvedLocationRef: null },
-            }
-          }
+          initialSearch={resource.snapshot.search ?? noSearch}
           disabled={!resource.canWrite || finishing}
           submitLabel={finishSetup ? 'Save and start Dating' : undefined}
             save={async (profile, search) => {
@@ -385,7 +380,7 @@ function DatingSearchForm({ initialProfile, initialSearch, disabled, saving, sav
   async function commit(next = latest.current) {
     if (JSON.stringify(next) === JSON.stringify(confirmed.current)) return true;
     if (disabled || locked.current) return false;
-    if (!next.search.searchArea.resolvedLocationRef) { setValidation('Choose a search result to confirm your area before preferences can apply.'); return false; }
+    if (!next.search.searchArea) { setValidation('Choose a search result to confirm your area before preferences can apply.'); return false; }
     setValidation(''); locked.current = true;
     try { if (await save(next.profile, next.search)) { confirmed.current = next; return true; } return false; }
     finally { locked.current = false; }
@@ -397,8 +392,8 @@ function DatingSearchForm({ initialProfile, initialSearch, disabled, saving, sav
       <AgeRange value={search} change={bounds => changeSearch({ ...latest.current.search, ...bounds })} commit={() => void commit()}/>
       <DistanceRange value={search.radiusMiles} change={radiusMiles => changeSearch({ ...latest.current.search, radiusMiles })} commit={() => void commit()}/>
       <LocationPicker mode="dating" value={search.searchArea} radiusMiles={search.radiusMiles} disabled={disabled || saving}
-        save={async searchArea => {
-          const next = { ...latest.current, search: { ...latest.current.search, searchArea } };
+        save={async location => {
+          const next = { ...latest.current, search: { ...latest.current.search, searchArea: chosenArea(location) } };
           if (!await commit(next)) return false;
           latest.current = next; setSearch(next.search); return true;
         }}/>
@@ -444,7 +439,7 @@ function DatingForm({
     <form className={view === 'profile' ? 'profile-editor' : undefined}
       onSubmit={(event) => {
         event.preventDefault();
-        if (view === 'setup' && (!search.searchArea.resolvedLocationRef || !completeDatingProfile(profile) && !establishedIdentityChanged)) {
+        if (view === 'setup' && (!search.searchArea?.usable || !completeDatingProfile(profile) && !establishedIdentityChanged)) {
           setValidation('Complete your Dating details and confirm a search area.');
           return;
         }
@@ -606,8 +601,8 @@ function DatingForm({
             value={search.searchArea}
             radiusMiles={search.radiusMiles}
             disabled={disabled || saving}
-            save={async searchArea => {
-              const next = { ...search, searchArea };
+            save={async location => {
+              const next = { ...search, searchArea: chosenArea(location) };
               if (view !== 'setup' && !await save(profile, next)) return false;
               setSearch(next); return true;
             }}/>

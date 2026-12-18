@@ -128,7 +128,7 @@ export function OwnProfilePreview(props: OwnPreviewProps) {
 
 function DatingOwnPreview(props: OwnPreviewProps) {
   const current = useCurrent()
-  const dating = useDatingPreferences(current.session.user.id, current.session.access_token, current.busy)
+  const dating = useDatingPreferences(current.session.user.id, current.busy)
   const profile = dating.snapshot?.profile
   return <OwnPreviewCard {...props} dating={profile ? { intent: profile.intent, style: profile.style } : null}/>
 }

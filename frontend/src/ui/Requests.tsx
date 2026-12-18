@@ -24,7 +24,7 @@ export function Requests() {
     if (uncertain || people.refreshing || people.error) return
     await action.run(async () => {
       setUncertain(true)
-      const result = await respondToConnectionRequest(current.session.access_token, { id, mode }, accept)
+      const result = await respondToConnectionRequest({ id, mode }, accept)
       window.dispatchEvent(new Event('pebble:activity-changed'))
       window.dispatchEvent(new Event('pebble:matching-changed'))
       if (!live.current) return

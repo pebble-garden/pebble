@@ -13,14 +13,12 @@ import {
   ResourceState,
   Icon,
 } from "./common";
-import { useCurrent } from "./current";
 import { SafetyActions } from "./Safety";
 
 export function Activity() {
   const navigate = useNavigate();
   const location = useLocation();
   const fromMessages = location.state?.from === '/messages';
-  const current = useCurrent();
   const people = useCachedLoad(useCallback((signal) => connections.list(signal), []), ['connections'], 0),
     action = useAction();
   const [uncertain, setUncertain] = useState(false);
@@ -72,7 +70,7 @@ export function Activity() {
                   void action.run(async () => {
                     try {
                       setUncertain(true);
-                      const result = await respondToConnectionRequest(current.session.access_token, person, true);
+                      const result = await respondToConnectionRequest(person, true);
                       setUncertain(false);
                       window.dispatchEvent(new Event("pebble:matching-changed"));
                       if (result.conversationId) navigate(`/messages/chat?conversation=${encodeURIComponent(result.conversationId)}`);
@@ -94,7 +92,7 @@ export function Activity() {
                   void action.run(async () => {
                     try {
                       setUncertain(true);
-                      await respondToConnectionRequest(current.session.access_token, person, false);
+                      await respondToConnectionRequest(person, false);
                       setUncertain(false);
                       window.dispatchEvent(new Event("pebble:matching-changed"));
                     } finally {
