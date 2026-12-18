@@ -22,16 +22,6 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- Email confirm / magic-link / password-reset links from Supabase.
-                 appScheme comes from the product flavour (com.cse416.meetpeople, or .dev for sandbox).
-                 Must match APP_SCHEME in src/platform/native.ts and the Supabase Auth redirect allow-list. -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="${appScheme}" android:host="app" />
-            </intent-filter>
-
         </activity>
 
         <!-- Channel used for push notifications; matches CHANNEL_ID in src/platform/push.ts -->

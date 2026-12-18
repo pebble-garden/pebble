@@ -9,11 +9,10 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   addListener: vi.fn(),
   minimizeApp: vi.fn(),
-  getLaunchUrl: vi.fn(),
   open: vi.fn(),
 }))
 vi.mock('react-router', () => ({ useNavigate: () => mocks.navigate, useLocation: () => mocks.location }))
-vi.mock('../../src/platform/native', () => ({ isNative: () => mocks.native, APP_SCHEME: 'garden.pebble' }))
+vi.mock('../../src/platform/native', () => ({ isNative: () => mocks.native }))
 vi.mock('@capacitor/app', () => ({ App: mocks }))
 vi.mock('@capacitor/browser', () => ({ Browser: { open: mocks.open } }))
 
@@ -46,7 +45,6 @@ beforeEach(() => {
     return { remove: vi.fn(async () => { active.delete(callback) }) }
   })
   mocks.minimizeApp.mockResolvedValue(undefined)
-  mocks.getLaunchUrl.mockResolvedValue(undefined)
   mocks.open.mockResolvedValue(undefined)
 })
 afterEach(() => { cleanup(); document.body.replaceChildren() })
@@ -167,8 +165,9 @@ describe('native Back policy', () => {
     ['/register', '', '/login'],
     ['/auth/forgot-password', '', '/login'],
     ['/forgot-password', '', '/login'],
-    ['/reset-password', '', '/login'],
-    ['/auth/callback', '', '/login'],
+    ['/auth/confirm', '', '/login'],
+    ['/auth/reset', '', '/login'],
+    ['/auth/email-change', '?step=new', '/login'],
     ['/events', '', '/'],
   ])('falls back from a direct link %s%s to %s', async (pathname, search, fallback) => {
     window.history.replaceState({ idx: 0 }, '')
@@ -226,12 +225,10 @@ describe('native Back policy', () => {
     expect(mocks.navigate).toHaveBeenCalledOnce()
   })
 
-  it('handles rejected plugin registrations, launch lookup, minimize and cleanup', async () => {
+  it('handles a rejected minimize and a rejected listener removal', async () => {
     mocks.location = { pathname: '/login', search: '' }
-    mocks.getLaunchUrl.mockRejectedValue(new Error('unavailable'))
     mocks.minimizeApp.mockRejectedValue(new Error('unavailable'))
-    mocks.addListener.mockImplementation(async (name, callback) => {
-      if (name === 'appUrlOpen') throw new Error('unavailable')
+    mocks.addListener.mockImplementation(async (_name, callback) => {
       back = callback
       return { remove: async () => { throw new Error('unavailable') } }
     })
@@ -249,11 +246,12 @@ describe('native Back policy', () => {
     await act(async () => {})
   })
 
-  it('retains cold-start auth callback routing and system-browser external links', async () => {
-    mocks.getLaunchUrl.mockResolvedValue({ url: 'garden.pebble://app/reset-password?code=back-regression' })
+  it('listens for Back alone and sends external links to the system browser', async () => {
     const view = render(<><NativeBridge /><a href="https://example.com/event" target="_blank">Listing</a></>)
     await act(async () => {})
-    expect(mocks.navigate).toHaveBeenCalledWith({ pathname: '/auth/callback', search: '?code=back-regression&flow=recovery', hash: '' })
+    // Mailed links open in the browser, so the app listens for no link of its own.
+    expect(mocks.addListener.mock.calls.map(([name]) => name)).toEqual(['backButton'])
+    expect(mocks.navigate).not.toHaveBeenCalled()
     mocks.open.mockRejectedValue(new Error('unavailable'))
     const link = view.container.querySelector('a')!
     await act(async () => {
