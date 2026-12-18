@@ -6,7 +6,9 @@ The finalized `Pebble-Garden-Asset-Work` prototype is the visual and interaction
 reference. The real React frontend from `alt-frontend`, with reviewed browser fixes
 from `wiring`, supplies the service-connected foundation. The standalone prototype
 is read-only; do not copy its simulated data or replace React with its HTML.
-React shell styles live in `frontend/src/ui/`; the integrated
+Each screen lives with its stylesheet in `frontend/src/features/<area>/` (sign-in in
+`frontend/src/auth/`, the app shell in `frontend/src/mobile/`); `frontend/src/ui/` holds the
+shared components and `ui/base.css` (tokens, reset, layout and shared components). The integrated
 Garden renderer lives in `frontend/src/features/garden/`, with artwork in `frontend/public/garden/`.
 Other frontend assets live in `frontend/public/pebble/`. The old prototype, design-system shell
 and route screens are no longer the application entry. Web and mobile have separate entry points in `frontend/src/web/`
@@ -31,7 +33,8 @@ markup/CSS is included in mobile HTML before JavaScript; public web HTML remains
 unchanged. This is a real pending state, never a timed splash or a navigation
 destination. Ready content replaces it immediately. After a prolonged wait, an
 explicit reload link appears; no automatic authentication or mutation retries are
-added. Cold startup omits the demo's prototype-host Back button.
+added. Cold startup has no Back button; the one in `Pebble-Loading-Page.html` only
+returned to the prototype's own page.
 
 Normal navigation retains the app shell. Unresolved Events, Discover, Messages,
 requests/activity and profile/settings regions use matching skeleton layouts.
@@ -45,9 +48,10 @@ decorative with one status per region. Reduced motion stops decorative animation
 ## Visual direction
 
 Keep the quiet, warm composition and floating pixel garden. The mobile app's
-visual layer lives in `frontend/src/ui/refresh/` and is loaded last by
-`frontend/src/mobile/main.tsx`; the public web landing page does not use it. Layout and
-behaviour stay in the earlier sheets. Do not add another theme or CSS framework.
+visual layer is `frontend/src/mobile/theme.css` and `navigation.css` plus one `*.app.css`
+sheet beside each feature it styles; `frontend/src/mobile/main.tsx` loads them last, and the
+public web site does not use them. Layout and behaviour stay in the shared sheets that
+`frontend/src/renderProduct.tsx` loads. Do not add another theme or CSS framework.
 
 | Token | Value | Purpose |
 | --- | --- | --- |
@@ -83,14 +87,15 @@ pill behind its icon.
 ## Navigation and layout
 
 Garden, Events, Discover, Messages and Profile are the primary destinations, in
-that order. A fresh signed-in launch opens Discover. Resuming keeps the current screen. Discover defaults to Dating for eligible users, with Friends second; everyone else opens Friends. Discover is the center tab on mobile, matching the complete demo.
+that order. A fresh signed-in launch opens Discover. Resuming keeps the current screen. Discover defaults to Dating for eligible users, with Friends second; everyone else opens Friends. Discover is the center tab on mobile, as in the `Pebble-Garden-Asset-Work` prototype.
 Activity is a supporting destination; account settings live within Profile. Desktop uses the alternate
 frontend’s left navigation; at 800px and below it becomes bottom navigation.
 Compact screens reach Activity from Messages and Settings through the Profile gear, without
 an extra floating text toolbar over the page. Destination controls
 are real links and expose accessible names and current-page state.
 
-Profile and its settings sections use the demo’s focused 760px account layout.
+Profile and its settings sections use the focused 760px account layout of the
+`Pebble-Garden-Asset-Work` prototype.
 Profile opens with saved summaries, Preview, a Settings gear, and About you,
 Interests & availability, and adult-only Dating details rows. Friends and adult-only
 Dating preferences link to their real preference editors. The five existing account

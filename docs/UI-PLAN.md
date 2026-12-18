@@ -2,8 +2,8 @@
 
 The `yz/prototype-integration` working tree brings the service-connected alternate
 frontend into parity with the finalized, read-only `Pebble-Garden-Asset-Work`.
-`docs/DESIGN.md` is the product-design authority. `frontend/src/main.tsx` now loads the
-shared React screens in `frontend/src/ui/`. Web routes live in `frontend/src/web/App.tsx`; mobile
+`docs/DESIGN.md` is the product-design authority. Screens live in
+`frontend/src/features/<area>/` and sign-in in `frontend/src/auth/`. Web routes live in `frontend/src/web/App.tsx`; mobile
 routes live in `frontend/src/mobile/App.tsx`. Production serves both builds from the `web` image;
 see `docs/DEPLOY.md`.
 The standalone reference is not the application entry.
@@ -193,7 +193,8 @@ requests. Sending remains blocked while allowance reads are pending or failed;
 availability is checked again on focus and when the next slot opens. A cancelled
 or declined request still counts toward the ten.
 
-No backend contracts were invented for the demo’s unsupported features.
+No backend contracts were invented for features the `Pebble-Garden-Asset-Work` prototype only
+simulates.
 
 Verification is the frontend unit suite in `frontend/tests/unit/`, the backend’s HTTP tests
 against real Postgres, and the product builds. There is no browser suite in the repo; the
