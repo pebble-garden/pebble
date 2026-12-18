@@ -1,0 +1,39 @@
+# The machine that only votes: one etcd member and nothing else. It holds no data and never
+# leads; it is the third vote that lets the two always-on servers agree on a leader when one of
+# them is down. Runs on the VPS, next to Pangolin.
+#
+#   docker compose up -d
+#
+# The etcd service is the same as in deploy/node/compose.yaml; keep the two in step.
+name: pebble-voter
+
+services:
+  etcd:
+    image: gcr.io/etcd-development/etcd:v3.6.18
+    restart: always
+    environment:
+      ETCD_NAME: ${NODE_NAME:?}
+      ETCD_DATA_DIR: /var/lib/etcd
+      ETCD_LISTEN_PEER_URLS: http://0.0.0.0:2380
+      ETCD_LISTEN_CLIENT_URLS: http://0.0.0.0:2379
+      ETCD_INITIAL_ADVERTISE_PEER_URLS: http://${NODE_ADDRESS:?}:2380
+      ETCD_ADVERTISE_CLIENT_URLS: http://${NODE_ADDRESS:?}:2379
+      # Read only on the first start, when the data directory is empty.
+      ETCD_INITIAL_CLUSTER: ${VOTERS:?}
+      ETCD_INITIAL_CLUSTER_STATE: ${ETCD_INITIAL_CLUSTER_STATE:-new}
+      ETCD_INITIAL_CLUSTER_TOKEN: pebble
+      # Keeps an hour of history; the keepers write a little every few seconds.
+      ETCD_AUTO_COMPACTION_RETENTION: 1h
+    ports:
+      - ${NODE_ADDRESS:?}:2379:2379
+      - ${NODE_ADDRESS:?}:2380:2380
+    volumes:
+      - etcd:/var/lib/etcd
+    healthcheck:
+      test: [CMD, etcdctl, endpoint, health]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  etcd:
