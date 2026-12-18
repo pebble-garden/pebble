@@ -98,11 +98,13 @@ checks pass.
    on every machine with the database under Patroni and etcd, no Garage, and releases that a
    machine which was off picks up by itself.
 5. **Better Auth (PEB-36).** Done: Better Auth replaces the hand-written `backend/src/auth/`,
-   with email/password and web Google, behind the same auth middleware and mail templates
+   with email/password and Google, behind the same auth middleware and mail templates
    (see [backend/README.md](../backend/README.md#auth)), and the frontend signs in, keeps its
-   session and calls the API through it (`frontend/src/auth/`). Not yet run on a device: the
-   Android app's bearer-token path. Still to build: mobile Google sign-in, on Capacitor
-   (PEB-35 is decided).
+   session and calls the API through it (`frontend/src/auth/`). Google sign-in in the Android
+   app uses a Custom Tab and the web OAuth client: the API returns to
+   `garden.pebble.android[.dev]://google` with a single-use code that the app trades, with its
+   PKCE verifier, for its bearer token (`backend/src/auth/native-google.ts`). Not yet run on a
+   device: the bearer-token path and mobile Google sign-in.
 6. **Photo storage (PEB-36).** Done: photos are stored in Postgres. Garage and a storage
    interface were added first; on 2026-12-17 photos moved into Postgres, and the photos port
    (step 7.1) removed the object store from the backend, Compose, CI and the env files.
@@ -123,9 +125,14 @@ checks pass.
    `supabase/` folder or the session's `access_token`. Every screen was walked in a browser
    against the new API with made-up users on 2026-12-18 (web and mobile entries; not yet the
    Android app).
-8. **Get off GCP (PEB-37).** Maps (MapLibre + Photon) are part of the locations port. Push
-   needs a Firebase project the team owns.
-9. **Remove class and demo leftovers (PEB-38).**
+8. **Get off GCP (PEB-37).** Maps are done (MapLibre + Photon), and hosting leaves GCP with the
+   deploy rework. Left for the owner: a Firebase project the team owns, its
+   `google-services.json` in `frontend/android/app/` and `FCM_SERVICE_ACCOUNT_JSON`; the legal
+   copy still names Google Maps, Supabase, Firebase Hosting and Cloud Run.
+9. **Remove class and demo leftovers (PEB-38).** Done in code: no `cse416`, `meetpeople` or demo
+   leftovers remain outside `docs/contract/` and `google-services.json`. The Android release
+   script and `shared/targets.json` are gone; [ANDROID-RELEASE.md](ANDROID-RELEASE.md) describes
+   the build by hand.
 10. **Frontend dead code and structure (PEB-39).**
 11. **Production data migration and cutover (PEB-40).** Needs a read-only dump of the
     **live** schema first (production was installed from the legacy bigint bundle,
@@ -170,7 +177,8 @@ are those of [contract/platform-auth.md](contract/platform-auth.md).
   addresses, but in order: the current address confirms first, which sends the link to the
   new one. Both mails used to go out at once.
 - **Google sign-in** (§2.3 flow 6) returns with the session cookie set instead of tokens in the
-  URL, and is web only (§8 question 1). It does not attach to a password account that never
+  URL. In the Android app it runs in a Custom Tab and returns a single-use code instead of tokens
+  (§8 question 1). It does not attach to a password account that never
   confirmed its email; the user confirms or resets the password first.
 - **`POST /api/auth/email`** (§2.6) is dropped. The frontend never called it, and it told
   anyone whether an address has an account.
@@ -190,11 +198,12 @@ are those of [contract/platform-auth.md](contract/platform-auth.md).
 - **The native app signs out even when offline** (§2.3 flow 12). A browser cannot, because only
   the API can remove its cookie, and says so.
 - **Signing in with an unconfirmed address** (§2.3 flows 2 and 4) offers to send the link again.
-- **Google** (§2.3 flow 6): the button shows only when the API offers Google and never in the
-  native app, and a failed sign-in shows its reason on `/login`.
+- **Google** (§2.3 flow 6): the button shows only when the API offers Google, in the
+  browser and in the Android app, and a cancelled or refused sign-in shows its reason on `/login`.
 - **Rate-limit messages** (§1.7) say how long to wait.
 - **A suspended account** (§7.6) is signed out on its device, and sign-in says it is suspended.
-- **The Android app** (§1.2, §2.4) registers no URL scheme, since no mailed link opens it, and
+- **The Android app** (§1.2, §2.4) registers only `<application id>://google`, for Google sign-in (no
+  mailed link opens it), and
   sends its requests through the WebView, so CORS applies to them.
 - **The development sign-in button and the Android development sign-in are gone** (§2.3 flows
   4 and 14).
