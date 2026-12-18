@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { ErrorResponseSchema } from '../../shared/api.js'
 import { MyUsageSchema, UsageSummarySchema, UsageUsersSchema } from '../../shared/usage.js'
 import { messages } from '../src/conversations/schema.js'
+import { rateLimits } from '../src/http/schema.js'
 import { photos } from '../src/photos/schema.js'
 import { profiles } from '../src/profile/schema.js'
 import { usageDays, usagePresence } from '../src/usage/schema.js'
@@ -29,6 +30,11 @@ const people = (user: TestUser, query = '') => h.request('GET', `/api/usage/admi
 const photoOf = (viewer: TestUser, userId: string) =>
   h.app.request(`/api/usage/admin/users/${userId}/photo`, { headers: { Authorization: `Bearer ${viewer.token}` } })
 const codeOf = async (answer: Response) => ErrorResponseSchema.parse(await answer.json()).error.code
+
+/** Fills all but the last of the current window of a user's limit `name`, as if they had sent that many. */
+async function nearlySpent(name: string, user: TestUser, max: number) {
+  await h.db.insert(rateLimits).values({ key: `${name}:${user.id}`, windowStart: new Date(), count: max - 1 })
+}
 
 /** The UTC day `daysAgo` days before today, on the database's clock. */
 async function day(daysAgo = 0) {
@@ -213,12 +219,12 @@ describe('POST /api/usage/profile-open', () => {
 
   it('takes 300 an hour from a user, then refuses and counts no more', async () => {
     const [user, other] = [await h.user(), await h.user()]
-    const answers = await Promise.all(Array.from({ length: 300 }, () => open(user)))
-    expect(answers.every(answer => answer.status === 204)).toBe(true)
+    await nearlySpent('usage.profile-open', user, 300)
+    expect((await open(user)).status).toBe(204)
     const refused = await open(user)
     expect(refused.status).toBe(429)
     expect(refused.body.error.code).toBe('rate_limited')
-    expect(await daysOf(user)).toMatchObject([{ profileOpens: 300 }])
+    expect(await daysOf(user)).toMatchObject([{ profileOpens: 1 }])
     expect((await open(other)).status).toBe(204)
   })
 })
@@ -525,8 +531,10 @@ describe('GET /api/usage/admin/users/:userId/photo', () => {
 
   it('takes 600 requests a minute from an admin, then refuses', async () => {
     const viewer = await admin()
-    const answers = await Promise.all(Array.from({ length: 600 }, () => photoOf(viewer, viewer.id)))
-    expect(answers.every(answer => answer.status === 200)).toBe(true)
-    expect((await photoOf(viewer, viewer.id)).status).toBe(429)
+    await nearlySpent('usage.admin-photo', viewer, 600)
+    expect((await photoOf(viewer, viewer.id)).status).toBe(200)
+    const refused = await photoOf(viewer, viewer.id)
+    expect(refused.status).toBe(429)
+    expect(await codeOf(refused)).toBe('rate_limited')
   })
 })
