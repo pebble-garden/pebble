@@ -11,7 +11,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
 import type { Person } from "../../../shared/api";
 import type { RelationshipMode } from "../../../shared/connections";
-import type { Conversation, Message } from "../../../shared/messaging";
+import { MESSAGE_MAX_LENGTH, type Conversation, type Message } from "../../../shared/messaging";
 import type { TypingEvent } from "../../../shared/realtime";
 import { ApiRequestError } from "../auth/authorizedRequest";
 import { messaging } from "../features/messaging/client";
@@ -445,7 +445,7 @@ function Chat({ id, changed, draftKey, typing }: { id: string; changed: () => vo
           ref={composer}
           id="message"
           required
-          maxLength={2000}
+          maxLength={MESSAGE_MAX_LENGTH}
           rows={1}
           placeholder="Message…"
           value={body}

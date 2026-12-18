@@ -44,4 +44,3 @@ export type RelationshipMode = z.infer<typeof RelationshipModeSchema>
 export type RequestAllowance = z.infer<typeof RequestAllowanceSchema>
 export type ConnectionState = z.infer<typeof ConnectionStateSchema>
 export type ConnectionRequest = z.infer<typeof ConnectionRequestSchema>
-export type Connection = z.infer<typeof ConnectionSchema>
