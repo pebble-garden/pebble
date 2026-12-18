@@ -92,11 +92,15 @@ checks pass.
    is the one command for dev, the root `.env.example` the one env file, and
    `.github/workflows/ci.yml` runs the checks and builds both images. A first deploy half is
    written: the stacks, rollout script and offsite backups in `deploy/`, the release and
-   deploy jobs in CI, and the runbook [DEPLOY.md](DEPLOY.md). It has been rehearsed on one
-   machine only, and it was built for one database server, a Garage cluster and nodes that
-   are always on. It is being reworked for the hosting decided on 2026-12-17: the same stack
-   on every machine with the database under Patroni and etcd, no Garage, and releases that a
-   machine which was off picks up by itself.
+   deploy jobs in CI, and the runbook [DEPLOY.md](DEPLOY.md). Production, as decided on
+   2026-12-17: every homelab machine runs the same stack (`deploy/node/`); Postgres is
+   replicated under Patroni, synchronous to the other always-on server, with three etcd voters
+   (the two servers and the VPS, `deploy/voter/`); the API reaches the leader through HAProxy
+   on its own machine; each machine's keeper pulls the current release from etcd, one machine at
+   a time, also after it slept; one offsite dump a night. `deploy/rehearsal/rehearse.sh` runs
+   the whole design on one computer and drills failover, sleep, lost voters, releases, a broken
+   release, a database image update and a restore. Not yet run on the real machines; the
+   hosting values below are still open.
 5. **Better Auth (PEB-36).** Done: Better Auth replaces the hand-written `backend/src/auth/`,
    with email/password and Google, behind the same auth middleware and mail templates
    (see [backend/README.md](../backend/README.md#auth)), and the frontend signs in, keeps its
@@ -134,19 +138,31 @@ checks pass.
    script and `shared/targets.json` are gone; [ANDROID-RELEASE.md](ANDROID-RELEASE.md) describes
    the build by hand.
 10. **Frontend dead code and structure (PEB-39).**
-11. **Production data migration and cutover (PEB-40).** Needs a read-only dump of the
-    **live** schema first (production was installed from the legacy bigint bundle,
-    not only from migrations).
+11. **Production data migration and cutover (PEB-40).** The importer is built
+    (`pnpm --filter @pebble/backend import:legacy --from <old> --to <new>`, see
+    [DATA-MIGRATION.md](DATA-MIGRATION.md)): it reads the old database in one read-only
+    snapshot, writes the new one in one transaction, checks counts, Garden balances, photo bytes
+    and password hashes before it commits, and gives the same ids on every run. A dry run
+    against the local old database passed. Still needed: a read-only dump of the **live**
+    schema (production was installed from the legacy bigint bundle, not only from
+    migrations), and a rehearsal against a production dump. Cutover: stop the old API, dump the
+    old database (the rollback copy), migrate the new one, import, settle every row the report
+    leaves for a decision, spot-check by signing in, then start the new API and point traffic
+    at it. Rollback: stop the new API, start the old one on its unchanged database, discard the
+    new one; whatever was written to the new system in between is lost.
 
 ## Open questions
 
 - **iOS:** finish it or drop it. Only the Android project exists.
-- **Hosting values** (PEB-34): Docker or Podman on every machine, the offsite backup target
-  (Backblaze B2 or Cloudflare R2), and the trusted proxy hop count for Pangolin → Newt →
-  nginx. Each is one value, listed at the top of [DEPLOY.md](DEPLOY.md).
-
-  `deploy/` holds the earlier design until its rework is merged: one database server, a
-  Garage cluster, and nodes that are always on.
+- **Hosting values** (PEB-34): which two machines are the always-on servers and which sleep,
+  the WireGuard network, `DB_PASSWORD`, Docker or Podman on every machine, the offsite backup
+  target (Backblaze B2 or Cloudflare R2), the trusted proxy hop count for Pangolin → Newt →
+  nginx, how CI reaches a machine over SSH, the public hostnames, and public or private
+  images. [DEPLOY.md](DEPLOY.md) lists each.
+- **Backups:** one dump a night, so losing every disk at once loses up to a day. WAL archiving
+  would shrink that, at the cost of another tool.
+- **etcd has no authentication**; WireGuard is the boundary, so whoever is on it can choose the
+  release every machine runs.
 
 ## Behavior changes from the old backend
 

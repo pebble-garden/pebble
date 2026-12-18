@@ -44,7 +44,12 @@ phone / browser
 
 In production every homelab machine runs `web`, `api` and a copy of the database. Patroni
 keeps one copy the writer and moves that role to another machine when the writer's machine
-fails; the machines agree on it through etcd.
+fails; the machines agree on it through etcd, with three voters: the two always-on servers and
+the VPS. Writes are copied to the other always-on server before they are acknowledged, so a
+switch loses none. Each API reaches the writer through HAProxy on its own machine, and Pangolin
+sends traffic only to machines whose `/api/ready` passes. A keeper on each machine pulls the
+current release from etcd, one machine at a time, also after the machine slept. Machines that
+sleep keep a copy but never write. See [DEPLOY.md](DEPLOY.md).
 
 Browsers keep their session in an HttpOnly cookie on the app's own origin. The Android app is
 the same React app in a Capacitor shell: it calls the API from another origin, allowed by name,
