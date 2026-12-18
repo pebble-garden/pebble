@@ -9,7 +9,7 @@ const safeUrl = z.string().url().max(2048).refine(value => {
   catch { return false }
 })
 const time = z.string().regex(/^(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d$|^24:00:00$/)
-export const AvailabilitySchema = z.object({ dow: z.number().int().min(0).max(6), start_time: time, end_time: time }).strict()
+const AvailabilitySchema = z.object({ dow: z.number().int().min(0).max(6), start_time: time, end_time: time }).strict()
   .refine(value => value.start_time < value.end_time, 'Start must precede end on the same day.')
 export const MatchingProfileSchema = z.object({
   username: z.string().trim().min(1).max(80), display_name: label,
@@ -20,6 +20,3 @@ export const MatchingProfileSchema = z.object({
 }).strict().refine(value => new Set(value.interests).size === value.interests.length, 'Duplicate interests.')
   .refine(value => value.availability.every((a, i) => value.availability.every((b, j) => i === j || a.dow !== b.dow || a.end_time <= b.start_time || b.end_time <= a.start_time)), 'Availability windows must not overlap.')
 export type MatchingProfile = z.infer<typeof MatchingProfileSchema>
-export const ProfileResponseSchema = z.object({ profile: MatchingProfileSchema.nullable() }).strict()
-export const SavedProfileResponseSchema = z.object({ profile: MatchingProfileSchema }).strict()
-export const MatchingErrorSchema = z.object({ code: z.enum(['auth', 'invalid', 'unavailable', 'provider', 'malformed']), error: z.string().max(160) }).strict()

@@ -26,13 +26,6 @@ export const SaveProfileCustomizationSchema = z.object({
   customization: ProfileCustomizationValueSchema,
 }).strict()
 export type SaveProfileCustomization = z.infer<typeof SaveProfileCustomizationSchema>
-// What another person may see; stale choices are already removed server-side.
-export const ProfileShowcaseSchema = z.object({ interestOrder, gardenItem }).strict()
-export type ProfileShowcase = z.infer<typeof ProfileShowcaseSchema>
-export const ProfileCustomizationErrorSchema = z.object({
-  code: z.enum(['auth', 'invalid', 'conflict', 'not_found', 'unavailable', 'provider', 'malformed']),
-  error: z.string().max(160),
-}).strict()
 
 export const defaultProfileCustomization: ProfileCustomizationValue = {
   interestOrder: [],
@@ -56,4 +49,3 @@ export function sameCustomization(a: ProfileCustomizationValue, b: ProfileCustom
     JSON.stringify(a.prompts) === JSON.stringify(b.prompts) && a.datingBio === b.datingBio
 }
 
-export const PublicProfilePromptsSchema = ProfilePromptsSchema
