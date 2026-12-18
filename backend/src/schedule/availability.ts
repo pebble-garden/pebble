@@ -52,26 +52,38 @@ export function availabilityIntervals(user: UserRef): SQL<Interval[] | null> {
  * both free for at least 30 minutes during the next 14 days, as jsonb
  * `{ dayOfWeek, period, timeZone }`. Null when there is none, and unless both have saved a time
  * zone and both allow shared free times to be shown. Never a date or an exact time.
+ *
+ * Each side's free times and the parts of the viewer's days are worked out once, as plain
+ * instants, before they are compared: the conversions between wall-clock time and instants are
+ * the costly step, and comparing them unconverted repeats it for every combination. In a
+ * listing the viewer's side is worked out once for the whole statement.
  */
 export function sharedAvailability(viewer: UserRef, person: UserRef): SQL<SharedAvailability | null> {
   const mine = alias(scheduleSettings, 'shared_mine')
   const theirs = alias(scheduleSettings, 'shared_theirs')
-  return sql`(select jsonb_build_object('dayOfWeek', extract(dow from period.local_day)::int, 'period', period.label, 'timeZone', ${mine.timeZone})
-    from ${scheduleSettings} as ${mine}
-    join ${scheduleSettings} as ${theirs} on ${theirs.userId} = ${ref(person)}
-    cross join lateral ${freeTimes(sql`${mine.userId}`, sql`${mine.timeZone}`)} as m
-    cross join lateral ${freeTimes(sql`${theirs.userId}`, sql`${theirs.timeZone}`)} as t
-    cross join lateral (select day.local_day, part.label,
-        (day.local_day + part.start_hour * interval '1 hour') at time zone ${mine.timeZone} as lo,
-        (day.local_day + part.end_hour * interval '1 hour') at time zone ${mine.timeZone} as hi
-      from generate_series(0, 14) as day_offset
-      cross join lateral (select (statement_timestamp() at time zone ${mine.timeZone})::date + day_offset as local_day) as day
-      cross join (values ('late night', 0, 6), ('morning', 6, 12), ('afternoon', 12, 18), ('evening', 18, 24)) as part(label, start_hour, end_hour)) as period
-    where ${mine.userId} = ${ref(viewer)} and ${mine.showAvailability} and ${theirs.showAvailability}
-      and ${mine.timeZone} is not null and ${theirs.timeZone} is not null
-      -- Implied by the 30 minutes below; stated so that pairs of windows that never meet are dropped early.
-      and m.starts_at < t.ends_at and t.starts_at < m.ends_at
-      and least(m.ends_at, t.ends_at, period.hi) - greatest(m.starts_at, t.starts_at, period.lo) >= interval '30 minutes'
+  return sql`(
+    with zone as materialized (
+      select ${mine.timeZone} as time_zone from ${scheduleSettings} as ${mine}
+      where ${mine.userId} = ${ref(viewer)} and ${mine.showAvailability} and ${mine.timeZone} is not null
+    ), m as materialized (
+      select free.starts_at, free.ends_at from zone cross join lateral ${freeTimes(ref(viewer), sql`zone.time_zone`)} as free
+    ), t as materialized (
+      select free.starts_at, free.ends_at
+      from ${scheduleSettings} as ${theirs} cross join lateral ${freeTimes(sql`${theirs.userId}`, sql`${theirs.timeZone}`)} as free
+      where ${theirs.userId} = ${ref(person)} and ${theirs.showAvailability} and ${theirs.timeZone} is not null
+    ), period as materialized (
+      select day.local_day, part.label, zone.time_zone,
+        (day.local_day + part.start_hour * interval '1 hour') at time zone zone.time_zone as lo,
+        (day.local_day + part.end_hour * interval '1 hour') at time zone zone.time_zone as hi
+      from zone
+      cross join generate_series(0, 14) as day_offset
+      cross join lateral (select (statement_timestamp() at time zone zone.time_zone)::date + day_offset as local_day) as day
+      cross join (values ('late night', 0, 6), ('morning', 6, 12), ('afternoon', 12, 18), ('evening', 18, 24)) as part(label, start_hour, end_hour)
+    )
+    select jsonb_build_object('dayOfWeek', extract(dow from period.local_day)::int, 'period', period.label, 'timeZone', period.time_zone)
+    from m
+    join t on m.starts_at < t.ends_at and t.starts_at < m.ends_at
+    join period on least(m.ends_at, t.ends_at, period.hi) - greatest(m.starts_at, t.starts_at, period.lo) >= interval '30 minutes'
     order by greatest(m.starts_at, t.starts_at, period.lo), period.label
     limit 1)`
 }
