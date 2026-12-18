@@ -11,7 +11,7 @@ import type { Queryable } from '../db/index.js'
 import { lockUsers } from '../db/locks.js'
 import { gardenCatalog, isGardenItemId } from '../garden/catalog.js'
 import { gardenWallets } from '../garden/schema.js'
-import { badRequest, conflict, forbidden } from '../http/errors.js'
+import { badRequest, conflict, databaseError, forbidden } from '../http/errors.js'
 import { checkRevision } from '../http/revision.js'
 import { photos } from '../photos/schema.js'
 import { ageOf, isAdultBirthdate } from '../rules/age.js'
@@ -48,20 +48,12 @@ function usernameToStore(sent: string, stored: string | undefined) {
   return checked.username
 }
 
-function violates(error: unknown, constraint: string) {
-  for (let cause = error; cause instanceof Error; cause = cause.cause) {
-    const failure = cause as { code?: unknown, constraint?: unknown }
-    if (failure.code === '23505' && failure.constraint === constraint) return true
-  }
-  return false
-}
-
 /** Runs a write of `profiles` and answers 409 `username_taken` when someone else holds the name in any case. */
 async function claimingUsername<T>(write: () => Promise<T>) {
   try {
     return await write()
   } catch (error) {
-    if (violates(error, 'profiles_username_lower_index')) throw conflict('username_taken', 'That username is taken. Choose another.')
+    if (databaseError(error, '23505')?.constraint === 'profiles_username_lower_index') throw conflict('username_taken', 'That username is taken. Choose another.')
     throw error
   }
 }
