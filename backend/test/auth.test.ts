@@ -471,6 +471,18 @@ describe('Google sign-in', () => {
     expect([start.status, start.body.code]).toEqual([403, 'INVALID_CALLBACK_URL'])
   })
 
+  it('has no route that attaches or detaches a way of signing in by hand', async () => {
+    const { token } = await g.user()
+    for (const path of ['/api/auth/link-social', '/api/auth/unlink-account']) {
+      const refused = await g.app.request(path, {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+        body: JSON.stringify({ provider: 'google', providerId: 'google', callbackURL: '/home' }),
+      })
+      expect(refused.status).toBe(404)
+    }
+  })
+
   it('does not accept an id token posted by a client', async () => {
     const posted = await g.request('POST', '/api/auth/sign-in/social', { headers: fromApp, body: { provider: 'google', idToken: { token: 'a.b.c' } } })
     expect([posted.status, posted.body.code]).toEqual([404, 'ID_TOKEN_NOT_SUPPORTED'])

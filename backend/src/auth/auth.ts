@@ -133,6 +133,9 @@ export function createAuth({ env, db, mailer }: { env: Env, db: Db, mailer: Mail
         : templates.confirmEmail(user.email, appLink('/auth/confirm', { token }))),
     },
     socialProviders: google ? { google } : undefined,
+    // Google attaches to an account by signing in with it. The app has no screen that attaches
+    // or detaches a way of signing in by hand, so those routes stay off.
+    disabledPaths: ['/link-social', '/unlink-account'],
     // Where a failed Google sign-in lands, with `?error=<code>`.
     onAPIError: { errorURL: appLink('/login') },
     hooks: {
