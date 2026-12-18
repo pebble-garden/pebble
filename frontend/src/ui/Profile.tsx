@@ -681,7 +681,7 @@ function ProfileDraft({ initial, initialFacts, factsResource, section, done, dra
           </div>
         </fieldset>
       </form>
-      {section === 'interests' && <MatchingSchedule compact token={current.session.access_token} disabled={busy} onSaved={() => window.dispatchEvent(new Event('pebble:matching-changed'))}/>}
+      {section === 'interests' && <MatchingSchedule compact disabled={busy} onSaved={() => window.dispatchEvent(new Event('pebble:matching-changed'))}/>}
       {current.error && <ActionButton secondary onClick={current.reload}>Reload account and replace draft before saving again</ActionButton>}
       {!factsResource.canWrite && <ActionButton secondary disabled={busy} onClick={() => { void factsResource.reload().then(saved => { if (saved) { setFacts(structuredClone(saved.facts)); setError(''); } }); }}>Reload saved optional details to replace this draft</ActionButton>}
     </div>

@@ -2,6 +2,8 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MatchingSchedule } from '../../src/ui/MatchingSchedule'
 
+vi.mock('../../src/platform/native', () => ({ apiUrl: (path: string) => path, isNative: () => false }))
+
 let stored: { revision: number; timeZone: string | null; showAvailability: boolean }
 let failSave: boolean
 const fetch = vi.fn(async (_input: RequestInfo | URL, init?: RequestInit) => {
@@ -30,13 +32,13 @@ async function chooseCity(city: string) {
 }
 it('reads only when opened, requires a chosen timezone and preserves hidden availability', async () => {
   const onSaved = vi.fn()
-  render(<MatchingSchedule token="owner-token" disabled={false} onSaved={onSaved}/>)
+  render(<MatchingSchedule disabled={false} onSaved={onSaved}/>)
   expect(fetch).not.toHaveBeenCalled()
   open()
   const picker = screen.getByRole('button', { name: 'Timezone: Choose a timezone' }) as HTMLButtonElement
   await waitFor(() => expect(picker.disabled).toBe(false))
   expect(fetch).toHaveBeenCalledOnce()
-  expect(new Headers(fetch.mock.calls[0][1]?.headers).get('Authorization')).toBe('Bearer owner-token')
+  expect(fetch.mock.calls[0]![0]).toBe('/api/schedule')
   await chooseCity('New York')
   fireEvent.click(screen.getByRole('button', { name: 'Save timezone & sharing' }))
   await screen.findByText('Timezone and sharing preference saved.')
@@ -44,7 +46,7 @@ it('reads only when opened, requires a chosen timezone and preserves hidden avai
   expect(onSaved).toHaveBeenCalledOnce()
 })
 it('requires a read after an uncertain save and does not automatically retry a write', async () => {
-  render(<MatchingSchedule token="owner-token" disabled={false} onSaved={vi.fn()}/>)
+  render(<MatchingSchedule disabled={false} onSaved={vi.fn()}/>)
   open()
   await chooseCity('New York')
   failSave = true
@@ -58,7 +60,7 @@ it('requires a read after an uncertain save and does not automatically retry a w
 })
 it('offers a compact timezone search and saves only after an explicit selection', async () => {
   const onSaved = vi.fn()
-  render(<MatchingSchedule compact token="owner-token" disabled={false} onSaved={onSaved}/> )
+  render(<MatchingSchedule compact disabled={false} onSaved={onSaved}/> )
   open()
   const picker = screen.getByRole('button', { name: /^Timezone:/ }) as HTMLButtonElement
   await waitFor(() => expect(picker.disabled).toBe(false))
@@ -72,7 +74,7 @@ it('offers a compact timezone search and saves only after an explicit selection'
   expect(onSaved).toHaveBeenCalledOnce()
 })
 it('offers recovery rather than automatically retrying a failed compact timezone save', async () => {
-  render(<MatchingSchedule compact token="owner-token" disabled={false} onSaved={vi.fn()}/> )
+  render(<MatchingSchedule compact disabled={false} onSaved={vi.fn()}/> )
   open()
   const picker = screen.getByRole('button', { name: /^Timezone:/ }) as HTMLButtonElement
   await waitFor(() => expect(picker.disabled).toBe(false))

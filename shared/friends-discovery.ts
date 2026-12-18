@@ -1,38 +1,32 @@
 import { z } from 'zod'
-import { MatchingProfileSchema } from './matchmaking.js'
-import { discoveryDetailFields } from './discovery-details.js'
-const id = z.uuid().transform(value => value.toLowerCase())
-export const FriendsDiscoveryStatusSchema = z.object({
-  available: z.literal(true),
+import { DiscoveryCardSchema, recommendationsRequestSchema } from './discovery-details.js'
+
+/**
+ * Whether the signed-in user takes part in Friends, and what is missing when they do not:
+ *
+ * - `profile`: onboarding is unfinished, or the profile has no interest or no photo;
+ * - `age`: Friends is for people aged 18 to 99;
+ * - `discovery_off`: they switched off being discoverable, or Friends discovery;
+ * - `preferences`: no Friends preferences with a search area, or Friends not started;
+ * - `location`: their search area has expired or may no longer be used.
+ *
+ * `profileReady` and `areaReady` say whether the two things setup asks for are in place.
+ */
+export const FriendsStatusSchema = z.object({
   eligible: z.boolean(),
   reason: z.enum(['profile', 'age', 'discovery_off', 'preferences', 'location']).nullable(),
-}).strict().refine(value => value.eligible === (value.reason === null))
-
-export const MatchingSetupStatusSchema = z.object({
   profileReady: z.boolean(),
-  friendsAreaReady: z.boolean(),
-}).strict()
-export type MatchingSetupStatus = z.infer<typeof MatchingSetupStatusSchema>
+  areaReady: z.boolean(),
+})
 
-export const FriendsBatchRequestSchema = z.object({
-  excludedIds: z.array(id).max(200).refine(values => new Set(values).size === values.length, 'Choose distinct IDs.'),
-  limit: z.number().int().min(1).max(10).default(10),
-}).strict()
-export const FriendsDiscoveryCandidateSchema = z.object({
-  ...discoveryDetailFields,
-  id, name: MatchingProfileSchema.shape.display_name,
-  age: z.number().int().min(18).max(99),
-  city: MatchingProfileSchema.shape.location_city, bio: MatchingProfileSchema.shape.bio,
-  avatar: MatchingProfileSchema.shape.avatar_url,
-  photoRevision: z.number().int().nonnegative().safe(),
-  interests: MatchingProfileSchema.shape.interests,
-  areaDistanceMiles: z.number().int().min(0).max(100),
-}).strict()
-export const FriendsProjectionSchema = z.object({
-  candidates: z.array(FriendsDiscoveryCandidateSchema).max(30),
-}).strict().refine(value => new Set(value.candidates.map(person => person.id)).size === value.candidates.length)
-export const FriendsBatchResponseSchema = z.object({
-  candidates: z.array(FriendsDiscoveryCandidateSchema).max(10),
+export const FriendsRecommendationsRequestSchema = recommendationsRequestSchema(200)
+
+/** The next people Friends shows, best first. */
+export const FriendsRecommendationsSchema = z.object({
+  candidates: z.array(DiscoveryCardSchema),
   algorithmVersion: z.literal('friends-rules-v1'),
-}).strict().refine(value => new Set(value.candidates.map(person => person.id)).size === value.candidates.length)
-export type FriendsDiscoveryCandidate = z.infer<typeof FriendsDiscoveryCandidateSchema>
+})
+
+export type FriendsStatus = z.infer<typeof FriendsStatusSchema>
+export type FriendsRecommendationsRequest = z.infer<typeof FriendsRecommendationsRequestSchema>
+export type FriendsRecommendations = z.infer<typeof FriendsRecommendationsSchema>

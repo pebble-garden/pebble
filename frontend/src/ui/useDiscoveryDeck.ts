@@ -1,20 +1,27 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { DatingCandidate } from '../../../shared/dating-live'
-import type { FriendsDiscoveryCandidate } from '../../../shared/friends-discovery'
+import type { DatingCard } from '../../../shared/dating-live'
+import type { DiscoveryCard } from '../../../shared/discovery-details'
 import type { ConnectionState } from '../../../shared/connections'
-import { matchingClient, MatchingError } from './matching-client'
+import { ApiRequestError } from '../auth/authorizedRequest'
+import { datingClient } from '../features/matchmaking/dating-client'
+import { friendsClient } from '../features/matchmaking/friends-client'
 import { useQueryClient } from '@tanstack/react-query'
-export type DiscoveryPerson = DatingCandidate | FriendsDiscoveryCandidate
+export type DiscoveryPerson = DatingCard | DiscoveryCard
+const clients = { Friends: friendsClient, Dating: datingClient }
+const PEOPLE_UNAVAILABLE = 'Couldn’t load people. Check your connection and try again.'
+/** Whether the API refused a request, which then changed nothing. */
+const refused = (failure: unknown): failure is ApiRequestError =>
+  failure instanceof ApiRequestError && failure.status >= 400 && failure.status < 500 && failure.code !== 'session_changed'
 type Outcome = { person: DiscoveryPerson; state: 'saving' | 'uncertain' | 'rejected' | 'confirmed'; result?: ConnectionState; error?: string }
 type DeckSnapshot = { cards: DiscoveryPerson[]; outcomes: Outcome[]; skipped: DiscoveryPerson | null; excluded: string[]; searched: boolean }
-export function useDiscoveryDeck(token: string, mode: 'Friends' | 'Dating', enabled: boolean, revision: string) {
+export function useDiscoveryDeck(mode: 'Friends' | 'Dating', enabled: boolean, revision: string) {
   const cache = useQueryClient(), key = useMemo(() => ['discovery-deck', mode, revision], [mode, revision])
   const cached = useMemo(() => {
     const saved = cache.getQueryState<DeckSnapshot>(key)
     return saved && Date.now() - saved.dataUpdatedAt < 30_000 ? saved.data : undefined
   }, [cache, key])
   const [ownerKey, setOwnerKey] = useState(key)
-  const client = useMemo(() => matchingClient(token), [token])
+  const client = clients[mode]
   const [cards, setCards] = useState<DiscoveryPerson[]>(cached?.cards ?? []), [loading, setLoading] = useState(false), [error, setError] = useState(''), [searched, setSearched] = useState(cached?.searched ?? false)
   const [errorCode, setErrorCode] = useState('')
   const [outcomes, setOutcomes] = useState<Outcome[]>(cached?.outcomes.map(item => item.state === 'saving' ? { ...item, state: 'uncertain' as const, error: 'Check Connections before sending again.' } : item) ?? [])
@@ -31,7 +38,7 @@ export function useDiscoveryDeck(token: string, mode: 'Friends' | 'Dating', enab
     if (excluded.current.size >= maximum) return
     const epoch = generation.current, abort = new AbortController(); controller.current = abort; inFlight.current = true; setLoading(true); setError(''); setErrorCode('')
     try {
-      const result = await client[mode === 'Friends' ? 'friends' : 'dating']([...excluded.current], abort.signal)
+      const result = await client.recommendations([...excluded.current], abort.signal)
       if (!live.current || abort.signal.aborted || epoch !== generation.current) return
       const seen = excluded.current
       const next = result.candidates.filter(person => !seen.has(person.id))
@@ -39,8 +46,8 @@ export function useDiscoveryDeck(token: string, mode: 'Friends' | 'Dating', enab
       setCards(current => [...current, ...next]); setSearched(true)
     } catch (failure) {
       if (live.current && !abort.signal.aborted && epoch === generation.current) {
-        setError(failure instanceof Error ? failure.message : 'Recommendations are unavailable. Try again.')
-        setErrorCode(failure instanceof MatchingError ? failure.code ?? '' : '')
+        setError(refused(failure) ? failure.message : PEOPLE_UNAVAILABLE)
+        setErrorCode(failure instanceof ApiRequestError ? failure.code : '')
       }
     } finally {
       if (live.current && epoch === generation.current) { inFlight.current = false; setLoading(false) }
@@ -84,16 +91,16 @@ export function useDiscoveryDeck(token: string, mode: 'Friends' | 'Dating', enab
     writes.current.add(person.id)
     advance(person, false); setOutcomes(current => [...current.filter(item => item.person.id !== person.id), { person, state: 'saving' }])
     try {
-      const result = await client.connect(mode, person.id)
+      const result = await client.request(person.id)
       if (!live.current) return
       cache.removeQueries({ queryKey: ['discovery-deck'] })
       setOutcomes(current => current.map(item => item.person.id === person.id ? { person, state: 'confirmed', result } : item))
       window.dispatchEvent(new Event('pebble:activity-changed'))
     } catch (failure) {
-      // Only request_limit confirms rejection before saving; interrupted writes/readbacks
-      // still require reconciliation and must never be silently retried.
-      const rejected = failure instanceof MatchingError && failure.status === 429 && failure.code === 'request_limit'
-      if (live.current) setOutcomes(current => current.map(item => item.person.id === person.id ? { person, state: rejected ? 'rejected' : 'uncertain', error: failure instanceof Error ? failure.message : 'Request could not be confirmed.' } : item))
+      // A refusal (the daily limit, a pair that may not connect) sent nothing. A request that got
+      // no answer may still have been saved, so it is never sent again by itself.
+      const rejected = refused(failure)
+      if (live.current) setOutcomes(current => current.map(item => item.person.id === person.id ? { person, state: rejected ? 'rejected' : 'uncertain', error: rejected ? failure.message : 'The request may already be sent.' } : item))
       return rejected
     }
   }

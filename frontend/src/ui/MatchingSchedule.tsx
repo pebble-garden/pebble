@@ -1,14 +1,11 @@
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
-import { z } from 'zod'
-import { DatingScoringSettingsResponseSchema } from '../../../shared/dating-scoring'
-import { matchingClient } from './matching-client'
+import type { Schedule } from '../../../shared/schedule'
+import { scheduleClient as client } from '../features/matchmaking/schedule-client'
 import { timezoneOptions } from '../features/account/timezones'
 
-type Settings = z.infer<typeof DatingScoringSettingsResponseSchema>
-
-export function MatchingSchedule({ token, disabled, onSaved, compact = false, onBusyChange }: { token: string; disabled: boolean; onSaved: () => void; compact?: boolean; onBusyChange?: (busy: boolean) => void }) {
-  const client = useMemo(() => matchingClient(token), [token]), id = useId()
-  const [saved, setSaved] = useState<Settings | null>(null), [zone, setZone] = useState('')
+export function MatchingSchedule({ disabled, onSaved, compact = false, onBusyChange }: { disabled: boolean; onSaved: () => void; compact?: boolean; onBusyChange?: (busy: boolean) => void }) {
+  const id = useId()
+  const [saved, setSaved] = useState<Schedule | null>(null), [zone, setZone] = useState('')
   const [visible,setVisible]=useState(false)
   const [expanded, setExpanded] = useState(compact)
   const [choosing, setChoosing] = useState(false), [search, setSearch] = useState('')
@@ -32,7 +29,7 @@ export function MatchingSchedule({ token, disabled, onSaved, compact = false, on
       setSaved(next); setZone(next.timeZone ?? ''); setVisible(next.showAvailability)
     } catch { if (active.current && !abort.signal.aborted) { setSaved(null); setError('Availability settings are unavailable. Reload to try again.') } }
     finally { if (active.current && !abort.signal.aborted) { locked.current = false; setBusy(false) } }
-  }, [client, disabled])
+  }, [disabled])
   useEffect(() => {
     let cancelled = false
     active.current = true; locked.current = false

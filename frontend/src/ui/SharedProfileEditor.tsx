@@ -42,7 +42,7 @@ export function SharedProfileEditor({ field, close }: { field: 'interests' | 'av
       </fieldset>
       {field === 'availability' && <>
         <p className="account-note">Timezone and sharing changes save immediately. Save changes applies your weekly time windows.</p>
-        <MatchingSchedule compact token={current.session.access_token} disabled={action.busy || current.busy}
+        <MatchingSchedule compact disabled={action.busy || current.busy}
           onBusyChange={setScheduleBusy} onSaved={() => window.dispatchEvent(new Event('pebble:matching-changed'))}/>
       </>}
       <ErrorMessage>{action.error || current.error}</ErrorMessage>

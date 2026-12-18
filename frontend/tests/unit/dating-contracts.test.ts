@@ -1,12 +1,10 @@
 import { expect, it } from 'vitest'
-import { DatingProfileSchema, DatingSearchSchema, SaveDatingAggregateSchema, adultOn, datingCampusDate, emptyDatingProfile, automaticDatingTargets, datingNeedsClarification, datingTargets, reciprocalDatingTargets, validDatingTransition, datingEffectiveEnabled, type DatingProfile } from '../../../shared/dating'
+import { DatingProfileSchema, SaveDatingPreferencesSchema, adultOn, completeDatingProfile, datingCampusDate, emptyDatingProfile, automaticDatingTargets, datingNeedsClarification, datingTargets, validDatingTransition, type DatingProfile } from '../../../shared/dating'
 
 const woman: DatingProfile = { ...emptyDatingProfile(), gender: 'Woman', sexuality: 'Straight', intent: 'Long-term relationship', style: 'Monogamy' }
-const man = { ...woman, gender: 'Man' }
 it('preserves exact Unicode/custom identities and zero height remainder, with visibility separate from consent', () => {
   const value = { ...woman, gender: '  Legacy\nidentity 🪨 ', sexuality: 'Custom label', heightInches: 5 * 12 + 0, visibility: { gender: true, sexuality: true, height: true } }
   expect(DatingProfileSchema.parse(value)).toEqual(value)
-  expect(value.enabled).toBe(false)
   for (const heightInches of [null, 24, 60, 107]) expect(DatingProfileSchema.parse({ ...woman, heightInches }).heightInches).toBe(heightInches)
   for (const heightInches of [-1, 0, 23, 24.5, 108, 120, '60']) expect(DatingProfileSchema.safeParse({ ...woman, heightInches }).success).toBe(false)
   for (const extra of [{ bio: 'global' }, { birthdate: '2000-01-01' }, { interests: [] }, { user_id: 'other' }]) expect(DatingProfileSchema.safeParse({ ...woman, ...extra }).success).toBe(false)
@@ -39,21 +37,14 @@ it('asks for clarification only for nonbinary/custom identities or unclear sexua
   expect(datingTargets({ ...woman, gender: '', clarifiedTargets: ['Man'] })).toBeNull()
   expect(datingTargets({ ...woman, sexuality: '', clarifiedTargets: ['Man'] })).toBeNull()
 })
-it('requires compatibility in both directions and never lets legacy targets override automatic rules', () => {
-  expect(reciprocalDatingTargets(woman, man)).toBe(true)
-  expect(reciprocalDatingTargets({ ...woman, sexuality: 'Lesbian' }, man)).toBe(false)
-  expect(reciprocalDatingTargets({ ...woman, sexuality: 'Pansexual' }, { ...woman, sexuality: 'Straight' })).toBe(false)
-  expect(reciprocalDatingTargets({ ...woman, clarifiedTargets: ['Woman'] }, { ...woman, clarifiedTargets: ['Woman'] })).toBe(false)
+it('never lets legacy targets override automatic rules, and asks for new ones when the identity changes', () => {
   const custom = { ...woman, gender: 'Legacy identity', sexuality: 'Queer', clarifiedTargets: ['Man'] }
-  expect(reciprocalDatingTargets(custom, man)).toBe(false)
-  expect(reciprocalDatingTargets(custom, { ...man, sexuality: 'Queer', clarifiedTargets: ['Legacy identity'] })).toBe(true)
-  expect(reciprocalDatingTargets(custom, { ...man, sexuality: 'Bisexual' })).toBe(true)
-  expect(reciprocalDatingTargets({ ...custom, clarifiedTargets: ['Woman'] }, { ...man, sexuality: 'Pansexual' })).toBe(false)
+  expect(datingTargets({ ...woman, clarifiedTargets: ['Woman'] })).toEqual(['Man'])
+  expect(datingTargets(custom)).toEqual(['Man'])
   expect(validDatingTransition(custom, { ...custom, sexuality: 'Questioning' })).toBe(false)
   expect(validDatingTransition(custom, { ...custom, sexuality: 'Questioning', clarifiedTargets: [] })).toBe(true)
   expect(DatingProfileSchema.safeParse({ ...woman, clarifiedTargets: ['Woman'] }).success).toBe(true)
-  expect(DatingProfileSchema.safeParse({ ...woman, enabled: true }).success).toBe(true)
-  expect(DatingProfileSchema.safeParse({ ...woman, sexuality: 'Queer', enabled: true }).success).toBe(false)
+  expect(DatingProfileSchema.safeParse({ ...woman, enabled: true }).success).toBe(false)
 })
 it('allows initial clarification but preserves invalidation for existing full and partial identities', () => {
   const next = { ...woman, sexuality: 'Queer', clarifiedTargets: ['Man'] }
@@ -84,13 +75,15 @@ it.each([
   expect(adultOn(dob, datingCampusDate(new Date(instant))!)).toBe(adult)
   expect(adultOn(dob, instant.slice(0, 10))).toBe(true) // UTC would admit early in the preceding-campus-day cases
 })
-it('keeps independent bounded search drafts unresolved rather than inventing geography; incomplete drafts cannot enable', () => {
-  const search = { ageMin: 18, ageMax: 99, radiusMiles: 1, searchArea: { source: 'temporary', areaLabel: 'Campus', resolvedLocationRef: null } }
-  expect(DatingSearchSchema.parse(search)).toEqual(search)
-  expect(DatingSearchSchema.safeParse({ ...search, goals: [] }).success).toBe(false)
-  expect(DatingSearchSchema.safeParse({ ...search, ageMin: 30, ageMax: 20 }).success).toBe(false)
-  expect(SaveDatingAggregateSchema.safeParse({ expectedProfileRevision: 0, expectedSearchRevision: 0, profile: emptyDatingProfile(), search: null }).success).toBe(true)
-  expect(SaveDatingAggregateSchema.safeParse({ expectedProfileRevision: 0, expectedSearchRevision: 0, profile: { ...woman, enabled: true }, search }).success).toBe(false)
-  expect(datingEffectiveEnabled({ ...woman, enabled: true }, search, true)).toBe(false)
-  expect(DatingProfileSchema.safeParse({ ...emptyDatingProfile(), enabled: true }).success).toBe(false)
+it('saves a search with a bounded range and an area or none, and never the choice to take part', () => {
+  const search = { ageMin: 18, ageMax: 99, radiusMiles: 1, searchLocationId: null }
+  const save = (value: object) => SaveDatingPreferencesSchema.safeParse({ expectedRevision: 0, profile: woman, search, ...value }).success
+  expect(save({})).toBe(true)
+  expect(save({ search: null, profile: emptyDatingProfile() })).toBe(true)
+  expect(save({ search: { ...search, searchLocationId: '00000000-0000-4000-8000-0000000000a1' } })).toBe(true)
+  expect(save({ search: { ...search, goals: [] } })).toBe(false)
+  expect(save({ search: { ...search, ageMin: 30, ageMax: 20 } })).toBe(false)
+  expect(save({ enabled: true })).toBe(false)
+  expect(completeDatingProfile(woman)).toBe(true)
+  expect(completeDatingProfile({ ...woman, sexuality: 'Queer' })).toBe(false)
 })

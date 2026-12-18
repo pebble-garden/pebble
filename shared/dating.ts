@@ -1,28 +1,24 @@
 import { z } from 'zod'
-import { FriendsSearchAreaSchema } from './friends-search-preferences.js'
-import { ProfileFactsSchema, profileLanguageKey, ProfileDetailsErrorSchema } from './profile-details.js'
+import { RevisionSchema, UuidSchema } from './api.js'
+import { SearchAreaSchema, orderedAges, searchBounds } from './friends-search-preferences.js'
+import { ProfileFactsSchema, profileLanguageKey } from './profile-details.js'
 
 // Exact owner labels, including legacy/custom text. No trim/case rewrite or
 // automatic mapping of a custom gender to binary/Other matching categories.
 const label = ProfileFactsSchema.shape.education.refine(value => value === '' || profileLanguageKey(value).length > 0, 'Use a nonblank identity label.')
 const target = label.refine(value => value !== '', 'Choose a target.')
-export const DatingSearchSchema = z.object({
-  ageMin: z.number().int().min(18).max(99), ageMax: z.number().int().min(18).max(99),
-  radiusMiles: z.number().int().min(1).max(100), searchArea: FriendsSearchAreaSchema,
-}).strict().refine(value => value.ageMin <= value.ageMax, 'Minimum age must not exceed maximum age.')
 const profileShape = z.object({
   gender: label, sexuality: label,
   intent: z.enum(['', 'Long-term relationship', 'Long-term, open to short', 'Short-term, open to long', 'Something casual', 'Still figuring it out']),
   style: z.enum(['', 'Monogamy', 'Non-monogamy', 'Exploring my relationship style']),
   heightInches: z.number().int().min(24).max(107).nullable(),
+  // Whether a card may show each of these. Intent and style are always shown.
   visibility: z.object({ gender: z.boolean(), sexuality: z.boolean(), height: z.boolean() }).strict(),
   clarifiedTargets: z.array(target).max(4).refine(values => new Set(values).size === values.length, 'Choose unique exact targets.'),
-  enabled: z.boolean(),
 }).strict()
 export type DatingProfile = z.infer<typeof profileShape>
-export type DatingSearch = z.infer<typeof DatingSearchSchema>
 export function emptyDatingProfile(): DatingProfile {
-  return { gender: '', sexuality: '', intent: '', style: '', heightInches: null, visibility: { gender: false, sexuality: false, height: false }, clarifiedTargets: [], enabled: false }
+  return { gender: '', sexuality: '', intent: '', style: '', heightInches: null, visibility: { gender: false, sexuality: false, height: false }, clarifiedTargets: [] }
 }
 // Exact supported labels only: never infer gender from pronouns or custom text.
 // Nonbinary/custom identities and unclear sexuality labels require clarification.
@@ -41,21 +37,19 @@ export function datingTargets(value: Pick<DatingProfile, 'gender' | 'sexuality' 
 export function datingNeedsClarification(value: Pick<DatingProfile, 'gender' | 'sexuality'>) {
   return !!(value.gender && value.sexuality) && automaticDatingTargets(value) === null
 }
-export function reciprocalDatingTargets(a: DatingProfile, b: DatingProfile) {
-  const mine = datingTargets(a), theirs = datingTargets(b)
-  return !!a.gender && !!b.gender && (mine === 'all' || !!mine?.includes(b.gender)) && (theirs === 'all' || !!theirs?.includes(a.gender))
-}
-export function validDatingTransition(previous: DatingProfile | null, next: DatingProfile) {
+export function validDatingTransition(previous: Pick<DatingProfile, 'gender' | 'sexuality'> | null, next: Pick<DatingProfile, 'gender' | 'sexuality' | 'clarifiedTargets'>) {
   // No stale clarification exists before any identity, including saved empty
   // drafts. A partial identity counts as established: completing/changing its
   // labels still requires a cleared array, then a fresh confirmation save.
   if (!previous || (previous.gender === '' && previous.sexuality === '')) return true
   return (previous.gender === next.gender && previous.sexuality === next.sexuality) || next.clarifiedTargets.length === 0
 }
-export function completeDatingProfile(value: DatingProfile) { return !!(value.gender && value.sexuality && value.intent && value.style && datingTargets(value)) }
+/** Whether the details say everything Dating needs, including who their owner wants to meet. */
+export function completeDatingProfile(value: Record<'gender' | 'sexuality' | 'intent' | 'style', string> & Pick<DatingProfile, 'clarifiedTargets'>) {
+  return !!(value.gender && value.sexuality && value.intent && value.style && datingTargets(value))
+}
 export const DatingProfileSchema = profileShape
   .refine(value => value.clarifiedTargets.length === 0 || (!!value.gender && !!value.sexuality), 'Complete your own identity before selecting partner targets.')
-  .refine(value => !value.enabled || completeDatingProfile(value), 'Incomplete Dating details cannot enable consent.')
 function calendar(value: unknown): [number, number, number] | null {
   if (typeof value !== 'string' || value.length !== 10 || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
   const [year, month, day] = value.split('-').map(Number) as [number, number, number]
@@ -64,7 +58,6 @@ function calendar(value: unknown): [number, number, number] | null {
   return year >= 1 && month >= 1 && month <= 12 && day >= 1 && day <= days[month - 1]! ? [year, month, day] : null
 }
 // Explicit instant -> approved campus date, independent of the host timezone.
-// The RPC's PostgreSQL clock remains authoritative; this is its offline peer.
 export function datingCampusDate(instant: Date): string | null {
   if (!Number.isFinite(instant.getTime()) || instant.getUTCFullYear() < 1 || instant.getUTCFullYear() > 9999) return null
   const parts = new Intl.DateTimeFormat('en-US', { timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', era: 'short' }).formatToParts(instant)
@@ -80,34 +73,33 @@ export function adultOn(birthdate: unknown, asOf: string) {
   const years = today[0] - birth[0] - (today[1] < birth[1] || (today[1] === birth[1] && today[2] < birth[2]) ? 1 : 0)
   return years >= 18
 }
-export function datingEffectiveEnabled(profile: DatingProfile, search: DatingSearch | null, adult: boolean, locationResolved = false) {
-  return profile.enabled && completeDatingProfile(profile) && adult && !!search?.searchArea.resolvedLocationRef && locationResolved
-}
-const revision = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER)
-export const SaveDatingAggregateSchema = z.object({
-  expectedProfileRevision: revision.max(Number.MAX_SAFE_INTEGER - 1), expectedSearchRevision: revision.max(Number.MAX_SAFE_INTEGER - 1),
-  profile: DatingProfileSchema, search: DatingSearchSchema.nullable(),
-}).strict().refine(value => !value.profile.enabled || !!value.search?.searchArea.resolvedLocationRef, 'Unresolved/missing search may remain draft but cannot enable consent.')
-export const DatingAggregateSchema = z.object({
-  profileRevision: revision, searchRevision: revision, profile: DatingProfileSchema, search: DatingSearchSchema.nullable(),
-  eligibility: z.object({ asOf: z.string().refine(value => calendar(value) !== null), adult: z.boolean(), locationResolved: z.boolean() }).strict(),
-  effectiveEnabled: z.boolean(),
+
+/** Who a Dating search looks for, and the area it searches around. */
+export const DatingSearchSchema = z.object({ ...searchBounds, searchArea: SearchAreaSchema.nullable() })
+
+/**
+ * The signed-in user's Dating preferences: their details, their search, and `enabled`, their
+ * choice to take part. Before the first save the details are empty, there is no search and
+ * the revision is 0.
+ */
+export const DatingPreferencesSchema = z.object({
+  revision: RevisionSchema,
+  enabled: z.boolean(),
+  profile: profileShape,
+  search: DatingSearchSchema.nullable(),
+})
+
+/**
+ * Saves the whole of the details and the search. `searchLocationId` names a search area the
+ * user chose for Dating, or is null for none. Saving never changes `enabled`.
+ */
+export const SaveDatingPreferencesSchema = z.object({
+  expectedRevision: RevisionSchema,
+  profile: DatingProfileSchema,
+  search: z.object({ ...searchBounds, searchLocationId: UuidSchema.nullable() }).strict()
+    .refine(orderedAges, 'Minimum age must not exceed maximum age.').nullable(),
 }).strict()
-  .refine(value => (value.profileRevision === 0) === (value.searchRevision === 0), 'An aggregate cannot be partially absent.')
-  .refine(value => value.profileRevision !== 0 || sameDatingProfile(value.profile, emptyDatingProfile()), 'Missing profile uses private default-off values.')
-  .refine(value => value.searchRevision !== 0 || value.search === null, 'Missing search has no preference defaults.')
-  .refine(value => !value.eligibility.locationResolved || !!value.search?.searchArea.resolvedLocationRef, 'Resolution must reference a selection.')
-  .refine(value => value.effectiveEnabled === datingEffectiveEnabled(value.profile, value.search, value.eligibility.adult, value.eligibility.locationResolved), 'Eligibility must dominate effective consent.')
-export const DatingErrorSchema = ProfileDetailsErrorSchema
-export type SaveDatingAggregate = z.infer<typeof SaveDatingAggregateSchema>
-export type DatingAggregate = z.infer<typeof DatingAggregateSchema>
-export function sameDatingProfile(a: DatingProfile, b: DatingProfile) {
-  return a.gender === b.gender && a.sexuality === b.sexuality && a.intent === b.intent && a.style === b.style && a.heightInches === b.heightInches && a.enabled === b.enabled &&
-    a.visibility.gender === b.visibility.gender && a.visibility.sexuality === b.visibility.sexuality && a.visibility.height === b.visibility.height &&
-    a.clarifiedTargets.length === b.clarifiedTargets.length && a.clarifiedTargets.every((value, index) => value === b.clarifiedTargets[index])
-}
-export function sameDatingSearch(a: DatingSearch | null, b: DatingSearch | null) {
-  if (!a || !b) return a === b
-  return a.ageMin === b.ageMin && a.ageMax === b.ageMax && a.radiusMiles === b.radiusMiles && a.searchArea.source === b.searchArea.source && a.searchArea.resolvedLocationRef === b.searchArea.resolvedLocationRef &&
-    (a.searchArea.source !== 'temporary' || (b.searchArea.source === 'temporary' && a.searchArea.areaLabel === b.searchArea.areaLabel))
-}
+
+export type DatingSearch = z.infer<typeof DatingSearchSchema>
+export type DatingPreferences = z.infer<typeof DatingPreferencesSchema>
+export type SaveDatingPreferences = z.infer<typeof SaveDatingPreferencesSchema>

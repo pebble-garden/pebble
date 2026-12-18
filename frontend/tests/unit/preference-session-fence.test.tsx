@@ -3,39 +3,44 @@ import { useLayoutEffect } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { useDatingPreferences } from '../../src/features/matchmaking/useDatingPreferences'
 import { useFriendsPreferences } from '../../src/features/matchmaking/useFriendsPreferences'
-import { datingUiFixture } from './dating-ui-fixture'
-import { friendsPreferencesFixture } from './friends-preferences-fixture'
+import { emptyDatingProfile } from '../../../shared/dating'
+import { setSession } from '../../src/auth/session-store'
+
+vi.mock('../../src/platform/native', () => ({ apiUrl: (path: string) => path, isNative: () => false }))
+
+/** Answers every request with `answer`, and counts the saves. */
+function apiFixture(answer: unknown) {
+  setSession({ user: { id: 'first', email: 'first@example.test' }, access_token: 'first' }, false)
+  const methods: string[] = []
+  vi.stubGlobal('fetch', vi.fn(async (_url: string, request: RequestInit) => { methods.push(request.method ?? 'GET'); return Response.json(answer) }))
+  return { puts: () => methods.filter(method => method === 'PUT') }
+}
 
 const resources = [
   {
     name: 'Dating preferences',
+    changes: ['owner', 'busy'],
     setup() {
-      const fixture = datingUiFixture()
+      const fixture = apiFixture({ revision: 0, enabled: false, profile: emptyDatingProfile(), search: null })
       return {
         fixture,
-        useResource(owner: string, token: string, busy: boolean) {
-          const resource = useDatingPreferences(owner, token, busy)
-          const stored = fixture.state.stored
-          return { canWrite: resource.canWrite, save: () => resource.save({
-            expectedProfileRevision: stored.profileRevision, expectedSearchRevision: stored.searchRevision,
-            profile: { ...stored.profile, heightInches: 60, enabled: false },
-            search: { ageMin: 18, ageMax: 99, radiusMiles: 15, searchArea: { source: 'home', resolvedLocationRef: null } },
-          }) }
+        useResource(owner: string, _token: string, busy: boolean) {
+          const resource = useDatingPreferences(owner, busy)
+          return { canWrite: resource.canWrite, save: () => resource.save({ expectedRevision: 0, profile: { ...emptyDatingProfile(), heightInches: 60 }, search: null }) }
         },
       }
     },
   },
   {
     name: 'Friends preferences',
+    changes: ['owner', 'busy'],
     setup() {
-      const fixture = friendsPreferencesFixture()
+      const fixture = apiFixture({ revision: 0, preferences: null })
       return {
         fixture,
-        useResource(owner: string, token: string, busy: boolean) {
-          const resource = useFriendsPreferences(owner, token, busy)
-          return { canWrite: resource.canWrite, save: () => resource.save({ expectedRevision: 0,
-            preferences: { ageMin: 18, ageMax: 35, radiusMiles: 15, goals: [], searchArea: { source: 'home', resolvedLocationRef: null } },
-          }) }
+        useResource(owner: string, _token: string, busy: boolean) {
+          const resource = useFriendsPreferences(owner, busy)
+          return { canWrite: resource.canWrite, save: () => resource.save({ expectedRevision: 0, ageMin: 18, ageMax: 35, radiusMiles: 15, goals: [], searchLocationId: null }) }
         },
       }
     },
@@ -44,8 +49,8 @@ const resources = [
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
-describe.each(resources)('$name', ({ setup }) => {
-  it.each(['owner', 'token', 'busy'])('blocks a retained save in a child layout effect during a %s change', async change => {
+describe.each(resources)('$name', ({ changes, setup }) => {
+  it.each(changes)('blocks a retained save in a child layout effect during a %s change', async change => {
     const { fixture, useResource } = setup()
     let retained: (() => Promise<unknown>) | undefined
     let attempt: Promise<unknown> | undefined

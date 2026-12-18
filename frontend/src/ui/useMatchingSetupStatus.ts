@@ -1,9 +1,10 @@
 import { useCallback } from 'react'
-import { useCurrent } from './current'
+import { datingClient } from '../features/matchmaking/dating-client'
+import { friendsClient } from '../features/matchmaking/friends-client'
 import { useLoad } from './hooks'
-import { matchingClient } from './matching-client'
 
-export function useMatchingSetupStatus() {
-  const token = useCurrent().session.access_token
-  return useLoad(useCallback(signal => matchingClient(token).matchingSetup(signal), [token]))
+/** Where setup for a mode stands: whether the profile and the search area are in place. */
+export function useMatchingSetupStatus(mode: 'friends' | 'dating') {
+  return useLoad(useCallback(async (signal: AbortSignal): Promise<{ profileReady: boolean, areaReady: boolean }> =>
+    mode === 'friends' ? friendsClient.status(signal) : datingClient.status(signal), [mode]))
 }

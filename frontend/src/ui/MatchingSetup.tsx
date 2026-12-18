@@ -1,13 +1,12 @@
-import { useCallback, useMemo, useRef, useState, type FormEvent } from 'react'
+import { useRef, useState, type FormEvent } from 'react'
 import { interestSelectionProblem } from '../../../shared/interests'
-import type { MatchingSetupStatus } from '../../../shared/friends-discovery'
-import { datingDiscoveryBlocker } from '../../../shared/dating-live'
-import { datingLiveClient } from '../features/matchmaking/dating-live-client'
+import { ApiRequestError } from '../auth/authorizedRequest'
+import { datingClient } from '../features/matchmaking/dating-client'
+import { friendsClient } from '../features/matchmaking/friends-client'
 import { useProfilePhoto } from '../features/account/useProfilePhoto'
 import { ActionButton, ErrorMessage, Modal, ResourceState } from './common'
 import { useCurrent } from './current'
 import { useAction, useLoad } from './hooks'
-import { matchingClient } from './matching-client'
 import { useMatchingSetupStatus } from './useMatchingSetupStatus'
 import { DatingPreferencesPanel, FriendsPreferencesPanel } from './Preferences'
 import { Interests, PhotoEditor, type PhotoEditorHandle } from './Profile'
@@ -26,20 +25,17 @@ export function MatchingSetup({ mode, close, done }: { mode: Mode; close: () => 
 function MatchingSetupContent({ mode, done, onBusyChange }: {
   mode: Mode; done: () => void; onBusyChange: (busy: boolean) => void
 }) {
-  const status = useMatchingSetupStatus()
+  const status = useMatchingSetupStatus(mode)
   return <div className="matching-setup">
     <ResourceState loading={status.loading} error={status.error} reload={status.reload}/>
-    {status.value && <MatchingSetupSteps mode={mode} status={status.value} done={done} onBusyChange={onBusyChange}/>}
+    {status.value && <MatchingSetupSteps mode={mode} profileReady={status.value.profileReady} done={done} onBusyChange={onBusyChange}/>}
   </div>
 }
 
-function MatchingSetupSteps({ mode, status, done, onBusyChange }: {
-  mode: Mode; status: MatchingSetupStatus; done: () => void; onBusyChange: (busy: boolean) => void
+function MatchingSetupSteps({ mode, profileReady, done, onBusyChange }: {
+  mode: Mode; profileReady: boolean; done: () => void; onBusyChange: (busy: boolean) => void
 }) {
-  const [profileSaved, setProfileSaved] = useState(status.profileReady)
-  const current = useCurrent()
-  const token = current.session.access_token
-  const client = useMemo(() => matchingClient(token), [token])
+  const [profileSaved, setProfileSaved] = useState(profileReady)
 
   const steps = mode === 'dating' ? ['Profile', 'Preferences'] : ['Profile', 'Area']
   const step = profileSaved ? 1 : 0
@@ -47,26 +43,28 @@ function MatchingSetupSteps({ mode, status, done, onBusyChange }: {
   if (!profileSaved) return <>{progress}<div className="setup-step" key="profile"><SharedProfileStep onBusyChange={onBusyChange} done={() => setProfileSaved(true)}/></div></>
 
   async function finishFriends() {
-    // The POST is idempotent. Confirm the owner state first on every attempt.
-    const before = await client.friendsStatus()
-    if (!before.eligible && before.reason === 'discovery_off') return 'Turn on Friends discovery in your privacy settings first.'
-    if (!before.eligible && before.reason === 'location') return 'Your saved search area has expired. Choose your area again, then tap “Save and start Friends”.'
-    if (!before.eligible) await client.startFriends()
-    return (await client.friendsStatus()).eligible ? '' : 'Friends setup could not be confirmed.'
+    // Starting is idempotent. Read where setup stands first on every attempt.
+    const before = await friendsClient.status()
+    if (before.eligible) return ''
+    if (before.reason === 'discovery_off') return 'Turn on Friends discovery in your privacy settings first.'
+    if (before.reason === 'location') return 'Your saved search area has expired. Choose your area again, then tap “Save and start Friends”.'
+    try {
+      return (await friendsClient.start()).eligible ? '' : 'Friends setup could not be confirmed.'
+    } catch (failure) {
+      if (failure instanceof ApiRequestError && failure.code === 'friends_setup_required') return 'Friends setup could not be confirmed.'
+      throw failure
+    }
   }
 
   async function finishDating() {
-    const dating = datingLiveClient(token)
-    const saved = await dating.status()
-    const blocker = datingDiscoveryBlocker(saved)
+    const saved = await datingClient.status()
+    const blocker = saved.reason
     if (blocker === 'profile' || blocker === 'location' || blocker === 'preferences') {
       return 'Review your Dating details and search area.'
     }
     if (blocker === 'discovery_off') return 'Turn on Dating discovery in your privacy settings first.'
     if (blocker && blocker !== 'paused') return 'Dating setup could not be confirmed. Check your photo, interests, and search area.'
-    if (!saved.aggregate.profile.enabled) {
-      await dating.enable({ enabled: true, expectedProfileRevision: saved.aggregate.profileRevision, expectedSearchRevision: saved.aggregate.searchRevision })
-    }
+    if (!saved.enabled) await datingClient.setEnabled({ enabled: true, expectedRevision: saved.revision })
     return ''
   }
 
@@ -94,13 +92,14 @@ function SetupProgress({ steps, step }: { steps: string[]; step: number }) {
   </div>
 }
 
+const datingStatus = (signal: AbortSignal) => datingClient.status(signal)
+
 function DatingSetupPreferences({ done, finishSetup, onBusyChange }: { done: () => void; finishSetup: () => Promise<string>; onBusyChange: (busy: boolean) => void }) {
-  const token = useCurrent().session.access_token
-  const runtime = useLoad(useCallback(signal => datingLiveClient(token).status(signal), [token]))
+  const runtime = useLoad(datingStatus)
   return <>
     <ResourceState loading={runtime.loading} error={runtime.error} reload={runtime.reload}/>
-    {runtime.value?.aggregate.profile.enabled ? <>
-      {runtime.value.aggregate.eligibility.locationResolved
+    {runtime.value?.enabled ? <>
+      {runtime.value.areaReady
         ? <ActionButton onClick={done}>Continue</ActionButton>
         : <p>Pause Dating from Discover to confirm your search area again.</p>}
     </> : runtime.value && <DatingPreferencesPanel view="setup" done={done} onSavingChange={onBusyChange} finishSetup={finishSetup}/>}
