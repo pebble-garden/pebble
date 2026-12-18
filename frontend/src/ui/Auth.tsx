@@ -52,7 +52,26 @@ function googleFailure(code: string) {
   if (code === "USER_BANNED") return "This account is suspended.";
   if (code === "account_not_linked")
     return "Google could not be connected to your Pebble account. Confirm your email or reset your password, then try again.";
+  if (code === "google_cancelled" || code === "access_denied") return "Google sign-in was cancelled.";
+  if (code === "INVALID_CODE") return "This Google sign-in has already finished or has expired. Try again.";
+  if (code === "network") return "Could not reach Pebble. Check your connection and try again.";
   return "Google sign-in did not finish. Try again.";
+}
+
+// Reads `error` from the address, then takes it out. The native app can send the open sign-in
+// screen to `/login?error=<code>` again, so each new code replaces the message.
+function useGoogleFailure(shown: boolean) {
+  const [search, setSearch] = useSearchParams();
+  const code = search.get("error");
+  const [state, setState] = useState<{ code: string | null; message: string }>({ code: null, message: "" });
+  if (code !== state.code) setState({ code, message: code === null ? state.message : shown ? googleFailure(code) : "" });
+  useEffect(() => {
+    if (code === null) return;
+    const rest = new URLSearchParams(search);
+    rest.delete("error");
+    setSearch(rest, { replace: true });
+  }, [code, search, setSearch]);
+  return [state.message, (message: string) => setState({ code, message })] as const;
 }
 
 function CheckInbox({
@@ -144,8 +163,7 @@ export function Auth({
     [google, setGoogle] = useState(false),
     [expired, setExpired] = useState(false),
     [updated, setUpdated] = useState(false);
-  const failedGoogle = useParamOnce("error"),
-    [returned, setReturned] = useState(() => (mode === "login" ? googleFailure(failedGoogle) : ""));
+  const [returned, setReturned] = useGoogleFailure(mode === "login");
   useEffect(() => { emailDrafts.set(mode, email); }, [mode, email]);
   const form = useRef<HTMLFormElement>(null);
   useShakeOnError(form, action.error);

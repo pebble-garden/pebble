@@ -9,12 +9,13 @@ const mocks = vi.hoisted(() => ({
   navigate: vi.fn(),
   addListener: vi.fn(),
   minimizeApp: vi.fn(),
+  getLaunchUrl: vi.fn(),
   open: vi.fn(),
 }))
 vi.mock('react-router', () => ({ useNavigate: () => mocks.navigate, useLocation: () => mocks.location }))
 vi.mock('../../src/platform/native', () => ({ isNative: () => mocks.native }))
 vi.mock('@capacitor/app', () => ({ App: mocks }))
-vi.mock('@capacitor/browser', () => ({ Browser: { open: mocks.open } }))
+vi.mock('@capacitor/browser', () => ({ Browser: { open: mocks.open, addListener: mocks.addListener } }))
 
 type Handle = { remove: () => Promise<void> }
 let back: ((event: { canGoBack: boolean }) => void) | undefined
@@ -45,6 +46,7 @@ beforeEach(() => {
     return { remove: vi.fn(async () => { active.delete(callback) }) }
   })
   mocks.minimizeApp.mockResolvedValue(undefined)
+  mocks.getLaunchUrl.mockResolvedValue(undefined)
   mocks.open.mockResolvedValue(undefined)
 })
 afterEach(() => { cleanup(); document.body.replaceChildren() })
@@ -246,11 +248,11 @@ describe('native Back policy', () => {
     await act(async () => {})
   })
 
-  it('listens for Back alone and sends external links to the system browser', async () => {
+  it('listens for Back and the Google sign-in return, and sends external links to the system browser', async () => {
     const view = render(<><NativeBridge /><a href="https://example.com/event" target="_blank">Listing</a></>)
     await act(async () => {})
-    // Mailed links open in the browser, so the app listens for no link of its own.
-    expect(mocks.addListener.mock.calls.map(([name]) => name)).toEqual(['backButton'])
+    // Mailed links open in the browser. The one address the app is opened with is Google's return.
+    expect(mocks.addListener.mock.calls.map(([name]) => name)).toEqual(['backButton', 'appUrlOpen', 'browserFinished'])
     expect(mocks.navigate).not.toHaveBeenCalled()
     mocks.open.mockRejectedValue(new Error('unavailable'))
     const link = view.container.querySelector('a')!

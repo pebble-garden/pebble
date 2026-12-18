@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import { MediaImage } from '../../ui/loading/MediaImage'
 
-// Same atlas/crops and low-resolution canvases as the supplied landing demo.
+// Crops of the garden sprite atlas, drawn on low-resolution canvases.
 const items = [
   { id: 'tree', name: 'Trees', x: 57, y: 34, frame: [35, 310, 230, 235], size: 40 },
   { id: 'wildflowers', name: 'Flowers', x: 22, y: 66, frame: [285, 570, 225, 200], size: 40 },

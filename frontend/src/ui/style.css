@@ -3842,11 +3842,6 @@ label.range-flexibility {
   color: #587248;
   font-weight: 600;
 }
-.growth-demo-link {
-  font-size: 12px;
-  color: var(--muted);
-  padding: 14px 0 0;
-}
 .growth-candidate {
   display: flex;
   gap: 10px;
@@ -6881,7 +6876,6 @@ main.auth-main {
   padding: 10px 0;
 }
 .auth-submit,
-.auth-dev-button,
 .auth-google {
   display: flex;
   align-items: center;
@@ -6945,32 +6939,6 @@ main.auth-main {
   text-underline-offset: 4px;
   font-size: 13px;
 }
-.auth-dev-section {
-  border-top: 1px solid #ded2c3;
-  margin-top: 23px;
-  padding-top: 23px;
-}
-.auth-dev-label {
-  font-size: 12px;
-  color: #84715f;
-  margin: 0 0 10px;
-  letter-spacing: 0.3px;
-}
-.auth-dev-button {
-  background: #e5e5d6;
-  color: #505b3f;
-  border: 1px solid #d7d8c4;
-}
-.auth-dev-button:hover {
-  background: #dbdeca;
-}
-.auth-demo-note {
-  font-size: 12px;
-  color: #8a7764;
-  margin: 12px 0 0;
-  line-height: 1.5;
-  text-align: center;
-}
 .auth-account-link {
   display: flex;
   justify-content: center;
@@ -7020,10 +6988,6 @@ main.auth-main {
   .auth-form-wrap input {
     font-size: 16px;
   }
-  .auth-dev-section {
-    margin-top: 20px;
-    padding-top: 20px;
-  }
   .auth-footer {
     padding-top: 22px;
   }
@@ -7072,14 +7036,6 @@ main.auth-main {
   line-height: 1.5;
   margin: 16px 0;
   color: #756451;
-}
-.auth-demo-note,
-.auth-dev-label {
-  color: #756451;
-  font-size: 12px;
-}
-.auth-demo-note {
-  line-height: 1.6;
 }
 .auth-return,
 .auth-password-label button,
@@ -7152,13 +7108,8 @@ main.auth-main {
   .auth-form-wrap label {
     margin-top: 16px;
   }
-  .auth-dev-section {
-    margin-top: 16px;
-    padding-top: 17px;
-  }
   .auth-submit,
-  .auth-google,
-  .auth-dev-button {
+  .auth-google {
     min-height: 49px;
   }
   .auth-footer {

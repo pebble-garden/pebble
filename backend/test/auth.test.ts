@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto'
 import bcrypt from 'bcryptjs'
 import { createEmailVerificationToken } from 'better-auth/api'
 import { eq, sql } from 'drizzle-orm'
@@ -408,26 +409,36 @@ describe('changing the email', () => {
   })
 })
 
+type GoogleProfile = { sub: string, email: string, email_verified?: boolean, name?: string }
+
+/**
+ * Plays the browser at Google's consent page: Google returns to the callback with a code, and
+ * answers the code with `profile`. `started` carries the state cookie. Returns where it ends.
+ */
+async function returnFromGoogle(consentUrl: string, started: { headers: Headers }, profile: GoogleProfile) {
+  const consent = new URL(consentUrl)
+  expect(consent.origin + consent.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth')
+  expect(consent.searchParams.get('client_id')).toBe('google-client')
+  expect(consent.searchParams.get('redirect_uri')).toBe('http://app.test/api/auth/callback/google')
+
+  // Better Auth trades the code at Google's token endpoint and reads the profile from the id token.
+  const idToken = ['{"alg":"none"}', JSON.stringify({ email_verified: true, ...profile }), ''].map(part => Buffer.from(part).toString('base64url')).join('.')
+  const asked: string[] = []
+  vi.stubGlobal('fetch', async (url: string | URL | Request) => {
+    asked.push(String(url))
+    return Response.json({ access_token: 'access', token_type: 'Bearer', expires_in: 3600, id_token: idToken })
+  })
+  const landed = await withGoogle.app.request(`/api/auth/callback/google?code=code&state=${consent.searchParams.get('state')}`, { headers: { Cookie: cookieOf(started) } })
+  expect(asked).toEqual(['https://oauth2.googleapis.com/token'])
+  return landed
+}
+
 describe('Google sign-in', () => {
   const g = withGoogle
   /** Runs the redirect flow as a browser would, with Google answering `profile`. Returns where it ends. */
-  async function signInWithGoogle(profile: { sub: string, email: string, email_verified?: boolean, name?: string }) {
+  async function signInWithGoogle(profile: GoogleProfile) {
     const start = await g.request('POST', '/api/auth/sign-in/social', { headers: fromApp, body: { provider: 'google', callbackURL: '/home' } })
-    const consent = new URL(start.body.url)
-    expect(consent.origin + consent.pathname).toBe('https://accounts.google.com/o/oauth2/v2/auth')
-    expect(consent.searchParams.get('client_id')).toBe('google-client')
-    expect(consent.searchParams.get('redirect_uri')).toBe('http://app.test/api/auth/callback/google')
-
-    // Better Auth trades the code at Google's token endpoint and reads the profile from the id token.
-    const idToken = ['{"alg":"none"}', JSON.stringify({ email_verified: true, ...profile }), ''].map(part => Buffer.from(part).toString('base64url')).join('.')
-    const asked: string[] = []
-    vi.stubGlobal('fetch', async (url: string | URL | Request) => {
-      asked.push(String(url))
-      return Response.json({ access_token: 'access', token_type: 'Bearer', expires_in: 3600, id_token: idToken })
-    })
-    const landed = await g.app.request(`/api/auth/callback/google?code=code&state=${consent.searchParams.get('state')}`, { headers: { Cookie: cookieOf(start) } })
-    expect(asked).toEqual(['https://oauth2.googleapis.com/token'])
-    return landed
+    return returnFromGoogle(start.body.url, start, profile)
   }
   const signedInAs = async (landed: Response) => (await g.request('GET', '/api/auth/get-session', { headers: { Cookie: cookieOf(landed) } })).body?.user
 
@@ -500,6 +511,135 @@ describe('Google sign-in', () => {
   it('does not accept an id token posted by a client', async () => {
     const posted = await g.request('POST', '/api/auth/sign-in/social', { headers: fromApp, body: { provider: 'google', idToken: { token: 'a.b.c' } } })
     expect([posted.status, posted.body.code]).toEqual([404, 'ID_TOKEN_NOT_SUPPORTED'])
+  })
+})
+
+describe('Google sign-in in the Android app', () => {
+  const g = withGoogle
+  const SCHEME = 'garden.pebble.android'
+  const verifier = 'a-verifier-the-app-keeps-to-itself-0123456789'
+  const challengeOf = (value: string) => createHash('sha256').update(value).digest('base64url')
+  const fromNativeApp = { Origin: 'https://localhost' }
+
+  const start = (query: Record<string, string>) => g.app.request(`/api/auth/native/google?${new URLSearchParams(query)}`)
+
+  /** Runs the flow in the browser the app opened. Returns where the browser is sent at the end. */
+  async function signInInBrowser(profile: GoogleProfile, query: Record<string, string> = { scheme: SCHEME, challenge: challengeOf(verifier) }) {
+    const started = await start(query)
+    expect(started.status).toBe(302)
+    return returnFromGoogle(started.headers.get('Location')!, started, profile)
+  }
+
+  const returned = (landed: Response) => new URL(landed.headers.get('Location')!)
+  const exchange = (code: string, withVerifier = verifier) =>
+    g.request('POST', '/api/auth/native/google/exchange', { headers: fromNativeApp, body: { code, verifier: withVerifier } })
+
+  async function codeFor(profile: GoogleProfile) {
+    const landed = await signInInBrowser(profile)
+    const back = returned(landed)
+    expect(`${back.protocol}//${back.host}`).toBe(`${SCHEME}://google`)
+    return back.searchParams.get('code')!
+  }
+
+  it('returns to the app with a code that the app trades for a bearer token', async () => {
+    const landed = await signInInBrowser({ sub: 'g-1', email: 'ada@example.edu' })
+    expect(landed.status).toBe(302)
+    const back = returned(landed)
+    expect([back.protocol, back.host, [...back.searchParams.keys()]]).toEqual([`${SCHEME}:`, 'google', ['code']])
+    // The browser does not keep the session: no session cookie, and nothing in the address grants one.
+    expect(landed.headers.getSetCookie().filter(cookie => cookie.startsWith('pebble.session_token='))).toEqual([])
+
+    const traded = await exchange(back.searchParams.get('code')!)
+    expect(traded.status).toBe(200)
+    expect(traded.body).toMatchObject({ user: { email: 'ada@example.edu' } })
+    const token = traded.headers.get('set-auth-token')!
+    expect((await whoAmI(token)).body).toMatchObject({ id: traded.body.user.id })
+  })
+
+  it('returns to the scheme of the build that asked', async () => {
+    const landed = await signInInBrowser({ sub: 'g-2', email: 'ada@example.edu' }, { scheme: `${SCHEME}.dev`, challenge: challengeOf(verifier) })
+    expect(returned(landed).protocol).toBe(`${SCHEME}.dev:`)
+  })
+
+  it('only returns to the app\'s own schemes', async () => {
+    for (const scheme of ['https', 'evil.example', 'garden.pebble.android.evil', '']) {
+      const refused = await start({ scheme, challenge: challengeOf(verifier) })
+      expect(refused.status).toBe(400)
+      expect(refused.headers.get('Location')).toBeNull()
+    }
+    for (const challenge of ['', 'short', `${challengeOf(verifier)}=`]) {
+      expect((await start({ scheme: SCHEME, challenge })).status).toBe(400)
+    }
+  })
+
+  it('needs Google to be configured', async () => {
+    const refused = await h.app.request(`/api/auth/native/google?${new URLSearchParams({ scheme: SCHEME, challenge: challengeOf(verifier) })}`)
+    expect(refused.status).toBe(404)
+  })
+
+  it('takes each code once', async () => {
+    const code = await codeFor({ sub: 'g-3', email: 'ada@example.edu' })
+    expect((await exchange(code)).status).toBe(200)
+    const again = await exchange(code)
+    expect([again.status, again.body.code]).toEqual([400, 'INVALID_CODE'])
+    expect(again.headers.get('set-auth-token')).toBeNull()
+  })
+
+  it('takes a code only with the verifier its challenge was made from, and spends it on a wrong one', async () => {
+    const code = await codeFor({ sub: 'g-4', email: 'ada@example.edu' })
+    const wrong = await exchange(code, 'another-verifier-another-app-made-up-0123456789')
+    expect([wrong.status, wrong.body.code]).toEqual([400, 'INVALID_CODE'])
+    expect(wrong.headers.get('set-auth-token')).toBeNull()
+    expect((await exchange(code)).body.code).toBe('INVALID_CODE')
+    expect((await exchange('not-a-code')).body.code).toBe('INVALID_CODE')
+  })
+
+  it('expires a code after a minute', async () => {
+    const code = await codeFor({ sub: 'g-5', email: 'ada@example.edu' })
+    vi.useFakeTimers({ now: Date.now() + 61_000, toFake: ['Date'] })
+    try {
+      expect((await exchange(code)).body.code).toBe('INVALID_CODE')
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('stands for the one session it was made for, and is worthless once that session ends', async () => {
+    const first = await codeFor({ sub: 'g-6', email: 'ada@example.edu' })
+    const second = await codeFor({ sub: 'g-6', email: 'ada@example.edu' })
+    const [one, two] = [await exchange(first), await exchange(second)]
+    const sessionOf = async (token: string) => (await g.request('GET', '/api/auth/get-session', { token })).body.session.id
+    expect(await sessionOf(one.headers.get('set-auth-token')!)).not.toBe(await sessionOf(two.headers.get('set-auth-token')!))
+
+    const third = await codeFor({ sub: 'g-6', email: 'ada@example.edu' })
+    await g.db.delete(sessions)
+    expect((await exchange(third)).body.code).toBe('INVALID_CODE')
+  })
+
+  it('refuses a user who was banned after the code was made', async () => {
+    const code = await codeFor({ sub: 'g-7', email: 'ada@example.edu' })
+    await g.db.update(users).set({ bannedUntil: new Date(Date.now() + DAY) })
+    const refused = await exchange(code)
+    expect([refused.status, refused.body.code]).toEqual([403, 'USER_BANNED'])
+  })
+
+  it('returns a refused sign-in to the app with its reason', async () => {
+    await g.db.insert(users).values({ email: 'ada@example.edu' })
+    const landed = await signInInBrowser({ sub: 'g-8', email: 'ada@example.edu' })
+    expect(returned(landed).toString()).toBe(`${SCHEME}://google?error=account_not_linked`)
+    expect(await g.db.$count(sessions)).toBe(0)
+  })
+
+  it('leaves the web flow returning to the web app', async () => {
+    const started = await g.request('POST', '/api/auth/sign-in/social', { headers: fromApp, body: { provider: 'google', callbackURL: '/home' } })
+    const landed = await returnFromGoogle(started.body.url, started, { sub: 'g-9', email: 'ada@example.edu' })
+    expect(landed.headers.get('Location')).toBe('/home')
+    expect(landed.headers.getSetCookie().some(cookie => cookie.startsWith('pebble.session_token='))).toBe(true)
+  })
+
+  it('counts code trades against the sign-in limit', async () => {
+    for (let i = 0; i < 30; i++) expect((await exchange(`guess-${i}`)).status).toBe(400)
+    expect((await exchange('guess')).status).toBe(429)
   })
 })
 

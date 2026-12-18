@@ -2,6 +2,8 @@ import { useEffect, useLayoutEffect, useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { App } from '@capacitor/app'
 import { Browser } from '@capacitor/browser'
+import { authErrorCode, finishGoogleSignIn } from '../auth/auth-client'
+import { onGoogleSignInCancelled } from '../auth/native-google'
 import { isNative } from './native'
 
 // Screens that are open to a signed-out person. Back from them falls back to sign-in.
@@ -78,6 +80,32 @@ export default function NativeBridge() {
       live = false
       document.removeEventListener('click', onClick)
       void backListener.then(handle => handle.remove()).catch(() => {})
+    }
+  }, [])
+
+  // A Google sign-in comes back as an address the app is opened with, also when Android had
+  // stopped the app meanwhile. It ends on the page it started for, or on sign-in with the reason.
+  useEffect(() => {
+    if (!isNative()) return
+    let live = true
+    const failed = (code: string) => {
+      if (live) void Promise.resolve(router.current.navigate(`/login?${new URLSearchParams({ error: code })}`, { replace: true })).catch(() => {})
+    }
+    const opened = (url: string) => {
+      void finishGoogleSignIn(url).then(
+        returnTo => { if (live && returnTo !== null) void Promise.resolve(router.current.navigate(returnTo, { replace: true })).catch(() => {}) },
+        failure => failed(authErrorCode(failure) || 'unknown'),
+      )
+    }
+    const urlListener = App.addListener('appUrlOpen', ({ url }) => opened(url))
+    void urlListener.catch(() => {})
+    void App.getLaunchUrl().then(launch => { if (launch?.url) opened(launch.url) }).catch(() => {})
+    const stopCancel = onGoogleSignInCancelled(() => failed('google_cancelled'))
+
+    return () => {
+      live = false
+      stopCancel()
+      void urlListener.then(handle => handle.remove()).catch(() => {})
     }
   }, [])
 
