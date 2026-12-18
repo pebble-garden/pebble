@@ -315,3 +315,25 @@ Search locations and maps ([contract/matchmaking-safety.md](contract/matchmaking
   503 `geocoder_unavailable` when Photon fails.
 - **The legal pages credit OpenFreeMap, OpenMapTiles and OpenStreetMap.** The privacy section
   "Search maps and Google" still describes Google and must be rewritten.
+
+Events, event picks and push ([contract/social-events.md](contract/social-events.md),
+[contract/platform-auth.md](contract/platform-auth.md) for push):
+
+- **The events directory** (§1.5 E1, E2) is public and paged by cursor, `{ items, nextCursor,
+  categories }`, with camelCase fields; the site keeps its numbered pages. Distance comes from
+  PostGIS. The 503 "not configured" answer is gone, and a bad id answers 400.
+- **Event picks** (§1.7 P1) answer 404 instead of 403 for a conversation the viewer cannot use.
+  The 20-interest cap is gone (people with up to 30 interests got a 503), and so is the 5 s
+  timeout.
+- **SB Engaged ingestion** (§2.7, §3) runs as two scheduled jobs on pg-boss: `events-sync`
+  hourly at :17 and `events-photo-lookups` every 5 minutes. Ticketmaster and dining are dropped.
+  Posters are stored as URLs.
+- **Push devices** (platform-auth.md §4.1) require `platform` (`android` or `ios`), are rate
+  limited, and an account keeps its 10 most recent devices.
+- **Push delivery** (platform-auth.md §4.2, §4.3) is the scheduled job `push-dispatch`, every
+  minute, through FCM HTTP v1 with a service account from `FCM_SERVICE_ACCOUNT_JSON` (without it
+  nothing is sent). `FIREBASE_PROJECT_ID`, `PUSH_DISPATCH_ENABLED` and application default
+  credentials are gone. Retries back off (1, 2, 4, 8 minutes), and a notification that no longer
+  has a point when it is sent (a block, notifications off, a ban, a withdrawn request, a message
+  already read) is dropped. `dating_match` notifications are gone.
+- **The push setting** says "messages, connection requests and accepted requests".
