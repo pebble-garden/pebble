@@ -125,12 +125,6 @@ small,
   border: 1px solid var(--line);
   font-size: 20px;
 }
-.eyebrow {
-  font-size: 12px;
-  font-weight: 700;
-  letter-spacing: 2px;
-  text-transform: uppercase;
-}
 .shell {
   display: grid;
   grid-template-columns: 215px 1fr;
@@ -308,22 +302,6 @@ main {
   position: absolute;
   right: 20px;
   top: 20px;
-}
-.tabs {
-  display: flex;
-  gap: 7px;
-  margin-bottom: 25px;
-  flex-wrap: wrap;
-}
-.tabs button {
-  padding: 11px 20px;
-  border-radius: 30px;
-  border: 1px solid var(--line);
-  background: #fff;
-}
-.tabs button.active {
-  background: var(--green);
-  color: #fff;
 }
 .landing {
   max-width: 1280px;
@@ -746,9 +724,6 @@ dialog::backdrop {
   .pagehead h2 {
     font-size: 26px;
   }
-  .pagehead .eyebrow {
-    font-size: 12px;
-  }
   .hero {
     min-height: 400px;
     padding: 25px;
@@ -883,9 +858,6 @@ body {
 .top {
   background: #fff;
 }
-.eyebrow {
-  letter-spacing: 1.6px;
-}
 .hero {
   background: #e9eeff;
 }
@@ -974,9 +946,6 @@ body {
 }
 .person {
   background: #e7ecff;
-}
-.tabs button.active {
-  background: #191c24;
 }
 .bar i {
   background: #a9bafc;
@@ -1267,9 +1236,6 @@ button:disabled {
   margin-bottom: 23px;
   gap: 15px;
 }
-.discovertools .tabs {
-  margin: 0;
-}
 .text-link {
   font-size: 12px;
   color: var(--muted);
@@ -1361,19 +1327,6 @@ button:disabled {
 }
 .filter-content .mini {
   font-size: 12px;
-}
-.dating-tabs .tabs button {
-  border: 0;
-  background: transparent;
-  font-size: 12px;
-  padding: 8px 12px;
-}
-.dating-tabs .tabs button.active {
-  background: #e8edff;
-  color: #315cf6;
-}
-.dating-tabs .tabs {
-  margin-bottom: 17px;
 }
 .dating-focus {
   max-width: 550px;
@@ -1476,9 +1429,6 @@ button:disabled {
   .discovertools {
     margin-bottom: 18px;
     gap: 8px;
-  }
-  .discovertools .tabs button {
-    padding: 10px 19px;
   }
   .discovertools > .row {
     gap: 10px;
@@ -1585,10 +1535,6 @@ body {
   background: #e9e0cb;
   color: #73603c;
 }
-.tabs button {
-  background: #fffdf9;
-}
-.tabs button.active,
 nav button.active {
   background: #3d3833;
   color: #fffdf9;
@@ -1630,13 +1576,6 @@ select {
 input[type="range"],
 input[type="checkbox"] {
   accent-color: #9d503d;
-}
-.dating-tabs .tabs button {
-  background: transparent;
-}
-.dating-tabs .tabs button.active {
-  background: #eddfd1;
-  color: #85452f;
 }
 .status-dot.on {
   background: #a36147;
@@ -1983,13 +1922,6 @@ nav button.active .ui-icon {
 .contact-row.selected {
   background: #f3ebe1;
 }
-.contact-avatar {
-  width: 48px;
-  height: 48px;
-  border-radius: 50%;
-  flex-shrink: 0;
-  object-fit: cover;
-}
 .contact-copy {
   min-width: 0;
   flex: 1;
@@ -2061,18 +1993,6 @@ nav button.active .ui-icon {
   height: 100%;
   overflow: hidden;
 }
-.conversation-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 85px;
-  padding: 16px 22px;
-  border-bottom: 1px solid var(--line);
-}
-.conversation-header .contact-avatar {
-  width: 40px;
-  height: 40px;
-}
 .chat-identity {
   flex: 1;
   min-width: 0;
@@ -2080,12 +2000,6 @@ nav button.active .ui-icon {
 }
 .chat-identity .connection-kind {
   margin-top: 4px;
-}
-.conversation-header .round {
-  width: 36px;
-  height: 36px;
-  border: 0;
-  background: transparent;
 }
 .chat-back {
   display: none;
@@ -2203,7 +2117,6 @@ nav button.active .ui-icon {
   .contact-row {
     padding: 15px 12px;
   }
-  .conversation-header,
   .chat-history {
     padding: 16px;
   }
@@ -2244,10 +2157,6 @@ nav button.active .ui-icon {
   .contact-row.selected {
     background: transparent;
   }
-  .contact-avatar {
-    width: 52px;
-    height: 52px;
-  }
   .contact-top b {
     font-size: 15px;
   }
@@ -2275,11 +2184,6 @@ nav button.active .ui-icon {
     background: #fffdf9;
     border: 1px solid var(--line);
     border-radius: 18px;
-  }
-  .conversation-header {
-    padding: 12px;
-    gap: 10px;
-    min-height: 75px;
   }
   .chat-back {
     display: grid;

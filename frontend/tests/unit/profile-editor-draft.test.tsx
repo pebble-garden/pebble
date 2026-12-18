@@ -28,7 +28,7 @@ beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
   HTMLDialogElement.prototype.close = function close() { this.removeAttribute('open'); };
   Element.prototype.scrollIntoView = vi.fn();
-  mocks.current = { account: accountFixture({ username: 'synthetic', displayName: 'Synthetic', bio: 'Hi' }), session: { user: { id: 'owner' }, access_token: 'token' }, busy: false, available: true, error: '', saveProfile: vi.fn(async () => true), reload: vi.fn() };
+  mocks.current = { account: accountFixture({ username: 'synthetic', displayName: 'Synthetic', bio: 'Hi' }), session: { user: { id: 'owner' } }, busy: false, available: true, error: '', saveProfile: vi.fn(async () => true), reload: vi.fn() };
   mocks.facts = { details: { revision: 3, facts: { education: 'UC Berkeley', occupation: 'Barista', languages: [], visibility: { education: true, occupation: true, languages: false } } }, canWrite: true, busy: false, reload: vi.fn(), save: vi.fn(async () => true) };
 });
 afterEach(() => { cleanup(); vi.clearAllMocks(); });

@@ -16,7 +16,7 @@ const fetchMock = vi.fn(async (url: string, request: RequestInit) => {
 const calls = () => fetchMock.mock.calls.map(([url, request]) => [request.method, url, request.body === undefined ? undefined : JSON.parse(String(request.body))])
 const refused = (status: number, code: string, headers?: Record<string, string>) => Response.json({ code, message: `Better Auth says ${code}` }, { status, headers })
 const signedIn = (id: string) => Response.json({ session: { id: `session-${id}` }, user: { id, email: `${id}@example.test` } })
-const session = (id: string) => ({ user: { id, email: `${id}@example.test` }, access_token: id })
+const session = (id: string) => ({ user: { id, email: `${id}@example.test` } })
 
 beforeEach(() => {
   platform.native = false

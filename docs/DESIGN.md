@@ -104,7 +104,7 @@ dialogs.
 Direct Friends and Dating chats show up to three event picks in a tray under the
 chat header. It tucks into a chip once both people are talking, disappears later
 and reopens from ••• → Event ideas. A pick opens the full event as a deeper
-screen; Send shares it as an event card. See `docs/event-picks.md`.
+screen; Send shares it as an event card.
 
 Messages uses inbox/chat columns on desktop and a single selected pane on mobile.
 The message history scrolls independently of its composer. Forms must fit 320px,
@@ -197,8 +197,8 @@ the device location. The person confirms the search area before it is saved.
 
 ## Real data and service states
 
-The API owns authentication, and its realtime socket delivers private messaging change notifications. Existing Express `/api` contracts own account,
-preferences, matching, events, connections, messages, photos and safety receipts.
+The API owns authentication, and its realtime socket delivers private messaging change notifications. Its `/api` routes, with
+the contracts in `shared/`, own account, preferences, matching, events, connections, messages, photos and safety receipts.
 Do not turn fixtures into apparently real people, notifications or saved settings.
 Loading, empty, unavailable, conflict and unconfirmed-write states stay distinct.
 A failed write never establishes success. Versioned resources retain their existing
@@ -208,8 +208,8 @@ Finishing Friends or Dating setup starts discovery for that mode. State the
 visibility change on the final action and preserve existing privacy choices.
 Dating drafts and search-area confirmations do not start discovery by themselves.
 Device location requires an explicit action;
-Profile home and per-mode search areas stay separate. Interests and weekly
-availability use one canonical Profile resource.
+Profile home and per-mode search areas stay separate. Interests belong to the
+profile; the time zone, the sharing choice and weekly free times to the schedule.
 
 Dating targets derive from clear gender/sexuality labels with reciprocal checks;
 only ambiguous/nonbinary combinations require clarification. Interests are capped
@@ -243,14 +243,13 @@ rewards fail closed when the service is unavailable; no local currency fallback.
 New account gardens start blank with one Pebble. Landscape stays fixed; decorations
 can be dragged. Reset refunds actual regular purchases and returns collected rocks
 to free inventory without refunding or rerolling unlocks. Previous device saves
-are retained but are not imported as trusted ownership or currency. Development
-funds enter an explicitly labeled temporary preview, never the account wallet.
-Unsupported planning, provider sessions, support delivery, account export and account deletion must not
+are retained but are not imported as trusted ownership or currency.
+Unsupported planning, provider sessions, support delivery and account export must not
 show simulated success. Use the existing policy contact for manual data requests.
 
 ## Prototype parity and age visibility
 
 The approved initial release is 18+ across the app. Onboarding/profile
-save reject under-18 birthdays; database writes enforce the same boundary. Saved
+save reject under-18 birthdays; the API enforces the same boundary. Saved
 birthdate corrections require support. Presentation checks never replace backend
 authorization. Do not weaken backend guards in a visual parity change.

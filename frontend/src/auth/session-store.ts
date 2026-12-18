@@ -1,10 +1,5 @@
-/**
- * The signed-in account as `GET /api/auth/get-session` last described it. `access_token` repeats
- * the user's id and is no credential. The feature clients that take a `token` argument key their
- * work on it and send it as a bearer value, which the API ignores: it authenticates a browser's
- * request by the session cookie.
- */
-export type Session = { user: { id: string; email: string }; access_token: string }
+/** The signed-in account as `GET /api/auth/get-session` last described it. */
+export type Session = { user: { id: string; email: string } }
 
 type State = { session: Session | null; ready: boolean }
 
@@ -23,7 +18,7 @@ export function subscribeSession(listener: () => void) {
 }
 
 const same = (a: Session | null, b: Session | null) =>
-  a === b || (!!a && !!b && a.access_token === b.access_token && a.user.id === b.user.id && a.user.email === b.user.email)
+  a === b || (!!a && !!b && a.user.id === b.user.id && a.user.email === b.user.email)
 
 /**
  * Records an answer about the session. A change after the first answer is announced to this

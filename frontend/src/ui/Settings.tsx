@@ -8,13 +8,14 @@ import { validPassword } from "../auth/credential-policy";
 import { useSettings } from "../features/account/useSettings";
 import { PushNotificationsToggle } from "../features/account/PushNotificationsToggle";
 import { useAction } from "./hooks";
-import { ErrorMessage, Icon, ResourceState } from "./common";
+import { ErrorMessage, Icon, Modal, ResourceState } from "./common";
 import { useCurrent } from "./current";
 import { Blocklist } from "./Safety";
 import { settingsCategories } from './settings-navigation';
 import { MatchingSchedule } from './MatchingSchedule';
 import { PageSkeleton } from './loading/PageSkeleton';
 import { toast } from './feedback';
+import { DeleteAccountPanel } from '../features/account/DeleteAccountPanel';
 
 type SwitchName = Exclude<keyof SettingsValues, 'availability'>;
 // `availability` is stored but nothing reads it, so it has no switch: the schedule's own switch
@@ -116,7 +117,8 @@ function Credentials() {
     [confirmation, setConfirmation] = useState(""),
     [notice, setNotice] = useState(""),
     [methods, setMethods] = useState<string[] | null>(null),
-    [unavailable, setUnavailable] = useState(false);
+    [unavailable, setUnavailable] = useState(false),
+    [deleting, setDeleting] = useState(false);
   const address = current.session.user.email;
   useEffect(() => {
     let live = true;
@@ -219,6 +221,8 @@ function Credentials() {
       <ErrorMessage>{action.error}</ErrorMessage>
       {notice && <p role="status">{notice}</p>}
       <Link className="account-row" to="/logout"><span><b>Sign out</b><small>End your session on this device</small></span><Icon name="ChevronRight"/></Link>
+      <button type="button" className="account-row" onClick={() => setDeleting(true)}><span><b>Delete account</b><small>Permanently remove your account</small></span><Icon name="ChevronRight"/></button>
+      {deleting && <Modal variant="sheet" title="Delete account" close={() => setDeleting(false)}><DeleteAccountPanel close={() => setDeleting(false)} /></Modal>}
     </section>
   );
 }

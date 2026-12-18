@@ -33,7 +33,7 @@ it('says nothing until the API has answered, then gives every reader the same ac
   expect(checks()).toBe(1)
   expect(fetchMock).toHaveBeenCalledWith('/api/auth/get-session', expect.objectContaining({ method: 'GET', credentials: 'same-origin', headers: {} }))
   // Only what the app reads is kept: the user's id and email, never Better Auth's session token.
-  expect(sessionState().session).toEqual({ user: { id: 'account-a', email: 'account-a@example.test' }, access_token: 'account-a' })
+  expect(sessionState().session).toEqual({ user: { id: 'account-a', email: 'account-a@example.test' } })
 })
 
 it('asks again when the app returns to the foreground and when the network returns', async () => {

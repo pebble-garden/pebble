@@ -5,7 +5,7 @@ import { ActionButton } from '../../ui/common'
 import { deleteMyAccount } from './account-client'
 import './delete-account.css'
 
-export const DELETE_CONFIRM_WORD = 'DELETE'
+const DELETE_CONFIRM_WORD = 'DELETE'
 
 // Content for a modal: explains what deletion does and requires the user to type DELETE.
 export function DeleteAccountPanel({ close }: { close: () => void }) {

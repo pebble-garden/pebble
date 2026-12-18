@@ -23,9 +23,6 @@
   margin-bottom: 25px;
   gap: 16px;
 }
-.account-page .pagehead .eyebrow:empty {
-  display: none;
-}
 .account-page .pagehead h2 {
   font-size: 30px;
   margin: 0;

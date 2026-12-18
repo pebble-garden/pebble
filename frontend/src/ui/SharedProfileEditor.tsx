@@ -7,6 +7,7 @@ import { useCurrent } from './current'
 import { useAction } from './hooks'
 import { Interests } from './Profile'
 import { MatchingSchedule } from './MatchingSchedule'
+import { FreeTimes } from './FreeTimes'
 
 // Edit canonical profile fields without leaving the matching task that opened them.
 export function SharedProfileEditor({ field, close }: { field: 'interests' | 'availability'; close: () => void }) {
@@ -36,9 +37,10 @@ export function SharedProfileEditor({ field, close }: { field: 'interests' | 'av
     }}>
       {field === 'interests' && <fieldset disabled={busy || !current.available}><Interests value={interests} change={setInterests}/></fieldset>}
       {field === 'availability' && <>
-        <p className="account-note">Timezone and sharing changes save immediately. Save changes applies your weekly time windows.</p>
+        <p className="account-note">Timezone and sharing changes save immediately. Save free times applies your weekly times.</p>
         <MatchingSchedule compact disabled={action.busy || current.busy}
           onBusyChange={setScheduleBusy} onSaved={() => window.dispatchEvent(new Event('pebble:matching-changed'))}/>
+        <FreeTimes disabled={action.busy || current.busy} onSaved={() => window.dispatchEvent(new Event('pebble:matching-changed'))}/>
       </>}
       <ErrorMessage>{action.error || current.error}</ErrorMessage>
       {current.error && <ActionButton secondary disabled={busy} onClick={current.reload}>Reload profile</ActionButton>}

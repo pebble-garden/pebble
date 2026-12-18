@@ -38,7 +38,7 @@ it('sends a message with its request id, records a read position and answers wit
 
 it('says who is typing only for the account that was typing', async () => {
   fetchMock.mockImplementation(async () => new Response(null, { status: 204 }))
-  setSession({ user: { id: me, email: 'me@example.test' }, access_token: 'token' })
+  setSession({ user: { id: me, email: 'me@example.test' } })
   const signal = new AbortController().signal
   expect(await messaging.typing(chat, true, { expectedUserId: me, signal })).toBeNull()
   expect(sent()).toEqual([['POST', `/api/conversations/${chat}/typing`, JSON.stringify({ typing: true })]])

@@ -7,7 +7,7 @@ import { ApiRequestError, authorizedRequest } from '../../auth/authorizedRequest
 // makes them too.
 
 /** How many events one page of the directory shows. */
-export const EVENTS_PAGE_SIZE = 12
+const EVENTS_PAGE_SIZE = 12
 
 const UNAVAILABLE = 'Events are unavailable. Try again.'
 

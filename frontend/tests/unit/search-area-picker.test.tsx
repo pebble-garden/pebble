@@ -44,7 +44,7 @@ const api = {
   requests: [] as { method: string; url: string; body: Record<string, unknown> | undefined }[],
 }
 const asked = (url: string) => api.requests.filter(request => request.url === url)
-const current = { session: { user: { id: 'user-1', email: 'pat@example.test' }, access_token: 'user-1' }, busy: false, available: true }
+const current = { session: { user: { id: 'user-1', email: 'pat@example.test' } }, busy: false, available: true }
 
 beforeEach(() => {
   Object.assign(api, { saved: () => Response.json(saved), named: () => Response.json({ areaLabel: 'Stony Brook, NY' }), requests: [] })

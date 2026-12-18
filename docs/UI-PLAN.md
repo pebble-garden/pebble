@@ -4,8 +4,8 @@ The `yz/prototype-integration` working tree brings the service-connected alterna
 frontend into parity with the finalized, read-only `Pebble-Garden-Asset-Work`.
 `docs/DESIGN.md` is the product-design authority. `frontend/src/main.tsx` now loads the
 shared React screens in `frontend/src/ui/`. Web routes live in `frontend/src/web/App.tsx`; mobile
-routes live in `frontend/src/mobile/App.tsx`. The `dev` branch publishes separate sandbox-backed
-web/mobile builds; `main` publishes production web. See `docs/deployment.md`.
+routes live in `frontend/src/mobile/App.tsx`. Production serves both builds from the `web` image;
+see `docs/DEPLOY.md`.
 The standalone reference is not the application entry.
 
 ## Task-flow review (November 18, 2026)
@@ -46,7 +46,7 @@ reference exists; Profile home does not stand in for an unconfirmed search area.
 | Route | Current behavior |
 | --- | --- |
 | Web `/`, `/welcome` | Desktop-first landing matching the supplied HTML; `/welcome` redirects to `/`. No Sign in link; Android badge opens `https://play.google.com/store/apps`; iOS is coming soon. The existing `/#install` anchor targets store badges. Profile and Garden previews are local examples with no account writes. |
-| Mobile `/`, `/welcome` | Signed-out entry opens login; signed-in entry opens Garden after account readiness |
+| Mobile `/`, `/welcome` | Signed-out entry opens login; signed-in entry opens Discover after account readiness |
 | `/login`, `/register` | Email and password sign-in and sign-up through the API. Google sign-in on the web when the API offers it; a failed one returns to `/login?error=…` |
 | `/auth/confirm`, `/auth/reset`, `/auth/email-change` | The pages mailed links open: account confirmation, password reset and both steps of an email change. Each takes its token out of the address bar and acts only when its button is pressed |
 | `/auth/forgot-password`, `/forgot-password` | Real recovery email request |
@@ -56,7 +56,7 @@ reference exists; Profile home does not stand in for an unconfirmed search area.
 | `/events`, `/events/:id` | API listings and event details |
 | Web `/explore`, `/explore/:id` | Public event reads with an installation link |
 | `/messages`, `/messages/chat?conversation=…` | Saved inbox, history, read state and idempotent sends |
-| `/messages/chat` event picks | Direct chats read `GET /api/event-picks/:conversationId` (service-role pool, `event-picks-v1` ranking). Picks tuck away as the chat grows; Send posts an ordinary message drawn as an event card. See `docs/event-picks.md`. |
+| `/messages/chat` event picks | Direct chats read `GET /api/event-picks/:conversationId` (`event-picks-v1` ranking in `backend/src/event-picks/`). Picks tuck away as the chat grows; Send posts an ordinary message drawn as an event card. |
 | `/messages/requests` | Standalone private requests view; live acceptance, decline and safety; Close returns to Messages |
 | `/profile` | Prototype overview, saved-profile Preview, Settings gear, identity/interests/adult Dating editors and search-preference links. URL-selected editor tabs support Back/Forward. `?section=settings` contains the five existing settings categories and sign-out; category Back returns there. |
 | `/settings` | Legacy redirect to the Profile Settings hub; existing `?section=…` links still open the corresponding section. |
@@ -70,7 +70,7 @@ browser caches cannot credit a wallet or restore over a newer account change.
 Edits wait for confirmed account state and fail closed when the service is
 unavailable.
 Previous device saves remain untouched and are not imported as trusted currency
-or ownership. Development funds remain explicitly temporary previews.
+or ownership.
 Garden re-entry reuses a confirmed in-memory account snapshot for up to 30 seconds.
 Concurrent refresh requests share one read, but a queued mutation fences off any
 earlier shared refresh. Explicit refresh, focus/storage notifications and expired
@@ -110,7 +110,7 @@ it and Save changes performs the revisioned photo write after profile/detail
 saves. These resources are not an atomic transaction; partial or uncertain saves
 stay explicit and require read-only reconciliation before another photo write.
 Manage photos saves individual adds, removals and moves as they happen. Its
-four-photo limit and revision checks are enforced by the database. The first
+four-photo limit and revision checks are enforced by the API. The first
 photo supplies existing avatars and matching readiness. Gallery metadata and
 individual photo reads use the existing private photo audience rules.
 Timezone/sharing controls retain their separately labeled immediate-save behavior
@@ -136,8 +136,9 @@ Cached request lists and chat histories remain visible during refresh, while the
 write controls wait for fresh permissions. Editable settings, consent actions,
 request allowances and mutation readbacks retain their canonical server checks.
 
-Keep the existing browser clients and shared schema validation. Use bearer tokens
-for private API calls; use no database tables or privileged keys in the browser.
+Keep the existing browser clients and shared schema validation. A browser authenticates
+with the session cookie and the Android app with a bearer token; neither holds database
+access or privileged keys.
 Versioned preference writes keep their compare-and-swap/readback behavior. Failed
 or uncertain mutations require read-only reconciliation before another write.
 Message retries reuse the same client request ID.
@@ -168,16 +169,14 @@ A conversation is shown only while the two people are connected and neither has
 blocked the other. After that it leaves the inbox, and an open chat says the
 conversation is unavailable and shows no messages; the history returns if the two
 connect again.
-The one-interest readiness policy requires additive migration
-`20261101000000_one_interest_minimum.sql` on existing databases before rolling out
-the relaxed client rule. Existing profiles remain intact; five-total/two-custom
-caps and matchmaking weights are unchanged. Shared-interest badges use scoring's
+Profiles need one interest to be ready; the five-total/two-custom caps and matchmaking
+weights are unchanged. Shared-interest badges use scoring's
 normalization/aliases and count distinct shared topics.
 Friends reads an owner-only setup status before requesting recommendations. It
 shows specific guidance for the supported age range (18–99), disabled discovery,
 missing preferences, or a search area that needs confirmation. Eligibility changes
 during scoring return a setup conflict and recheck status, rather than a generic
-server error. This requires `20261030000200_friends_discovery_status.sql`.
+server error.
 Friends and Dating show a focused setup flow for missing prerequisites. Both
 reuse the saved interest and photo. Each mode confirms its own area and starts
 discovery on its labeled final action. Expired areas and
@@ -196,14 +195,8 @@ requests. Sending remains blocked while allowance reads are pending or failed;
 availability is checked again on focus and when the next slot opens. A cancelled
 or declined request still counts toward the ten.
 
-This merge candidate retains latest dev API/schema and deployment configuration,
-including session-scoped query caching, request allowance and readiness checks.
-The Garden and profile parity layers are combined with those features. No SQL was installed and no deployment was performed.
-Optional capabilities remain unavailable if the target backend has not activated
-them. No new backend contracts were invented for the demo’s unsupported features.
+No backend contracts were invented for the demo’s unsupported features.
 
-Verification covers retained backend/client tests and a replacement browser suite
-in `frontend/tests/browser/wiring.spec.ts`. The retired screen-specific suites were removed
-with their implementations; account, preference, API and database contract tests
-remain. Browser fixtures establish request/response integration, not live database
-or hosted provider acceptance. See `docs/FRONTEND-WIRING.md` for validation scope.
+Verification is the frontend unit suite in `frontend/tests/unit/`, the backend’s HTTP tests
+against real Postgres, and the product builds. There is no browser suite in the repo; the
+`/qa` skill in `.claude/skills/qa/` drives the running app in a real browser.

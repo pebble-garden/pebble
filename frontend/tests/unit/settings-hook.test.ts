@@ -9,7 +9,7 @@ const UNREAD = 'Detailed preferences are unavailable. Last confirmed values, if 
 const CHANGED = 'Saved preferences changed. Reload saved preferences to replace this draft before saving.'
 const UNCONFIRMED = 'Detailed preferences save could not be confirmed. Reload saved preferences to reconcile before saving again.'
 
-const signIn = (id: string) => setSession({ user: { id, email: `${id}@example.test` }, access_token: id })
+const signIn = (id: string) => setSession({ user: { id, email: `${id}@example.test` } })
 let api: ReturnType<typeof settingsApi>
 beforeEach(() => { api = settingsApi(); signIn('first') })
 afterEach(() => { cleanup(); setSession(null); vi.unstubAllGlobals() })

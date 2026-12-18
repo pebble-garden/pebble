@@ -20,7 +20,6 @@ vi.mock('@capacitor/push-notifications', () => ({ PushNotifications: { unregiste
 vi.mock('../../src/platform/native', () => ({ isNative: () => mocks.native }))
 vi.mock('../../src/platform/NativeBridge', () => ({ default: () => null }))
 vi.mock('../../src/platform/PushBridge', () => ({ default: () => null }))
-vi.mock('../../src/supabase', () => ({ supabase: null }))
 vi.mock('../../src/ui/Auth', () => ({ Auth: () => <h1>Login</h1>, ConfirmEmail: () => null, ConfirmEmailChange: () => null, ResetPassword: () => null }))
 
 function Location() { return <output aria-label="Current URL">{useLocation().pathname}</output> }
@@ -47,7 +46,7 @@ beforeEach(() => {
   localStorage.setItem('pebble.push.token', 'fixture-device-token')
   localStorage.setItem('pebble.push.enabled.fixture-user', '1')
   rememberSessionToken('fixture-session-token')
-  setSession({ user, access_token: user.id })
+  setSession({ user })
 })
 afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllEnvs(); setSession(null); localStorage.clear() })
 

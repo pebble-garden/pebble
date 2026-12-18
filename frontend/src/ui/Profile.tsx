@@ -8,6 +8,7 @@ import { canShowDating } from './age-visibility'
 import { PageSkeleton } from './loading/PageSkeleton'
 import './parity-account.css'
 import { MatchingSchedule } from './MatchingSchedule';
+import { FreeTimes } from './FreeTimes';
 import { DatingPreferencesPanel } from './Preferences';
 import { useContext, useEffect, useId, useImperativeHandle, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from "react";
 import { Link, Navigate, UNSAFE_DataRouterContext, useBlocker, useNavigate, useSearchParams } from "react-router";
@@ -559,6 +560,7 @@ function ProfileDraft({ initial, initialFacts, factsResource, section, done, dra
       </form>
       {section === 'interests' && <><div className="account-divider"/><h3 className="account-section-label">Weekly availability</h3></>}
       {section === 'interests' && <MatchingSchedule compact disabled={busy} onSaved={() => window.dispatchEvent(new Event('pebble:matching-changed'))}/>}
+      {section === 'interests' && <FreeTimes disabled={busy} onSaved={() => window.dispatchEvent(new Event('pebble:matching-changed'))}/>}
       {current.error && <ActionButton secondary onClick={current.reload}>Reload account and replace draft before saving again</ActionButton>}
       {!factsResource.canWrite && <ActionButton secondary disabled={busy} onClick={() => { void factsResource.reload().then(saved => { if (saved) { setFacts(structuredClone(saved.facts)); setError(''); } }); }}>Reload saved optional details to replace this draft</ActionButton>}
     </div>

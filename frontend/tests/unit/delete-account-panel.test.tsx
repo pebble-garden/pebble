@@ -10,7 +10,7 @@ vi.mock('../../src/features/account/account-client', () => ({ deleteMyAccount: m
 beforeEach(() => {
   mocks.remove.mockReset().mockResolvedValue(undefined)
   rememberSessionToken('fixture-session-token')
-  setSession({ user: { id: 'fixture-user', email: 'fixture@example.test' }, access_token: 'fixture-user' })
+  setSession({ user: { id: 'fixture-user', email: 'fixture@example.test' } })
 })
 afterEach(() => { cleanup(); setSession(null); localStorage.clear() })
 

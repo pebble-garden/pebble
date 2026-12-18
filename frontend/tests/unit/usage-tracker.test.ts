@@ -5,7 +5,7 @@ import { trackProfileOpen, useUsageHeartbeat } from '../../src/features/usage/tr
 
 const calls = vi.fn<(url: RequestInfo | URL, init?: RequestInit) => Promise<Response>>(async () => new Response(null, { status: 204 }))
 const sent = () => calls.mock.calls.map(([url, init]) => `${init?.method} ${String(url)}`)
-const signIn = (id: string) => setSession({ user: { id, email: `${id}@example.test` }, access_token: id })
+const signIn = (id: string) => setSession({ user: { id, email: `${id}@example.test` } })
 function show(visible: boolean) {
   vi.spyOn(document, 'visibilityState', 'get').mockReturnValue(visible ? 'visible' : 'hidden')
   document.dispatchEvent(new Event('visibilitychange'))

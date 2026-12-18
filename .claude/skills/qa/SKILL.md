@@ -21,11 +21,14 @@ given: `AUTH MSG MATCH`. `all` means all six.
 
 ## 1. Prepare
 
-1. Make sure the local stack is up: Supabase containers running and the dev server answering on
-   http://127.0.0.1:3000 (start `pnpm dev` in the background if not).
-2. Reset the local database to the seed so every run starts from the same data:
-   `pnpm supabase db reset`, then `rm -rf qa/.sessions` (tokens from the old database are invalid).
-   If `EVENTS` is in the run, insert the sample listings from areas.md.
+1. Make sure the local stack is up: the Compose `db` and `mail` services, the API on
+   http://127.0.0.1:3001 and both Vite entries (web on 3000, the signed-in app on 3002). Start
+   `pnpm dev` in the background if they are not.
+2. Start every run from an empty database of its own, so runs do not see each other's data: create
+   one (`create database pebble_qa_<run>`), point `DATABASE_URL` in `.env` at it, run
+   `pnpm --filter @pebble/backend migrate` and restart the API. Then create the users from
+   areas.md with `createUser()` from the helper, and the relationships areas.md lists through the
+   app. The API fetches SB Engaged events by itself shortly after it starts.
 3. Create the run folder `qa/runs/<YYYY-MM-DD-HHMM>/` with `findings/`, `screenshots/`, `scratch/`.
 4. Smoke-test the helper once: `node .claude/skills/qa/scripts/qa-browser.mjs look alice /messages 390x844`.
 

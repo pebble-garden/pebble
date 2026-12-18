@@ -14,7 +14,7 @@ const owner = 'gardener'
 let api: ReturnType<typeof gardenApi>
 /** Signs `id` in: the session requests go out under, the account the screen is for, and the one Garden that is kept. */
 function signIn(id: string) {
-  setSession({ user: { id, email: `${id}@example.test` }, access_token: id })
+  setSession({ user: { id, email: `${id}@example.test` } })
   current.owner = id
   retainGardenFor(id)
 }
@@ -289,7 +289,7 @@ it('withdraws Undo once the Garden changed somewhere else, and sends nothing', a
 
 it('sends nothing under another account’s session, even before the screen has caught up with the switch', async () => {
   await refreshGarden(owner)
-  setSession({ user: { id: 'other', email: 'other@example.test' }, access_token: 'other' })
+  setSession({ user: { id: 'other', email: 'other@example.test' } })
   expect((await updateGarden(owner, { type: 'build', id: 'bench' })).cancelled).toBe(true)
   expect(api.state.calls).toHaveLength(1)
   expect(gardenFor(owner).error).toBe(UNCONFIRMED)

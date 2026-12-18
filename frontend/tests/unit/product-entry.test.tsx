@@ -4,7 +4,6 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import Web from '../../src/web/App'
 import Mobile from '../../src/mobile/App'
 
-vi.mock('../../src/supabase', () => ({ supabase: null }))
 
 function Location() {
   return <output aria-label="Current URL">{useLocation().pathname}</output>

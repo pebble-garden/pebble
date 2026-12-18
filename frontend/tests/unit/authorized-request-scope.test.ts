@@ -6,7 +6,7 @@ import { endSession, rememberSessionToken, sessionState, sessionToken, setSessio
 const platform = vi.hoisted(() => ({ native: false }))
 vi.mock('../../src/platform/native', () => ({ apiUrl: (path: string) => `https://api.fixture.invalid${path}`, isNative: () => platform.native }))
 
-const account = (id: string): Session => ({ user: { id, email: `${id}@example.test` }, access_token: id })
+const account = (id: string): Session => ({ user: { id, email: `${id}@example.test` } })
 const signedOut = (code = 'unauthenticated') => Response.json(
   code === 'unauthenticated' ? { error: { code, message: 'Sign in to continue.' } } : { code, message: 'Unauthorized' },
   { status: 401 },

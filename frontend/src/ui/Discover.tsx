@@ -204,7 +204,7 @@ function Feed({mode,enabled,visible,revision,allowance,refreshStatus,openFilters
   {!deck.cards.length && deck.canUndo && <ActionButton secondary onClick={deck.undo}>Undo skip</ActionButton>}
  </>
 }
-function Friends({revision,allowance,visible,openFilters}:{revision:string;allowance:RequestAllowanceControl;visible:boolean;openFilters:()=>void}){
+function Friends({revision,allowance,visible,openFilters,setupSaved}:{revision:string;allowance:RequestAllowanceControl;visible:boolean;openFilters:()=>void;setupSaved:()=>void}){
  const [setup,setSetup]=useState(false),current=useCurrent()
  const status=useLoad(useCallback(signal=>{void revision;return friendsClient.status(signal)},[revision]))
  const saved=useSettings(current.session.user.id),settings=saved.settings
@@ -218,9 +218,9 @@ function Friends({revision,allowance,visible,openFilters}:{revision:string;allow
   return <><ResourceState loading={status.loading} error={status.error} reload={status.reload} skeleton={<PageSkeleton view="discover" label="Checking Friends setup"/>}/>
   {status.value&&!status.value.eligible&&!(status.value.reason==='discovery_off'&&saved.loading&&!settings)&&<section className="friends-waiting"><Icon name="Friends"/><h2>{guidance.title}</h2><p>{guidance.text}</p>{guidance.to?<Link className="btn light" to={guidance.to}>{guidance.label}</Link>:<ActionButton onClick={()=>setSetup(true)}>{guidance.label}</ActionButton>}</section>}
  <Feed visible={visible} allowance={allowance} openFilters={openFilters} mode="Friends" enabled={status.value?.eligible===true} revision={revision} refreshStatus={status.reload}/>
- {setup&&<MatchingSetup mode="friends" close={()=>{setSetup(false);status.reload()}} done={()=>{setSetup(false);status.reload()}}/>}</>
+ {setup&&<MatchingSetup mode="friends" close={()=>{setSetup(false);status.reload()}} done={()=>{setSetup(false);status.reload();setupSaved()}}/>}</>
 }
-function Dating({revision,allowance,visible,openFilters}:{revision:string;allowance:RequestAllowanceControl;visible:boolean;openFilters:()=>void}){
+function Dating({revision,allowance,visible,openFilters,setupSaved}:{revision:string;allowance:RequestAllowanceControl;visible:boolean;openFilters:()=>void;setupSaved:()=>void}){
  const runtime=useLoad(useCallback(signal=>{void revision;return datingClient.status(signal)},[revision])), action=useAction()
  const [uncertain,setUncertain]=useState(false),[setup,setSetup]=useState(false),manual=useRef(false)
  useEffect(()=>{if(manual.current&&runtime.value){manual.current=false;setUncertain(false)}},[runtime.value])
@@ -237,7 +237,7 @@ function Dating({revision,allowance,visible,openFilters}:{revision:string;allowa
  <Feed visible={visible} allowance={allowance} openFilters={openFilters} mode="Dating" enabled={!!value&&!blocker&&!uncertain} revision={`${revision}:${value?.revision??0}`} refreshStatus={runtime.reload}/>
  <div className="match-actions">{value&&(value.enabled||blocker==='paused')&&<ActionButton disabled={action.busy||uncertain} onClick={()=>void toggle()}>{value.enabled?'Pause Dating':'Start Dating discovery'}</ActionButton>}
  {uncertain&&<ActionButton secondary disabled={action.busy||runtime.loading} onClick={()=>{manual.current=true;runtime.reload()}}>Refresh Dating status</ActionButton>}</div>
- {setup&&<MatchingSetup mode="dating" close={()=>{setSetup(false);runtime.reload()}} done={()=>{setSetup(false);runtime.reload()}}/>}
+ {setup&&<MatchingSetup mode="dating" close={()=>{setSetup(false);runtime.reload()}} done={()=>{setSetup(false);runtime.reload();setupSaved()}}/>}
  {uncertain&&<p role="status">Participation is unconfirmed. Refresh Dating status before another change.</p>}</>
 }
 export function Discover(){
@@ -261,7 +261,7 @@ export function Discover(){
   }, [mode, epoch]));
   const revision=JSON.stringify([epoch,current.account?.profile])
   return <div className="discovery-page"><div className="discoverhead"><h2>Discover</h2><button className={`area-link ${!area.loading&&(!area.value||area.value===EXPIRED_AREA)?'needs-area':''}`} aria-label="Search area & preferences" onClick={()=>setPreferences(true, true)}><Icon name="Location"/><span>{area.loading ? 'Search area' : area.error ? 'Check search area' : area.value || 'Choose an area'}</span><span className="area-chevron" aria-hidden="true">⌄</span></button></div>
-  <div className="discovertools"><DiscoverModes adult={adult} mode={mode} discoverSearch={search.toString()} onModeChange={setMode}/><div className="row discover-tool-row"><button className="discover-tool" aria-label={`${mode} preferences`} onClick={()=>setPreferences(true)}><span className="discover-tool-icon"><Icon name="DiscoveryPreferences"/></span><span className="discover-tool-label" aria-hidden="true">Filters</span></button><Link className="discover-tool discovery-activity" to="/matches" aria-label="Matches and activity"><span className="discover-tool-icon"><Icon name="Bell" /></span><span className="discover-tool-label" aria-hidden="true">Activity</span></Link></div></div>
+  <div className="discovertools"><DiscoverModes adult={adult} mode={mode} discoverSearch={search.toString()} onModeChange={setMode}/><div className="row discover-tool-row"><button className="discover-tool" aria-label={`${mode} preferences`} onClick={()=>setPreferences(true)}><span className="discover-tool-icon"><Icon name="DiscoveryPreferences"/></span><span className="discover-tool-label" aria-hidden="true">Filters</span></button><Link className="discover-tool discovery-activity" to="/activity" aria-label="Matches and activity"><span className="discover-tool-icon"><Icon name="Bell" /></span><span className="discover-tool-label" aria-hidden="true">Activity</span></Link></div></div>
   <ResourceState loading={!allowance.value && allowance.checking} error={allowance.error} reload={()=>void allowance.refresh()} skeleton={<span className="sr-only" role="status">Checking request availability</span>}/>
  {allowance.limited ? <section className="friends-waiting discovery-request-limit" aria-labelledby="request-limit-title">
   <Icon name="Clock"/><h2 id="request-limit-title">You’ve reached today’s request limit.</h2>
@@ -269,8 +269,8 @@ export function Discover(){
   {allowance.value?.availableAt ? <p>Your next request is available <time dateTime={allowance.value.availableAt}>{new Date(allowance.value.availableAt).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit',timeZoneName:'short'})}</time>.</p> : <p>Check back as your earlier requests pass 24 hours.</p>}
   <div className="row wrap"><Link className="btn" to="/messages">Go to Messages</Link><Link className="btn light" to="/messages/requests">View incoming requests</Link><ActionButton secondary disabled={allowance.checking || allowance.busy} onClick={()=>void allowance.refresh()}>Check availability</ActionButton></div>
  </section> : <>
- <div hidden={mode!=='Friends'}><Friends openFilters={()=>setPreferences(true)} visible={mode==='Friends'} allowance={allowance} key={current.session.user.id} revision={revision}/></div>
- {adult&&<div hidden={mode!=='Dating'}><Dating openFilters={()=>setPreferences(true)} visible={mode==='Dating'} allowance={allowance} key={current.session.user.id} revision={revision}/></div>}
+ <div hidden={mode!=='Friends'}><Friends openFilters={()=>setPreferences(true)} setupSaved={()=>setEpoch(value=>value+1)} visible={mode==='Friends'} allowance={allowance} key={current.session.user.id} revision={revision}/></div>
+ {adult&&<div hidden={mode!=='Dating'}><Dating openFilters={()=>setPreferences(true)} setupSaved={()=>setEpoch(value=>value+1)} visible={mode==='Dating'} allowance={allowance} key={current.session.user.id} revision={revision}/></div>}
  </>}
   {preferences&&<Modal className={mode==='Friends'?'friends-preferences-modal':'dating-preferences-modal'} title={`${mode} preferences`} close={()=>{if(!preferencesBusy){setPreferences(false);setEpoch(value=>value+1)}}}>{mode==='Friends'?<FriendsPreferencesPanel areaOnly={areaOnly} onSavingChange={setPreferencesBusy} done={()=>{setPreferences(false);setEpoch(value=>value+1)}}/>:<DatingPreferencesPanel areaOnly={areaOnly} onSavingChange={setPreferencesBusy} done={()=>{setPreferences(false);setEpoch(value=>value+1)}}/>}</Modal>}
  </div>

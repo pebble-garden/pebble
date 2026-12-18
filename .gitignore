@@ -23,6 +23,5 @@ dist/
 .agents/
 .playwright-mcp/
 /qa/
-/supabase/
 test-results/
 playwright-report/
