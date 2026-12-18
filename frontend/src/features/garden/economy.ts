@@ -1,3 +1,4 @@
+import type { Garden } from '../../../../shared/garden'
 import { geodeRocks, isGeode, type GeodeId } from './geodes'
 import { parsePositions, type Positions } from './community-placement'
 const landscapeUpgrades = [
@@ -13,7 +14,7 @@ export type LandscapeId = typeof landscapeUpgrades[number]['id']
 export function isLandscapeUpgrade(id: UpgradeId): id is LandscapeId {
   return landscapeUpgrades.some(item => item.id === id)
 }
-// Display prices mirror the authoritative Garden SQL catalog; api-garden.test.ts checks parity.
+// What the build drawer shows. The API's catalog decides what an item costs; garden-catalog.test.ts holds the two together.
 export const upgrades = [
   { id: 'flowers', name: 'Wildflower Patch', cost: 10, icon: 'tree', detail: 'Little clusters of color in the grass.' },
   { id: 'bench', name: 'Garden Bench', cost: 15, icon: 'book', detail: 'A quiet seat for a little company.' },
@@ -35,58 +36,24 @@ export const upgrades = [
 ] as const
 export type UpgradeId = typeof upgrades[number]['id']
 export type MovableUpgradeId = Exclude<UpgradeId, LandscapeId>
-export type Community = { balance: number; owned: UpgradeId[]; earnedChapters: number[]; positions?: Positions; purchaseCosts?: Partial<Record<UpgradeId, number>>; freshStart?: boolean; geodeUnlocks?: GeodeId[] }
-export const COMMUNITY_STORAGE_KEY = 'pebble:full-ui:community:v1'
-export const emptyCommunity: Community = { balance: 0, owned: [], earnedChapters: [] }
+/** The Garden as the screens draw it: what the API confirmed last, narrowed to the items this build can draw. */
+export type Community = { balance: number; owned: UpgradeId[]; unlocks: GeodeId[]; positions: Positions; costs: Record<string, number> }
+export const emptyCommunity: Community = { balance: 0, owned: [], unlocks: [], positions: {}, costs: {} }
 
-export function parseCommunity(raw: string | null): Community {
-  try {
-    const value: unknown = JSON.parse(raw ?? 'null')
-    if (!value || typeof value !== 'object') return { ...emptyCommunity }
-    const saved = value as Partial<Community>
-    if (!Number.isSafeInteger(saved.balance) || saved.balance! < 0 || !Array.isArray(saved.owned) || !Array.isArray(saved.earnedChapters)) return { ...emptyCommunity }
-    const geodeUnlocks = [...new Set((Array.isArray(saved.geodeUnlocks) ? saved.geodeUnlocks : []).filter(isGeode))]
-    const owned = [...new Set(saved.owned.filter(id => upgrades.some(upgrade => upgrade.id === id) && (!isGeode(id) || geodeUnlocks.includes(id))))]
-    const purchaseCosts: Partial<Record<UpgradeId, number>> = {}
-    if (saved.purchaseCosts && typeof saved.purchaseCosts === 'object') {
-      for (const id of owned) {
-        const paid = saved.purchaseCosts[id]
-        if (!isGeode(id) && typeof paid === 'number' && Number.isSafeInteger(paid) && paid >= 0 && paid <= 1_000_000) purchaseCosts[id] = paid
-      }
-    }
-    // A balance plus its refundable purchases must remain an exact safe integer.
-    if (!Number.isSafeInteger(saved.balance! + purchaseRefund({ ...emptyCommunity, owned, purchaseCosts }))) return { ...emptyCommunity }
-    return {
-      balance: saved.balance!,
-      owned,
-      ...(saved.geodeUnlocks ? { geodeUnlocks } : {}),
-      ...(saved.freshStart === true ? { freshStart: true } : {}),
-      ...(saved.purchaseCosts ? { purchaseCosts } : {}),
-      ...(saved.positions ? { positions: parsePositions(saved.positions, owned) } : {}),
-      earnedChapters: [...new Set(saved.earnedChapters.filter(id => Number.isInteger(id) && id >= 0 && id < 4))],
-    }
-  } catch { return { ...emptyCommunity } }
+const isUpgrade = (id: unknown): id is UpgradeId => upgrades.some(upgrade => upgrade.id === id)
+
+/** The placed items and their places out of data this build did not make: known items only, each once, each on land. */
+export function parseLayout(owned: readonly unknown[], positions: unknown): Pick<Community, 'owned' | 'positions'> {
+  const known = [...new Set(owned.filter(isUpgrade))]
+  return { owned: known, positions: parsePositions(positions, known) }
 }
-export function loadCommunity(key = COMMUNITY_STORAGE_KEY): Community {
-  try { return parseCommunity(localStorage.getItem(key)) } catch { return { ...emptyCommunity } }
-}
-export function purchase(community: Community, id: UpgradeId): Community {
-  const upgrade = upgrades.find(item => item.id === id)
-  if (!upgrade || (isGeode(id) && !community.geodeUnlocks?.includes(id)) || community.owned.includes(id) || community.balance < upgrade.cost) return community
-  return { ...community, balance: community.balance - upgrade.cost, owned: [...community.owned, id], purchaseCosts: { ...community.purchaseCosts, [id]: upgrade.cost } }
+export function communityOf({ balance, owned, unlocks, positions, costs }: Garden): Community {
+  return { balance, ...parseLayout(owned, positions), unlocks: [...new Set(unlocks.filter(isGeode))], costs }
 }
 
-// Legacy saves have ownership only. Catalog prices have not changed, so use them
-// for those purchases; new purchases retain their actual deducted amount.
+/** What resetting the Garden pays back: what each placed item cost. */
 export function purchaseRefund(community: Community): number {
-  return [...new Set(community.owned)].reduce((sum, id) => {
-    const item = upgrades.find(upgrade => upgrade.id === id)
-    return item && !isGeode(id) ? sum + (community.purchaseCosts?.[id] ?? item.cost) : sum
-  }, 0)
-}
-export function resetPurchases(community: Community): Community {
-  if (community.freshStart && !community.owned.length && !Object.keys(community.positions ?? {}).length) return community
-  return { ...community, balance: community.balance + purchaseRefund(community), owned: [], purchaseCosts: {}, positions: {}, freshStart: true }
+  return Object.values(community.costs).reduce((sum, cost) => sum + cost, 0)
 }
 
 export const buildSections = [
@@ -95,17 +62,3 @@ export const buildSections = [
   { name: 'Decorations', icon: 'flower', items: upgrades.filter(item => !isLandscapeUpgrade(item.id) && !isGeode(item.id) && !['garnet', 'sapphire', 'emerald', 'citrine', 'cottage', 'hall', 'cave'].includes(item.id)) },
   { name: 'Rare Pebbles', icon: 'gem', items: upgrades.filter(item => ['garnet', 'sapphire', 'emerald', 'citrine'].includes(item.id)) },
 ]
-
-export function openGeode(community: Community, random: number): Community {
-  const remaining = geodeRocks.filter(rock => !community.geodeUnlocks?.includes(rock.id))
-  if (community.balance < 300 || !remaining.length || !Number.isFinite(random) || random < 0 || random >= 1) return community
-  const rock = remaining[Math.floor(random * remaining.length)]
-  return { ...community, balance: community.balance - 300, geodeUnlocks: [...(community.geodeUnlocks ?? []), rock.id] }
-}
-export function removeGardenItem(community: Community, id: UpgradeId): Community {
-  if (!community.owned.includes(id)) return community
-  const refund = purchaseRefund({ ...community, owned: [id] })
-  const positions = { ...community.positions }, purchaseCosts = { ...community.purchaseCosts }
-  delete positions[id as keyof typeof positions]; delete purchaseCosts[id]
-  return { ...community, balance: community.balance + refund, owned: community.owned.filter(item => item !== id), positions, purchaseCosts }
-}

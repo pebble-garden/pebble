@@ -1,15 +1,12 @@
 import { vi } from 'vitest'
 import { SaveSettingsSchema, type SaveSettings, type Settings, type SettingsValues } from '../../../shared/settings'
+import { refusal } from './api-responses'
 
 /** What someone who has saved nothing has. */
 export const defaultSettings: SettingsValues = {
   notifications: true, availability: true, discoverable: true, location: false,
   messages: false, matches: false, friendsDiscovery: true, datingDiscovery: true,
 }
-
-/** A refusal in the API's format. */
-export const refusal = (status: number, code: string, message: string, headers?: HeadersInit) =>
-  Response.json({ error: { code, message } }, { status, headers })
 
 /**
  * A stand-in for `/api/settings` behind `fetch`. It keeps what is saved and checks revisions the
@@ -38,10 +35,4 @@ export function settingsApi() {
     gets: () => state.calls.filter(call => call.method === 'GET'),
     puts: () => state.calls.filter(call => call.method === 'PUT'),
   }
-}
-
-/** A response the test gives when it chooses to. */
-export function deferredResponse() {
-  let resolve!: (value: Response) => void
-  return { promise: new Promise<Response>(done => { resolve = done }), resolve }
 }

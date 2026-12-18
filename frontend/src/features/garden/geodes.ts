@@ -1,4 +1,4 @@
-// The prototype's collection rules, backed only by the existing local Garden economy.
+// The four Pebbles a geode can hold. The API picks which one a geode opens to.
 export const geodeRocks = [
   { id: 'amethyst', name: 'Amethyst', mood: 'Sleepy', description: 'A little lavender daydream.' },
   { id: 'rose-quartz', name: 'Rose Quartz', mood: 'Bashful', description: 'A soft pink stone warming up to you.' },

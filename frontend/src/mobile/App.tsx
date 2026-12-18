@@ -47,7 +47,7 @@ import { prefersReducedMotion } from "../ui/feedback";
 import { Toaster } from "../ui/FeedbackUi";
 
 const DevelopmentNavigator = import.meta.env.DEV || import.meta.env.VITE_DEV_TOOLS === 'true'
-  ? lazy(() => import('./DevelopmentNavigator'))
+  ? lazy(() => import('../ui/DevelopmentNavigator'))
   : null;
 
 function Shell() {
