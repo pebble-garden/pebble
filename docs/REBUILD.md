@@ -92,10 +92,11 @@ checks pass.
    `.github/workflows/ci.yml` runs the checks and builds both images. The deploy half
    (`compose.prod.yaml`, deploy workflow, backups) is still to write.
    Settle the open hosting questions below before writing the deploy half.
-5. **Better Auth (PEB-36).** Replace `backend/src/auth/` and `0001_auth.sql` with Better
-   Auth: email/password and web Google. Keep the auth middleware's interface and the
-   mail templates. Then switch the frontend's sign-in screens and session handling to
-   it. Mobile Google sign-in waits for PEB-35.
+5. **Better Auth (PEB-36).** The backend half is done: Better Auth replaces the hand-written
+   `backend/src/auth/`, with email/password and web Google, behind the same auth middleware
+   and mail templates (see [backend/README.md](../backend/README.md#auth)). Next: switch the
+   frontend's sign-in screens and session handling to it. Mobile Google sign-in waits for
+   PEB-35.
 6. **Garage storage (PEB-36).** Add Garage to Compose and the storage interface, so
    the photo domain has somewhere to write.
 7. **Port the domains (PEB-36),** test-first against `docs/contract/`. Each domain
@@ -131,8 +132,40 @@ mobile Google sign-in (step 5) and push (steps 7.6 and 8).
 
 ## Behavior changes from the old backend
 
-Each entry names the contract section it changes. Auth entries are recorded as
-Better Auth is wired in (step 5), since its flows replace the Supabase ones.
+Each entry names the contract section it changes. The section numbers in the auth entries
+are those of [contract/platform-auth.md](contract/platform-auth.md).
 
-- **Auth rate limits** are per client IP behind a configurable number of trusted proxy hops,
-  stored in Postgres (was one in-memory bucket keyed by the proxy address).
+- **Auth rate limits** (§1.7) are per client IP behind a configurable number of trusted proxy
+  hops, stored in Postgres (was one in-memory bucket keyed by the proxy address): 30 per
+  5 minutes for the routes that take a password, 30 per 5 minutes for following mailed links,
+  20 per hour for the routes that send mail. One address gets at most 5 auth mails an hour.
+- **Sessions** (§2.2, §2.5) are no longer a JWT plus a refresh token. A session is an opaque
+  token checked against the database on every request: an HttpOnly cookie in the web app, a
+  bearer token in the native app. It ends after 30 days without the app being opened (was
+  never). Supabase sessions are not carried over, so everyone signs in again at cutover
+  (§8 question 4).
+- **Mailed links** (§2.3 flows 3 and 8, §2.4) open `/auth/confirm`, `/auth/reset` or
+  `/auth/email-change` with a `token` parameter, and the page calls the API. They replace
+  `/auth/callback` with a session in the URL, and no longer carry `returnTo`. They always open
+  the web app: one requested from the Android app used to open the app through its URL scheme.
+- **Confirmation** (§2.3 flows 1 to 3): a link signs in the first time it is used; used again
+  it does nothing. Signing up again for an address that never confirmed replaces the earlier
+  sign-up, so only the newest password and link work.
+- **Magic-link sign-in** (§2.3 flow 5) is gone, and with it the leak in §8 question 12.
+- **Changing the password** (§2.1 `secure_password_change`, §2.3 flows 10 and 11) asks for the
+  current password instead of a recent sign-in or an emailed code. An account that only signs
+  in with Google sets its first password through the reset link.
+- **Changing the email** (§2.1 `double_confirm_changes`, §2.3 flow 9) still needs both
+  addresses, but in order: the current address confirms first, which sends the link to the
+  new one. Both mails used to go out at once.
+- **Google sign-in** (§2.3 flow 6) returns with the session cookie set instead of tokens in the
+  URL, and is web only (§8 question 1). It does not attach to a password account that never
+  confirmed its email; the user confirms or resets the password first.
+- **`POST /api/auth/email`** (§2.6) is dropped. The frontend never called it, and it told
+  anyone whether an address has an account.
+- **Passwords** (§7.6) set from now on are hashed with argon2id. A bcrypt hash carried over
+  from Supabase keeps working and stays until its owner changes or resets the password.
+- **Realtime** (§3.1, §3.4): the socket authenticates with the session, so there is no token
+  to refresh on it. A socket closes within 30 seconds of its session ending.
+- **Error codes** on `/api/auth/*` are Better Auth's, for example `INVALID_EMAIL_OR_PASSWORD`
+  and `EMAIL_NOT_VERIFIED` where Supabase said `invalid_credentials` and `email_not_confirmed`.

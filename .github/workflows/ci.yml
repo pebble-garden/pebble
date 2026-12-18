@@ -34,6 +34,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm typecheck
+      - name: Schema and migrations are in sync
+        run: pnpm --filter @pebble/backend db:check
       - name: Frontend unit tests
         run: pnpm test
       - name: Start Postgres and Garage

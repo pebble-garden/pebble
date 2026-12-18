@@ -19,8 +19,6 @@ ENV NODE_ENV=production
 RUN pnpm install --frozen-lockfile --prod --filter @pebble/backend... --filter @pebble/shared \
   && pnpm store prune && rm -rf /root/.cache /root/.local/share/pnpm
 COPY --from=build /app/backend/dist backend/dist
-# migrate.ts looks two levels above itself, which in the compiled layout is dist/backend/.
-COPY backend/migrations backend/dist/backend/migrations
 USER node
 WORKDIR /app/backend
 EXPOSE 3001

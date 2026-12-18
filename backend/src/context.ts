@@ -1,3 +1,4 @@
+import type { Auth } from './auth/auth.js'
 import type { Db } from './db/index.js'
 import type { Env } from './env.js'
 import type { Mailer } from './mail/mailer.js'
@@ -11,6 +12,7 @@ export interface Deps {
   mailer: Mailer
   realtime: Realtime
   storage: Storage
+  auth: Auth
 }
 
 export interface AuthedUser {

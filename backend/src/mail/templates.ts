@@ -19,24 +19,18 @@ export const confirmEmail = (to: string, url: string) =>
 export const resetPassword = (to: string, url: string) =>
   linkMail(to, 'Reset your Pebble password', 'Someone asked to reset the password for this Pebble account.', 'Choose a new password', url, `This link expires in 1 hour. ${ignore}`)
 
-export const confirmEmailChange = (to: string, url: string, newEmail: string, side: 'old' | 'new') =>
+/** First step of an email change, sent to the current address. */
+export const confirmEmailChange = (to: string, url: string, newEmail: string) =>
   linkMail(
     to,
     'Confirm your new Pebble email',
-    side === 'old'
-      ? `Someone asked to change this Pebble account's email to ${newEmail}. Both addresses must confirm the change.`
-      : 'Confirm this address as the new email for your Pebble account. Your current address must confirm too.',
+    `Someone asked to change this Pebble account's email to ${newEmail}. Once you confirm, we will send a link to that address to finish the change.`,
     'Confirm change', url, `This link expires in 24 hours. ${ignore}`,
   )
 
-export function reauthenticationCode(to: string, code: string): Mail {
-  return {
-    to,
-    subject: 'Your Pebble verification code',
-    text: `Your verification code is ${code}. It expires in 10 minutes. ${ignore}`,
-    html: `<p>Your verification code is</p><p style="font-size:24px;letter-spacing:4px"><b>${code}</b></p><p style="color:#666">It expires in 10 minutes. ${escape(ignore)}</p>`,
-  }
-}
+/** Second step of an email change, sent to the new address. */
+export const confirmNewEmail = (to: string, url: string) =>
+  linkMail(to, 'Confirm your new Pebble email', 'Confirm this address to make it the email for your Pebble account.', 'Confirm email', url, `This link expires in 24 hours. ${ignore}`)
 
 export function signUpAttemptOnExistingAccount(to: string, signInUrl: string): Mail {
   return linkMail(to, 'Sign-up attempt on your Pebble account', 'Someone tried to create a Pebble account with this email, but you already have one.', 'Sign in', signInUrl, ignore)

@@ -7,10 +7,9 @@ const schema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(3001),
   DATABASE_URL: z.string().min(1),
   APP_URL: z.url(),
-  API_URL: z.url(),
   CORS_ORIGINS: list,
-  APP_SCHEME: z.string().regex(/^[a-z][a-z0-9.+-]*$/).default('garden.pebble.android'),
-  AUTH_JWT_SECRET: z.string().min(32),
+  // Signs session cookies, bearer tokens and the tokens in emailed links.
+  AUTH_SECRET: z.string().min(32),
   SMTP_URL: z.string().optional(),
   MAIL_FROM: z.string().default('Pebble <no-reply@pebble.garden>'),
   GOOGLE_CLIENT_ID: z.string().optional(),

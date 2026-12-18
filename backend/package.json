@@ -6,9 +6,12 @@
   "scripts": {
     "dev": "tsx watch --env-file-if-exists=../.env src/main.ts",
     "start": "node dist/backend/src/main.js",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "rm -rf dist && tsc -p tsconfig.build.json && mkdir -p dist/backend/migrations && cp migrations/*.sql dist/backend/migrations/",
     "typecheck": "tsc --noEmit",
     "migrate": "tsx --env-file-if-exists=../.env src/db/migrate-cli.ts",
+    "db:generate": "tsx scripts/migrations.ts generate",
+    "db:custom": "tsx scripts/migrations.ts custom",
+    "db:check": "tsx scripts/migrations.ts check",
     "test": "vitest run"
   },
   "dependencies": {
@@ -16,9 +19,9 @@
     "@node-rs/argon2": "^2.2.2",
     "aws4fetch": "^1.0.20",
     "bcryptjs": "^3.0.3",
+    "better-auth": "^1.7.30",
+    "drizzle-orm": "^0.45.4",
     "hono": "^5.0.2",
-    "jose": "^6.3.1",
-    "kysely": "^0.29.9",
     "nodemailer": "^10.6.6",
     "pg": "^8.23.1",
     "pg-boss": "^12.41.0",
@@ -30,6 +33,7 @@
     "@types/nodemailer": "^8.0.2",
     "@types/pg": "^8.23.1",
     "@types/ws": "^8.18.2",
+    "drizzle-kit": "^0.31.11",
     "tsx": "^4.23.16",
     "typescript": "^5.9.3",
     "vitest": "5.0.1"

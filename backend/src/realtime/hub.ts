@@ -1,25 +1,31 @@
 import type { IncomingMessage, Server } from 'node:http'
 import type { Duplex } from 'node:stream'
-import { sql } from 'kysely'
+import { fromNodeHeaders } from 'better-auth/node'
+import { sql } from 'drizzle-orm'
 import pg from 'pg'
-import { WebSocketServer, type WebSocket } from 'ws'
+import { WebSocket, WebSocketServer } from 'ws'
 import { z } from 'zod'
-import { sessionIsActive } from '../auth/service.js'
-import { verifyAccessToken } from '../auth/tokens.js'
+import type { Auth } from '../auth/auth.js'
+import { readSession } from '../auth/session.js'
+import { liveSessionIds } from '../auth/store.js'
 import type { Db, Queryable } from '../db/index.js'
 
 export const REALTIME_PATH = '/api/realtime'
 const CHANNEL = 'pebble_realtime'
 const AUTH_TIMEOUT_MS = 10_000
-const PING_INTERVAL_MS = 30_000
+const SWEEP_INTERVAL_MS = 30_000
 
 /**
+ * A socket is authenticated by the session its opening request carries: the session cookie in a
+ * browser, a bearer token in the Authorization header elsewhere. A client that can send neither
+ * (a page on another origin, such as the Android app's) sends its bearer token in a message.
+ *
  * Server → client messages:
- *   { type: 'ready' }                                   after a successful auth message
+ *   { type: 'ready' }                                   the socket is authenticated
  *   { type: 'event', event: 'changed' }                 something the user can see changed; refetch
  *   { type: 'event', event: 'typing', data: {...} }     typing indicator
- *   { type: 'error', code }                             then the socket closes
- * Client → server: { type: 'auth', token } — first within 10 s, again after each token refresh.
+ *   { type: 'error', code }                             then the socket closes with code 4001
+ * Client → server: { type: 'auth', token } — once, within 10 s, and only if `ready` did not arrive.
  */
 export type RealtimeEvent =
   | { event: 'changed' }
@@ -33,22 +39,22 @@ export interface Realtime {
   publish(db: Queryable, userIds: string[], event: RealtimeEvent): Promise<void>
 }
 
-const ClientMessage = z.object({ type: z.literal('auth'), token: z.string().min(1).max(4096) }).strict()
+// The token goes into a header, so it is limited to characters a header value may hold.
+const ClientMessage = z.object({ type: z.literal('auth'), token: z.string().regex(/^[\x21-\x7e]{1,4096}$/) }).strict()
 
 /** Publishes without listening; used by tests and processes that never hold sockets. */
 export const notifyOnly: Realtime = {
   async publish(db, userIds, event) {
     const unique = [...new Set(userIds)]
     if (unique.length === 0) return
-    await sql`select pg_notify(${CHANNEL}, ${JSON.stringify({ userIds: unique, ...event })})`.execute(db)
+    await db.execute(sql`select pg_notify(${CHANNEL}, ${JSON.stringify({ userIds: unique, ...event })})`)
   },
 }
 
 interface Client {
   socket: WebSocket
-  userId: string | null
-  sessionId: string | null
-  expiresAt: number
+  userId: string
+  sessionId: string
   alive: boolean
 }
 
@@ -59,8 +65,15 @@ export interface RealtimeHub extends Realtime {
   connections(userId: string): number
 }
 
-export async function createRealtimeHub(options: { db: Db, databaseUrl: string, jwtSecret: string }): Promise<RealtimeHub> {
-  const { db, databaseUrl, jwtSecret } = options
+export async function createRealtimeHub(options: {
+  db: Db
+  databaseUrl: string
+  auth: Auth
+  /** Origins whose pages may open a socket. */
+  origins: Set<string>
+  sweepIntervalMs?: number
+}): Promise<RealtimeHub> {
+  const { db, databaseUrl, auth, origins } = options
   const byUser = new Map<string, Set<Client>>()
   const wss = new WebSocketServer({ noServer: true, maxPayload: 8 * 1024 })
 
@@ -73,67 +86,95 @@ export async function createRealtimeHub(options: { db: Db, databaseUrl: string, 
     try { parsed = JSON.parse(message.payload) } catch { return }
     const { userIds, ...event } = parsed
     const frame = JSON.stringify({ type: 'event', ...event })
-    for (const userId of userIds) for (const client of byUser.get(userId) ?? []) {
-      if (client.expiresAt > Date.now()) client.socket.send(frame)
-    }
+    for (const userId of userIds) for (const client of byUser.get(userId) ?? []) client.socket.send(frame)
   })
 
-  const forget = (client: Client) => {
-    if (!client.userId) return
-    const set = byUser.get(client.userId)
-    set?.delete(client)
-    if (set?.size === 0) byUser.delete(client.userId)
+  /** The live session behind a cookie or bearer token, if any. A failed lookup counts as none. */
+  const sessionOf = (headers: Headers) => readSession(auth, headers).then(
+    session => (session && !session.banned ? session : null),
+    (error: unknown) => {
+      console.error('[realtime] session lookup failed', error)
+      return null
+    },
+  )
+  type Session = NonNullable<Awaited<ReturnType<typeof sessionOf>>>
+
+  const reject = (socket: WebSocket, code: string) => {
+    socket.send(JSON.stringify({ type: 'error', code }))
+    socket.close(4001, code)
   }
 
-  wss.on('connection', (socket: WebSocket) => {
-    const client: Client = { socket, userId: null, sessionId: null, expiresAt: 0, alive: true }
-    const fail = (code: string) => {
-      socket.send(JSON.stringify({ type: 'error', code }))
-      socket.close(4001, code)
-    }
-    const authTimer = setTimeout(() => { if (!client.userId) fail('auth_timeout') }, AUTH_TIMEOUT_MS)
-    socket.on('pong', () => { client.alive = true })
-    socket.on('message', async raw => {
-      const parsed = ClientMessage.safeParse((() => { try { return JSON.parse(String(raw)) } catch { return null } })())
-      if (!parsed.success) return fail('bad_message')
-      const claims = await verifyAccessToken(jwtSecret, parsed.data.token)
-      if (!claims || !(await sessionIsActive(db, claims.sub, claims.sid))) return fail('unauthenticated')
-      if (client.userId && client.userId !== claims.sub) return fail('user_changed')
-      clearTimeout(authTimer)
-      const payload = JSON.parse(Buffer.from(parsed.data.token.split('.')[1]!, 'base64url').toString()) as { exp: number }
-      client.expiresAt = payload.exp * 1000
-      client.sessionId = claims.sid
-      if (!client.userId) {
-        client.userId = claims.sub
-        const set = byUser.get(claims.sub) ?? new Set()
-        set.add(client)
-        byUser.set(claims.sub, set)
-      }
+  function accept(socket: WebSocket, session: Session | null) {
+    let client: Client | null = null
+    let checking = false
+    const admit = (found: Session) => {
+      const admitted = client = { socket, userId: found.id, sessionId: found.sessionId, alive: true }
+      byUser.set(found.id, (byUser.get(found.id) ?? new Set()).add(admitted))
       socket.send(JSON.stringify({ type: 'ready' }))
-    })
-    socket.on('close', () => { clearTimeout(authTimer); forget(client) })
-  })
+    }
+    const authTimer = setTimeout(() => { if (!client) reject(socket, 'auth_timeout') }, AUTH_TIMEOUT_MS)
 
-  // Drop dead sockets, and sockets whose token expired without a fresh auth message.
-  const heartbeat = setInterval(() => {
-    for (const set of byUser.values()) for (const client of set) {
-      if (!client.alive || client.expiresAt <= Date.now()) { client.socket.terminate(); forget(client); continue }
+    socket.on('pong', () => { if (client) client.alive = true })
+    socket.on('message', async raw => {
+      const message = ClientMessage.safeParse((() => { try { return JSON.parse(String(raw)) } catch { return null } })())
+      if (client || checking || !message.success) return reject(socket, 'bad_message')
+      checking = true
+      const found = await sessionOf(new Headers({ Authorization: `Bearer ${message.data.token}` }))
+      if (socket.readyState !== WebSocket.OPEN) return
+      if (!found) return reject(socket, 'unauthenticated')
+      admit(found)
+    })
+    socket.on('close', () => {
+      clearTimeout(authTimer)
+      if (!client) return
+      const set = byUser.get(client.userId)
+      set?.delete(client)
+      if (set?.size === 0) byUser.delete(client.userId)
+    })
+    if (session) admit(session)
+  }
+
+  // Drops dead connections, and closes sockets whose session has ended since they connected
+  // (sign-out, expiry, password reset, ban, deletion). Until the next sweep such a socket still
+  // receives events.
+  async function sweep() {
+    const clients = [...byUser.values()].flatMap(set => [...set])
+    for (const client of clients) {
+      if (!client.alive) { client.socket.terminate(); continue }
       client.alive = false
       client.socket.ping()
     }
-  }, PING_INTERVAL_MS)
+    const live = await liveSessionIds(db, clients.map(client => client.sessionId))
+    for (const client of clients) if (!live.has(client.sessionId)) reject(client.socket, 'unauthenticated')
+  }
+  const sweeper = setInterval(
+    () => void sweep().catch(error => console.error('[realtime] sweep failed', error)),
+    options.sweepIntervalMs ?? SWEEP_INTERVAL_MS,
+  )
 
   return {
     publish: notifyOnly.publish,
     attach(server: Server) {
       server.on('upgrade', (request: IncomingMessage, socket: Duplex, head: Buffer) => {
-        if (new URL(request.url ?? '/', 'http://localhost').pathname !== REALTIME_PATH) return socket.destroy()
-        wss.handleUpgrade(request, socket, head, ws => wss.emit('connection', ws, request))
+        const { origin } = request.headers
+        // Compared as sent, not parsed: a target such as `//` is no URL, and an exception thrown
+        // here would end the process.
+        const path = request.url?.split('?')[0]
+        // A browser attaches the session cookie to a socket opened by any page, so only ours may open one.
+        if (path !== REALTIME_PATH || (origin !== undefined && !origins.has(origin))) return socket.destroy()
+        // So would an error on the raw socket while nothing listens to it, which is the case until
+        // the handshake: a client can reset the connection during the lookup.
+        const ignore = () => {}
+        socket.on('error', ignore)
+        void sessionOf(fromNodeHeaders(request.headers)).then(session => {
+          socket.off('error', ignore)
+          wss.handleUpgrade(request, socket, head, ws => accept(ws, session))
+        })
       })
     },
     connections: userId => byUser.get(userId)?.size ?? 0,
     async close() {
-      clearInterval(heartbeat)
+      clearInterval(sweeper)
       for (const client of wss.clients) client.terminate()
       await new Promise<void>(resolve => wss.close(() => resolve()))
       await listener.end()

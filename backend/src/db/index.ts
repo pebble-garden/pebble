@@ -1,20 +1,14 @@
-import { Kysely, PostgresDialect, type Transaction } from 'kysely'
+import { drizzle, type NodePgDatabase } from 'drizzle-orm/node-postgres'
 import pg from 'pg'
-import type { Database } from './types.js'
+import * as schema from './schema.js'
 
-// Return int8/numeric as numbers when they fit; timestamps stay Date objects.
-pg.types.setTypeParser(pg.types.builtins.INT8, value => {
-  const parsed = Number(value)
-  return Number.isSafeInteger(parsed) ? parsed : value
-})
-
-export type Db = Kysely<Database>
-export type Tx = Transaction<Database>
+export type Db = NodePgDatabase<typeof schema>
+/** An open transaction: the argument of the `db.transaction()` callback. */
+export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 /** Either the root handle or an open transaction. */
 export type Queryable = Db | Tx
 
 export function createDb(connectionString: string, max = 10): { db: Db, pool: pg.Pool } {
   const pool = new pg.Pool({ connectionString, max })
-  const db = new Kysely<Database>({ dialect: new PostgresDialect({ pool }) })
-  return { db, pool }
+  return { db: drizzle({ client: pool, schema }), pool }
 }
