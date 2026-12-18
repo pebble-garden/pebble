@@ -75,14 +75,25 @@ describe('sign-up and confirmation', () => {
     expect((await signIn('cy@example.edu', 'another password')).status).toBe(401)
   })
 
-  it('sends a fresh link when an unconfirmed account signs up again, keeping its first password', async () => {
+  it('lets a new sign-up replace an unconfirmed one, so only its password and link work', async () => {
     await signUp('di@example.edu')
-    h.mailer.clear()
+    const stale = tokenFromMail(h.mailer.last('di@example.edu')?.text)
     await signUp('di@example.edu', 'another password')
-    expect(h.mailer.last('di@example.edu')?.subject).toMatch(/Confirm your Pebble account/)
-    expect((await followLink(tokenFromMail(h.mailer.last('di@example.edu')?.text))).headers.get('set-auth-token')).toBeTruthy()
-    expect((await signIn('di@example.edu')).status).toBe(200)
-    expect((await signIn('di@example.edu', 'another password')).status).toBe(401)
+    const fresh = tokenFromMail(h.mailer.last('di@example.edu')?.text)
+
+    expect((await followLink(stale)).status).toBe(401)
+    expect((await followLink(fresh)).headers.get('set-auth-token')).toBeTruthy()
+    expect((await signIn('di@example.edu')).status).toBe(401)
+    expect((await signIn('di@example.edu', 'another password')).status).toBe(200)
+    expect(await h.db.$count(users)).toBe(1)
+  })
+
+  it('keeps an unconfirmed account that signs in with Google', async () => {
+    const [existing] = await h.db.insert(users).values({ email: 'eve@example.edu' }).returning()
+    await h.db.insert(accounts).values({ userId: existing!.id, providerId: 'google', accountId: 'g-0' })
+    expect((await signUp('eve@example.edu')).status).toBe(200)
+    expect(await h.db.select().from(users)).toMatchObject([{ id: existing!.id }])
+    expect(h.mailer.last('eve@example.edu')?.subject).toMatch(/Sign-up attempt/)
   })
 
   it('resends the link on request, and answers the same for an unknown address', async () => {

@@ -1,9 +1,9 @@
 import type { BetterAuthPlugin } from 'better-auth'
 import { drizzleAdapter } from 'better-auth/adapters/drizzle'
-import { APIError, createEmailVerificationToken } from 'better-auth/api'
+import { APIError, createAuthMiddleware } from 'better-auth/api'
 import { betterAuth } from 'better-auth/minimal'
 import { bearer } from 'better-auth/plugins/bearer'
-import { eq } from 'drizzle-orm'
+import { and, eq, ne, notExists } from 'drizzle-orm'
 import type { Db } from '../db/index.js'
 import type { Env } from '../env.js'
 import { allowedOrigins } from '../http/origins.js'
@@ -55,9 +55,6 @@ export function createAuth({ env, db, mailer }: { env: Env, db: Db, mailer: Mail
     if (await take(db, { name: 'auth.mail.address', max: 5, windowSeconds: 3600 }, mail.to.toLowerCase()) !== null) return
     void mailer.send(mail).catch(error => console.error(`[auth] could not send "${mail.subject}"`, error))
   }
-
-  const sendConfirmation = (email: string, token: string) =>
-    send(templates.confirmEmail(email, appLink('/auth/confirm', { token })))
 
   // A new session is refused to a banned user however they signed in. The user is read through
   // the context's adapter, which joins the transaction a sign-in may be running in.
@@ -124,24 +121,31 @@ export function createAuth({ env, db, mailer }: { env: Env, db: Db, mailer: Mail
       onPasswordReset: async ({ user }) => {
         await db.update(users).set({ emailVerified: true }).where(eq(users.id, user.id))
       },
-      // The response to a repeated sign-up looks like a first one. The owner of the address hears
-      // about it instead: a fresh link while the account is unconfirmed, a notice once it is.
-      onExistingUserSignUp: async ({ user }) => {
-        if (user.emailVerified) return send(templates.signUpAttemptOnExistingAccount(user.email, appLink('/login')))
-        return sendConfirmation(user.email, await createEmailVerificationToken(env.AUTH_SECRET, user.email, undefined, DAY, { userId: user.id }))
-      },
+      // Signing up with an address that has an account answers like any sign-up; its owner gets a notice instead.
+      onExistingUserSignUp: ({ user }) => send(templates.signUpAttemptOnExistingAccount(user.email, appLink('/login'))),
     },
     emailVerification: {
       sendOnSignUp: true,
       autoSignInAfterVerification: true,
       expiresIn: DAY,
-      sendVerificationEmail: ({ user, token }) => updateTo(token)
-        ? send(templates.confirmNewEmail(user.email, appLink('/auth/email-change', { token, step: 'new' })))
-        : sendConfirmation(user.email, token),
+      sendVerificationEmail: ({ user, token }) => send(updateTo(token)
+        ? templates.confirmNewEmail(user.email, appLink('/auth/email-change', { token, step: 'new' }))
+        : templates.confirmEmail(user.email, appLink('/auth/confirm', { token }))),
     },
     socialProviders: google ? { google } : undefined,
     // Where a failed Google sign-in lands, with `?error=<code>`.
     onAPIError: { errorURL: appLink('/login') },
+    hooks: {
+      // An account that never confirmed its email belongs to nobody yet, so signing up again for
+      // the address replaces it: only the newest password and link work, and whoever signed up
+      // with someone else's address leaves nothing behind for them to confirm. An unconfirmed
+      // account that signs in with Google is in use and stays.
+      before: createAuthMiddleware(async ctx => {
+        if (ctx.path !== '/sign-up/email' || typeof ctx.body?.email !== 'string') return
+        const otherSignIn = db.select().from(accounts).where(and(eq(accounts.userId, users.id), ne(accounts.providerId, 'credential')))
+        await db.delete(users).where(and(eq(users.email, ctx.body.email.toLowerCase()), eq(users.emailVerified, false), notExists(otherSignIn)))
+      }),
+    },
     // Native clients send the token from the `set-auth-token` response header as a bearer token.
     plugins: [bearer({ requireSignature: true }), bans],
   })
