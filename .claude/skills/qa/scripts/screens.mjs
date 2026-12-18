@@ -15,7 +15,7 @@
 // unavailable state. Needs playwright-core under qa/.tools (see qa-browser.mjs).
 import { createRequire } from 'node:module'
 import { execFileSync } from 'node:child_process'
-import { mkdirSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -28,6 +28,9 @@ const APP = process.env.SCREENS_APP_URL ?? 'http://127.0.0.1:3002'
 const WEB = process.env.SCREENS_WEB_URL ?? 'http://127.0.0.1:3000'
 const PASSWORD = process.env.SCREENS_PASSWORD ?? 'pebble-dev-password'
 const CLOCK = process.env.SCREENS_CLOCK
+// SCREENS_STYLES=1 also writes <shot>.styles.json, every element's computed style for compare.mjs,
+// and <shot>.html, the page's DOM at that moment.
+const STYLES = process.env.SCREENS_STYLES === '1'
 const [outDir, filter] = process.argv.slice(2)
 if (!outDir) throw new Error('usage: screens.mjs <output dir> [name filter]')
 
@@ -175,6 +178,34 @@ async function settle(page) {
   await page.waitForTimeout(700)
 }
 
+// Runs in the page: each element (and its ::before and ::after when they render), keyed by its
+// position in the tree, mapped to an index into a table of distinct computed styles.
+function computedStyles() {
+  const table = [], index = new Map(), elements = {}
+  const intern = style => {
+    const text = JSON.stringify(Object.fromEntries(Array.from(style).sort().map(name => [name, style.getPropertyValue(name)])))
+    if (!index.has(text)) { index.set(text, table.length); table.push(text) }
+    return index.get(text)
+  }
+  const key = element => {
+    const parts = []
+    for (let node = element; node && node.nodeType === 1; node = node.parentElement) {
+      const siblings = node.parentElement ? [...node.parentElement.children] : [node]
+      parts.unshift(`${node.localName}${node.className && typeof node.className === 'string' ? '.' + node.className.trim().split(/\s+/).join('.') : ''}:${siblings.indexOf(node)}`)
+    }
+    return parts.join('>')
+  }
+  for (const element of document.querySelectorAll('*')) {
+    const at = key(element)
+    elements[at] = intern(getComputedStyle(element))
+    for (const pseudo of ['::before', '::after']) {
+      const style = getComputedStyle(element, pseudo)
+      if (style.content !== 'none' && style.content !== 'normal') elements[at + pseudo] = intern(style)
+    }
+  }
+  return { table, elements }
+}
+
 function chromiumPath() {
   if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
   return execFileSync('which', ['chromium'], { encoding: 'utf8' }).trim()
@@ -228,6 +259,8 @@ for (const shot of SHOTS) {
     await settle(page)
     if (shot.act) { await shot.act(page); await settle(page) }
     await page.screenshot({ path: join(outDir, `${shot.name}.png`), fullPage: shot.fullPage ?? !shot.act, animations: 'disabled', caret: 'hide' })
+    if (STYLES) writeFileSync(join(outDir, `${shot.name}.styles.json`), JSON.stringify(await page.evaluate(computedStyles)))
+    if (STYLES) writeFileSync(join(outDir, `${shot.name}.html`), await page.content())
     process.stdout.write(`${shot.name}\n`)
   } catch (error) {
     failures.push(`${shot.name}: ${String(error).split('\n')[0]}`)
