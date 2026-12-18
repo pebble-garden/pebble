@@ -46,12 +46,12 @@ import { prefersReducedMotion } from "../ui/feedback";
 import { Toaster } from "../ui/FeedbackUi";
 
 const DevelopmentNavigator = import.meta.env.DEV || import.meta.env.VITE_DEV_TOOLS === 'true'
-  ? lazy(() => import('./DevelopmentNavigator'))
+  ? lazy(() => import('../ui/DevelopmentNavigator'))
   : null;
 
 function Shell() {
   const client = useQueryClient(), current = useCurrent();
-  useUsageHeartbeat(current.session.access_token);
+  useUsageHeartbeat(current.session.user.id);
   useEffect(() => {
     const warm = () => { prefetchNavigation(client, '/events'); prefetchNavigation(client, '/messages'); };
     if ('requestIdleCallback' in window) {

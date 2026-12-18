@@ -14,7 +14,7 @@ export interface GardenSnapshot {
   costs: Record<string, number>
 }
 
-// One Garden per user. Every command locks this row, so it serializes a user's Garden activity.
+// One Garden per user, written by their first command; until then they have the defaults below.
 // Item ids refer to the catalog in `garden/catalog.ts`.
 export const gardenWallets = pgTable('garden_wallets', {
   userId: userRef().primaryKey(),

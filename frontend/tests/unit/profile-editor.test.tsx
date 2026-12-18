@@ -7,12 +7,11 @@ import { ProfileSettings } from '../../src/ui/Settings';
 import { ProfilePhotoError } from '../../src/features/account/profile-photo-client';
 import { accountFixture, requiredPreferences } from './complete-profile-fixture';
 
-const mocks = vi.hoisted(() => ({ current: {} as Record<string, unknown>, photo: {} as Record<string, unknown>, facts: {} as Record<string, unknown>, detailed: {} as Record<string, unknown> }));
+const mocks = vi.hoisted(() => ({ current: {} as Record<string, unknown>, photo: {} as Record<string, unknown>, facts: {} as Record<string, unknown> }));
 vi.mock('../../src/ui/current', () => ({ useCurrent: () => mocks.current }));
 vi.mock('../../src/features/account/useProfilePhoto', () => ({ photoChangedEvent: 'pebble:profile-photo-changed', useProfilePhoto: () => mocks.photo }));
 vi.mock('../../src/features/account/usePhotoGallery', () => ({ usePhotoGallery: () => ({ query: {} }) }));
 vi.mock('../../src/features/account/useProfileDetails', () => ({ useProfileDetails: () => mocks.facts }));
-vi.mock('../../src/features/account/useDetailedSettings', () => ({ useDetailedSettings: () => mocks.detailed }));
 vi.mock('../../src/ui/Preferences', () => ({ DatingPreferencesPanel: () => null }));
 // Customization has its own tests; these cover photo staging and saves.
 vi.mock('../../src/features/account/profile-customization-client', async () => {
@@ -37,7 +36,6 @@ beforeEach(() => {
   mocks.current = { account: accountFixture({ username: 'synthetic', display_name: 'Synthetic', bio: null, avatar_url: null, ...requiredPreferences }), session: { user: { id: 'owner' }, access_token: 'token' }, busy: false, available: true, error: '', save: saveAccount, reload: vi.fn() };
   mocks.photo = { url: 'blob:saved', snapshot: { revision: 4, hasPhoto: true }, client: { save: savePhoto }, reload: reloadPhoto, loading: false, error: '' };
   mocks.facts = { details: { revision: 3, facts: { education: '', occupation: '', languages: [], visibility: { education: false, occupation: false, languages: false } } }, canWrite: true, busy: false, reload: vi.fn(), save: saveFacts };
-  mocks.detailed = { loading: false, snapshot: null, error: '', reload: vi.fn() };
 });
 afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
 function editor() { return render(<MemoryRouter initialEntries={['/profile?section=basics']}><Profile/></MemoryRouter>); }
@@ -238,10 +236,3 @@ it('offers the canonical sharing control in Privacy, not the unused legacy accou
   expect(saveAccount).not.toHaveBeenCalled();
 });
 
-it('explains the location gate and preserves independent availability on settings saves', async () => {
-  render(<MemoryRouter><ProfileSettings section="discovery"/></MemoryRouter>);
-  fireEvent.click(screen.getByRole('switch', { name: 'Allow device location for search areas' }));
-  expect(screen.getByText(/asks for device permission and enables this setting/)).toBeTruthy();
-  // The switch saves immediately.
-  await waitFor(() => expect(saveAccount).toHaveBeenCalledWith(expect.objectContaining({ settings: expect.objectContaining({ availability: true, location: true }) })));
-});

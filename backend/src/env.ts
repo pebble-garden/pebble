@@ -22,6 +22,8 @@ const schema = z.object({
   S3_BUCKET: z.string().min(1),
   S3_ACCESS_KEY_ID: z.string().min(1),
   S3_SECRET_ACCESS_KEY: z.string().min(1),
+  // The users who may see everyone's activity on the usage dashboard. Unset: nobody.
+  DASHBOARD_ADMIN_USER_IDS: list.pipe(z.array(z.uuid().toLowerCase())),
 })
 
 export type Env = z.infer<typeof schema>
