@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { GeocoderError } from '../../src/locations/geocoder.js'
 import { photonGeocoder } from '../../src/locations/photon.js'
+import { testEnv } from '../harness.js'
 
 // The files in `photon/` are answers recorded from https://photon.komoot.io on 2026-12-17 to the
 // requests this implementation makes: the place searches for "stony brook" and "brookhaven", and
@@ -25,6 +26,18 @@ function photon(body: string, status = 200) {
 }
 
 const US = { countryCode: 'US', limit: 10 }
+
+describe('the PHOTON_URL setting', () => {
+  it('names the public Photon server when it is unset or empty, and any other server it is given', () => {
+    expect(testEnv().PHOTON_URL).toBe('https://photon.komoot.io')
+    expect(testEnv({ PHOTON_URL: '' }).PHOTON_URL).toBe('https://photon.komoot.io')
+    expect(testEnv({ PHOTON_URL: 'http://photon.internal:2322' }).PHOTON_URL).toBe('http://photon.internal:2322')
+  })
+
+  it('stops the server from starting on a value that is not a URL', () => {
+    expect(() => testEnv({ PHOTON_URL: 'photon' })).toThrow(/PHOTON_URL/)
+  })
+})
 
 describe('searching Photon for places', () => {
   it('sends the text, the country and the kinds of place wanted, and nothing about who asks', async () => {
