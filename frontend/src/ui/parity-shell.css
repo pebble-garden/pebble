@@ -4,15 +4,12 @@
 .shell>main.mobile-dating-main { padding-top:30px; }
 .profile-summary>.account-edit-text { margin-left:auto;flex:none; }
 .live-profile .pagehead .round { display:grid;place-items:center; }
-.development-navigator { pointer-events:none; }
-.development-navigator summary,.development-navigator .devpanel { pointer-events:auto; }
 .account-back { text-decoration:none; }
 @media(min-width:801px) {
  .app-navigation>.sub { margin-top:30px;padding-top:25px; }
 }
 @media(max-width:650px) {
  dialog.account-modal { width:100%;max-width:none;height:100dvh;max-height:100dvh;inset:0;margin:0;border-radius:0;padding:24px 24px calc(24px + env(safe-area-inset-bottom));background:#fff; }
- dialog.account-modal .modalhead { background:#fff; }
 }
 @media(max-width:800px) {
  .app-navigation .sub { display:none; }

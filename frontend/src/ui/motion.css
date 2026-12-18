@@ -13,13 +13,9 @@
 button.round,
 .round,
 .account-row,
-.account-settings-link,
 .profile-settings-links > a,
 .event-card,
-.live-inbox-item,
-.mode-toggle button,
 .discover-modes > *,
-.interest-chip,
 .chip,
 .dating-interest,
 .photo-action,
@@ -30,20 +26,16 @@ button.round,
 .btn:active:not(:disabled),
 button.round:active:not(:disabled),
 a.round:active,
-.mode-toggle button:active,
 .discover-modes > *:active,
 .account-segments button:active,
 .account-segments a:active,
-.interest-chip:active,
 .chip:active,
 .dating-interest:active {
   transform: scale(var(--press-scale));
 }
 .account-row:active,
-.account-settings-link:active,
 .profile-settings-links > a:active,
-.event-card:active,
-.live-inbox-item:active {
+.event-card:active {
   transform: scale(0.985);
 }
 
@@ -816,25 +808,6 @@ dialog.account-modal.is-closing::backdrop {
 }
 
 /* Find a group: one heading, clear size and slider numbers. */
-.range-ticks {
-  display: flex;
-  justify-content: space-between;
-  margin: 2px 2px 0;
-  padding: 0 4px;
-}
-.range-ticks > span {
-  width: 16px;
-  text-align: center;
-  color: var(--muted);
-  font-size: 12px;
-  font-weight: 600;
-  transition: color 160ms ease, transform 160ms var(--ease-out);
-}
-.range-ticks > span.current {
-  color: #9d503d;
-  transform: scale(1.2);
-}
-.range-ticks { margin-top: -12px; }
 
 /* Destructive actions read as destructive. */
 .btn.danger {
@@ -922,10 +895,6 @@ select {
   background-repeat: no-repeat;
   background-position: right 14px center;
   background-size: 18px 18px;
-}
-.development-navigator select {
-  min-height: 0;
-  border-radius: 8px;
 }
 form fieldset.choice-list > label,
 fieldset.choice-list > label,

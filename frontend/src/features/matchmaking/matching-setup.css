@@ -45,8 +45,7 @@
   display: grid;
   place-items: center;
 }
-.matching-photo-portrait > .large-avatar,
-.matching-photo-portrait > .media-image {
+.matching-photo-portrait > .large-avatar {
   width: 100%;
   height: 100%;
   border-radius: inherit;

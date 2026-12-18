@@ -1,12 +1,9 @@
 /* The prototype's social layouts, with the live service controls retained. */
-.group-schedule { border-top:1px solid var(--line);padding-top:16px; }
-.group-schedule>summary { min-height:44px;cursor:pointer;font-weight:600;font-size:13px; }
 .live-chat .composer textarea { font-size:16px;resize:none;min-height:44px;max-height:140px; }
 .chat-identity-button { flex:1;min-width:0;text-align:left;padding:8px 0; }
 .chat-identity-button h3 { margin:0 0 5px;font-size:14px; }
 .chat-identity-button .connection-kind { display:block;font-size: 12px; }
 .conversation-members .item { gap:14px; }
-.conversation-members .item>.safety-actions { margin-left:auto; }
 .messaging-page .live-message,.messaging-page .live-message.mine { padding:0;background:transparent;border-radius:0; }
 .messaging-page .live-message>p { padding:12px 16px;background:#efeae3;border-radius:17px 17px 17px 4px;font-size:14px;line-height:1.5; }
 .messaging-page .live-message.mine>p { background:#e9d7c9;border-radius:17px 17px 4px 17px; }

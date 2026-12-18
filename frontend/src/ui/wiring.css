@@ -112,36 +112,19 @@ legend {
   right: 15px;
   top: 16px;
 }
-.mobile-utilities {
-  display: none;
-}
 .auth-screen {
   max-width: 620px;
   margin: 0 auto;
   padding: 32px 24px;
 }
-.auth-card {
-  margin-top: 40px;
-}
-.auth-card h1,
 .onboarding h1 {
   font-size: clamp(30px, 6vw, 46px);
-}
-.auth-card form {
-  margin-bottom: 20px;
-}
-.auth-card .text-link {
-  display: block;
-  margin: 20px 0;
 }
 .auth-screen > .btn {
   margin: 15px 0;
 }
 .auth-screen > a {
   display: inline-flex;
-}
-.auth-card .btn {
-  margin-top: 15px;
 }
 .auth-recovery-options {
   display: flex;
@@ -269,20 +252,9 @@ legend {
   height: 44px;
   flex: none;
 }
-.discovery-page .mode-toggle {
-  min-width: 0;
-}
-.discovery-page .mode-toggle button {
-  min-width: 44px;
-  min-height: 44px;
-  padding-inline: 10px;
-}
 @media (max-width: 800px) {
   .shell > main:has(> .discovery-page) {
     padding: 24px 20px;
-  }
-  body:has(.discovery-page) .mobile-utilities {
-    display: none;
   }
   .discovery-profile .dating-card {
     padding-bottom: 110px;
@@ -305,65 +277,8 @@ legend {
     height: clamp(160px, calc(100dvh - 400px - env(safe-area-inset-bottom)), 650px);
   }
 }
-.development-navigator .devquick button {
-  min-height: 44px;
-}
-.development-navigator {
-  position: relative;
-  color: var(--ink);
-  background: var(--cream);
-  border-bottom: 1px solid var(--line);
-  font-size: 12px;
-}
-.development-navigator > details > summary {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-height: 44px;
-  padding: 8px 20px;
-  cursor: pointer;
-  list-style: none;
-}
-.development-navigator summary::-webkit-details-marker { display: none; }
-.development-navigator summary b { color: var(--green); font-size: 12px; }
-.development-navigator summary:focus-visible { outline: 2px solid var(--green); outline-offset: -3px; }
-.development-navigator details[open] .devchevron { transform: rotate(180deg); }
-.development-navigator .devpanel {
-  position: static;
-  width: 100%;
-  border: 0;
-  border-radius: 0;
-  background: var(--cream);
-  max-height: min(60dvh, 480px);
-  overflow: auto;
-  overscroll-behavior: contain;
-  padding: 16px 20px;
-}
-.development-navigator .devpanel > * { max-width: 760px; }
-.development-navigator .devpanel small { color: var(--muted); }
-.development-navigator .devquick button { color: var(--ink); border-color: var(--line); }
-.development-navigator .devquick button:hover { background: var(--purple); }
-body:has(.development-navigator) {
-  --development-toolbar-height: 44px;
-}
-body:has(.development-navigator) .shell { min-height: calc(100dvh - var(--development-toolbar-height)); }
-body:has(.development-navigator) .shell > .sky-garden-main { height: calc(100dvh - var(--development-toolbar-height)); }
-body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
-@media (min-width: 801px) {
-  body:has(.development-navigator) .app-navigation { height: calc(100dvh - var(--development-toolbar-height)); }
-}
-@media (max-width: 800px) {
-  body:has(.development-navigator) .shell > .sky-garden-main { height: calc(100dvh - 76px - var(--development-toolbar-height)); }
-}
 .account-form > .btn {
   margin-top: 18px;
-}
-.profile-layout,
-.settings-layout {
-  display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
-  gap: 24px;
-  align-items: start;
 }
 .account-page {
   max-width: 1120px;
@@ -447,11 +362,6 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
   height: 72px;
   margin: 24px auto;
 }
-.matching-pebble {
-  width: 220px;
-  height: 230px;
-  object-fit: contain;
-}
 .friends-waiting p {
   max-width: 440px;
   margin: 0 auto 24px;
@@ -463,47 +373,9 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
   flex-wrap: wrap;
   margin: 24px auto;
 }
-.live-candidate {
-  max-width: 740px;
-  margin: 30px auto;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 28px;
-}
-.candidate-portrait {
-  display: grid;
-  place-items: center;
-  background: #ddc7b5;
-  border-radius: 18px;
-  min-height: 330px;
-  overflow: hidden;
-}
-.candidate-portrait .large-avatar {
-  width: 100%;
-  height: 100%;
-  border-radius: 0;
-  min-height: 330px;
-  object-fit: cover;
-  font-size: 90px;
-}
-.candidate-body {
-  padding: 12px 0;
-}
-.candidate-body .chip {
-  display: inline-flex;
-  overflow-wrap: anywhere;
-}
-.connect-actions {
-  margin: 24px 0 16px;
-}
 .discovery-page {
   max-width: 1000px;
   margin: auto;
-}
-.area-results {
-  display: grid;
-  gap: 8px;
-  margin: 12px 0;
 }
 .account-modal {
   position: fixed;
@@ -530,11 +402,6 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
 }
 .account-modal form > .btn {
   margin-top: 20px;
-}
-.eventart img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 .eventgrid .card > a {
   text-decoration: none;
@@ -588,16 +455,6 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
 .conversation-row > span:nth-child(2) {
   min-width: 0;
   flex: 1;
-}
-.message-preview {
-  display: block;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  font-size: 13px;
-  color: var(--muted);
-  max-width: 220px;
-  margin-top: 5px;
 }
 .unread-count {
   font-size: 12px;
@@ -801,7 +658,6 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
 .messaging-page .chat-date { margin: 4px 0; }
 @media (max-width: 800px) {
   .shell > main:has(> .messaging-page) { padding: 24px 20px; }
-  body:has(.messaging-page) .mobile-utilities { display: none; }
   .messaging-page .live-messages {
     height: auto;
     min-height: 0;
@@ -888,15 +744,6 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
   min-width: 0;
   overflow-wrap: anywhere;
 }
-.garden-status {
-  position: absolute;
-  left: 24px;
-  bottom: 6px;
-  font-size: 12px;
-  margin: 0;
-  color: var(--muted);
-  pointer-events: none;
-}
 .sky-garden-main {
   position: relative;
   align-self: stretch;
@@ -907,17 +754,6 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
 .sky-garden-main > div {
   height: 100%;
   min-height: 100dvh;
-}
-.welcome-nav {
-  display: flex;
-  flex-direction: row;
-  border: 0;
-}
-.welcome-preview-mode span {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
 }
 .legal-page > .legal-content {
   max-width: 800px;
@@ -970,16 +806,9 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
 .legal-content h1 {
   font-size: clamp(32px, 5vw, 48px);
 }
-.garden-sprite canvas {
-  image-rendering: pixelated;
-}
 @media (max-width: 1000px) {
   .availability-inputs {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .profile-layout,
-  .settings-layout {
-    gap: 16px;
   }
   .app-navigation {
     padding: 16px 10px;
@@ -991,9 +820,6 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
 @media (max-width: 800px) {
   .shell > main:has(> .events-page) {
     padding: 24px 20px;
-  }
-  body:has(.shell .events-page) .mobile-utilities {
-    display: none;
   }
   .shell {
     display: block;
@@ -1044,16 +870,6 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
     width: 23px;
     height: 23px;
   }
-  .mobile-utilities {
-    display: flex;
-    justify-content: flex-end;
-    gap: 16px;
-    padding: 10px 20px;
-    position: absolute;
-    right: 0;
-    top: 0;
-    font-size: 12px;
-  }
   .shell > main {
     padding: 48px 20px 24px;
   }
@@ -1066,23 +882,8 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
     min-height: 100%;
     height: 100%;
   }
-  .profile-layout,
-  .settings-layout {
-    grid-template-columns: 1fr;
-  }
   .formgrid {
     grid-template-columns: 1fr 1fr;
-  }
-  .live-candidate {
-    grid-template-columns: 1fr;
-    max-width: 480px;
-  }
-  .candidate-portrait {
-    min-height: 280px;
-    max-height: 440px;
-  }
-  .candidate-portrait .large-avatar {
-    min-height: 280px;
   }
   .live-messages {
     display: block;
@@ -1124,10 +925,6 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
   .welcome-header .brand {
     width: 110px;
   }
-  .garden-status {
-    bottom: 0;
-    left: 12px;
-  }
   .activity-page .item.row {
     align-items: flex-start;
     flex-wrap: wrap;
@@ -1150,9 +947,6 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
   .live-message {
     max-width: 94%;
   }
-  .welcome-nav {
-    padding: 0;
-  }
   .welcome-header {
     gap: 12px;
   }
@@ -1169,9 +963,6 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
   }
   .discovertools {
     gap: 12px;
-  }
-  .mode-toggle {
-    max-width: calc(100vw - 104px);
   }
   .match-actions .btn {
     width: 100%;
@@ -1223,9 +1014,6 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
 :is(.account-modal, .account-edit-fields) .custom-interest-row > label { margin: 0; }
 .custom-interest-row > label > input { display: block; width: 100%; min-width: 0; margin-bottom: 0; }
 :is(.account-form, .profile-draft) .custom-interest-row > .btn { min-height: 49px; margin: 0; }
-.profile-availability > summary { list-style: none; cursor: pointer; }
-.profile-availability > summary::-webkit-details-marker { display: none; }
-.profile-availability[open] > summary .ui-icon { rotate: 90deg; }
 .profile-account-details { border-top: 1px solid #eee6db; margin-top: 20px; }
 .profile-account-details summary { min-height: 44px; padding: 14px 0; color: #82705e; font-size: 12px; cursor: pointer; }
 .settings-profile-summary .portrait, .settings-profile-summary .initial-avatar { width: 52px; height: 52px; border-radius: 50%; flex: none; }
@@ -1239,15 +1027,6 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
 .settings-page .settings-switch input[role="switch"]:focus-visible { outline: 2px solid #9d503d; outline-offset: 4px; }
 .settings-page .settings-switch input[role="switch"]:disabled { cursor: default; }
 .preference-bounds .formgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.preference-choices { display: flex; flex-wrap: wrap; gap: 8px; margin: 12px 0; }
-.preference-choices .preference-choice { display: inline-flex; align-items: center; min-height: 44px; margin: 0; padding: 10px 15px; font-size: 13px; font-weight: 400; cursor: pointer; }
-.preference-choices .preference-choice.selected { background: #ebdaca; border-color: #be9576; }
-.preference-choice:has(input:focus-visible) { outline: 2px solid #9d503d; outline-offset: 3px; }
-.preference-choice:has(input:disabled) { opacity: .5; cursor: default; }
-.search-area-editor > summary { list-style: none; cursor: pointer; }
-.search-area-editor > summary::-webkit-details-marker { display: none; }
-.search-area-editor[open] > summary .ui-icon { rotate: 90deg; }
-.search-area-editor > summary .ui-icon { width: 18px; height: 18px; flex: none; }
 .event-detail { max-width: 600px; margin: 0 auto; padding: 24px; border-radius: 22px; background: #fff; }
 .event-detail .event-detail-header { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
 .event-detail-header h1 { flex: 1; font-size: 26px; line-height: 1.2; letter-spacing: -1px; margin: 6px 0 0; }
@@ -1276,14 +1055,11 @@ body:has(.development-navigator) .sky-garden-main > div { min-height: 100%; }
   .live-profile .profile-save-bar .btn { min-width: 0; flex: 1; }
   .live-profile .profile-save-bar .btn:not(.light) { flex: 1.5; }
   .discovery-page .discovery-profile .dating-card { padding: 0 0 110px; }
-  body:has(.event-detail) .app-navigation, body:has(.event-detail) .mobile-utilities { display: none; }
+  body:has(.event-detail) .app-navigation { display: none; }
   .shell > main:has(> .event-detail) { padding: 0; }
   .event-detail { min-height: 100dvh; border-radius: 0; padding: 24px; }
   .event-detail .event-cover { height: 180px; }
 }
-.welcome-install { max-width: 760px; margin: 0 auto; padding: 64px 24px; scroll-margin-top: 24px; }
-.welcome-install h2 { font-size: clamp(28px, 5vw, 42px); }
-.welcome-install p { line-height: 1.6; }
 
 .account-modal .event-filter-actions {
   display: grid;

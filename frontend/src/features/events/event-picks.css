@@ -97,7 +97,6 @@
   font-family: inherit; font-size: 13px; font-weight: 600; line-height: 1; text-align: left; cursor: pointer;
 }
 .event-message-open .ui-icon { width: 16px; height: 16px; }
-.event-message-missing { display: block; margin-top: 6px; font-size: 12px; color: #6f655b; }
 
 /* The full event, opened from a pick or a shared event. */
 .account-modal > header.modal-back-header { justify-content: flex-start; gap: 8px; }

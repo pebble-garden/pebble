@@ -82,7 +82,6 @@
 :root dialog::backdrop { background: #2a24216b; }
 @media (max-width: 650px) {
   :root dialog.account-modal:not(.is-sheet) { background: var(--cream); }
-  :root dialog.account-modal:not(.is-sheet) .modalhead { background: var(--cream); }
 }
 :root .empty-state-icon { display: inline-grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: var(--primary-soft); color: var(--green); }
 

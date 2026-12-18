@@ -1,12 +1,4 @@
 /* Keep the prototype's public composition with real authentication links. */
-.welcome-preview-mode button { min-height:38px; }
-.welcome-preview-mode button[aria-pressed=true] { background:#e7eddf;color:#285640; }
-.welcome-preview-mode button[aria-pressed=true]:last-child { background:#f2e1e6;color:#80475c; }
-.welcome-open .ui-icon { width:17px;height:17px; }
-.welcome-primary .ui-icon { width:19px;height:19px; }
-.welcome-footer a { text-decoration:none;font-size:12px;color:#756c60;padding:12px 0; }
-.welcome-footer a:hover { text-decoration:underline;text-underline-offset:4px; }
-.welcome-footer .brand { width:110px; }
 .auth-introduction { color:var(--muted);font-size:13px;line-height:1.6;margin:-10px 0 24px; }
 .auth-account-link { display:block;text-align:center;font-size:13px;margin:18px 0;text-underline-offset:4px; }
 body:has(main.onboarding) { background:#f1e6da; }
@@ -18,7 +10,6 @@ main.onboarding { max-width:480px;min-height:100dvh;margin:0 auto;padding:40px 2
 .onboarding textarea { resize:vertical; }
 .onboarding .account-form>.btn { width:100%;margin:8px 0 22px; }
 .onboarding>.text-link { display:block;text-align:center;font-size:13px;color:#85796e; }
-@media(max-width:480px) { .welcome-footer>div { gap:18px;flex-wrap:wrap; } }
 
 /* Reused from QuiteKewl’s wiring branch: editable email and native password visibility. */
 .auth-recovery-options {

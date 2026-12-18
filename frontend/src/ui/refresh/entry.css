@@ -20,5 +20,3 @@
 :root main .card.blank { display: grid; justify-items: center; gap: 12px; margin-top: 18dvh; padding: 32px 24px; background-image: url('/pebble/pebble.png'); background-repeat: no-repeat; background-position: center 24px; background-size: 96px; padding-top: 120px; }
 
 /* Garden reward actions stay on one line where they fit. */
-:root .btn.garden-quest-progress { max-width: none; padding-inline: 14px; font-size: 13px; text-align: center; }
-@media (min-width: 360px) { :root .btn.garden-quest-progress { white-space: nowrap; } }
