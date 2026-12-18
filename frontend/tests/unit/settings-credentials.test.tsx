@@ -2,11 +2,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ApiRequestError } from '../../src/auth/authorizedRequest'
-import { ProfileSettings } from '../../src/ui/Settings'
+import { ProfileSettings } from '../../src/features/account/Settings'
 
 const auth = vi.hoisted(() => ({ signInMethods: vi.fn(), changeEmail: vi.fn(), changePassword: vi.fn() }))
 vi.mock('../../src/auth/auth-client', async importOriginal => ({ ...await importOriginal<typeof import('../../src/auth/auth-client')>(), ...auth }))
-vi.mock('../../src/ui/current', () => ({ useCurrent: () => ({ account: null, busy: false, session: { user: { id: 'owner', email: 'owner@example.test' } } }) }))
+vi.mock('../../src/auth/current', () => ({ useCurrent: () => ({ account: null, busy: false, session: { user: { id: 'owner', email: 'owner@example.test' } } }) }))
 
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }

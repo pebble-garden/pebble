@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { useQueryClient } from '@tanstack/react-query';
 import { prefetchNavigation } from '../data/navigation';
-import { useCurrent } from '../ui/current';
+import { useCurrent } from '../auth/current';
 import {
   Link,
   Navigate,
@@ -18,20 +18,20 @@ import { useSession } from "../auth/useSession";
 import { signOutOfApp } from "../auth/signOut";
 import NativeBridge from "../platform/NativeBridge";
 import { SessionQueryProvider } from "../data/SessionQueryProvider";
-import { Private } from "../ui/session";
-import { Auth, ConfirmEmail, ConfirmEmailChange, ResetPassword } from "../ui/Auth";
-import { Discover } from "../ui/Discover";
-import { Profile } from "../ui/Profile";
-import { Onboarding } from "../ui/Onboarding";
-import { Settings } from "../ui/Settings";
-import { Events, EventDetail } from "../ui/Events";
-import { Messages } from "../ui/Messages";
-import { Requests } from "../ui/Requests";
-import { Activity } from "../ui/Activity";
+import { Private } from "../auth/Private";
+import { Auth, ConfirmEmail, ConfirmEmailChange, ResetPassword } from "../auth/Auth";
+import { Discover } from "../features/matchmaking/Discover";
+import { Profile } from "../features/account/Profile";
+import { Onboarding } from "../features/account/Onboarding";
+import { Settings } from "../features/account/Settings";
+import { Events, EventDetail } from "../features/events/Events";
+import { Messages } from "../features/messaging/Messages";
+import { Requests } from "../features/connections/Requests";
+import { Activity } from "../features/connections/Activity";
 import { Garden } from "../features/garden/Garden";
 import { retainGardenFor } from '../features/garden/state';
 import { BootLoading } from '../ui/loading/BootLoading';
-import { Legal } from "../ui/Public";
+import { Legal } from "../features/public/Legal";
 import { useAction } from "../ui/hooks";
 import {
   ActionButton,

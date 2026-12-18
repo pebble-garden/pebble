@@ -2,8 +2,8 @@ import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-libra
 import { MemoryRouter } from 'react-router';
 import { createRef } from 'react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { Profile, PhotoEditor, type PhotoEditorHandle } from '../../src/ui/Profile';
-import { ProfileSettings } from '../../src/ui/Settings';
+import { Profile, PhotoEditor, type PhotoEditorHandle } from '../../src/features/account/Profile';
+import { ProfileSettings } from '../../src/features/account/Settings';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { ApiRequestError } from '../../src/auth/authorizedRequest';
@@ -11,21 +11,21 @@ import { accountFixture } from './complete-profile-fixture';
 
 const primary = '00000000-0000-4000-8000-000000000001';
 const mocks = vi.hoisted(() => ({ current: {} as Record<string, unknown>, gallery: {} as Record<string, unknown>, facts: {} as Record<string, unknown>, add: vi.fn(), change: vi.fn() }));
-vi.mock('../../src/ui/current', () => ({ useCurrent: () => mocks.current }));
+vi.mock('../../src/auth/current', () => ({ useCurrent: () => mocks.current }));
 vi.mock('../../src/features/account/photos-client', () => ({
   galleryKey: (owner: string) => ['photo-gallery', owner],
   photosClient: { add: mocks.add, change: mocks.change },
   useGallery: () => mocks.gallery,
   usePhotoUrl: () => ({ url: 'blob:saved', loading: false, failed: false }),
 }));
-vi.mock('../../src/ui/Preferences', () => ({ DatingPreferencesPanel: () => null }));
+vi.mock('../../src/features/matchmaking/Preferences', () => ({ DatingPreferencesPanel: () => null }));
 // Customization has its own tests; these cover photo staging and saves.
 vi.mock('../../src/features/account/profile-client', async () => {
   const { defaultProfileCustomization } = await import('../../../shared/profile-customization');
   return { useProfileDetails: () => mocks.facts, useProfileCustomization: () => ({ query: { data: { revision: 0, customization: defaultProfileCustomization } }, value: defaultProfileCustomization, save: vi.fn() }) };
 });
-vi.mock('../../src/ui/PhotoGallery', async importOriginal => ({ ...await importOriginal<typeof import('../../src/ui/PhotoGallery')>(), PhotoGalleryPanel: () => null }));
-vi.mock('../../src/ui/ProfileCustomization', () => ({ AudienceSelect: () => null, GardenShowcasePicker: () => null, InterestOrderEditor: () => null, OwnProfilePreview: () => null, ProfileFinishCard: () => null, PromptsEditor: () => null, PromptCards: () => null }));
+vi.mock('../../src/features/account/PhotoGallery', async importOriginal => ({ ...await importOriginal<typeof import('../../src/features/account/PhotoGallery')>(), PhotoGalleryPanel: () => null }));
+vi.mock('../../src/features/account/ProfileCustomization', () => ({ AudienceSelect: () => null, GardenShowcasePicker: () => null, InterestOrderEditor: () => null, OwnProfilePreview: () => null, ProfileFinishCard: () => null, PromptsEditor: () => null, PromptCards: () => null }));
 
 const upload = () => new File(['image'], 'photo.png', { type: 'image/png' });
 const choose = (file = upload()) => fireEvent.change(screen.getByLabelText('Choose a photo'), { target: { files: [file] } });

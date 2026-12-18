@@ -20,7 +20,7 @@ vi.mock('@capacitor/push-notifications', () => ({ PushNotifications: { unregiste
 vi.mock('../../src/platform/native', () => ({ isNative: () => mocks.native }))
 vi.mock('../../src/platform/NativeBridge', () => ({ default: () => null }))
 vi.mock('../../src/platform/PushBridge', () => ({ default: () => null }))
-vi.mock('../../src/ui/Auth', () => ({ Auth: () => <h1>Login</h1>, ConfirmEmail: () => null, ConfirmEmailChange: () => null, ResetPassword: () => null }))
+vi.mock('../../src/auth/Auth', () => ({ Auth: () => <h1>Login</h1>, ConfirmEmail: () => null, ConfirmEmailChange: () => null, ResetPassword: () => null }))
 
 function Location() { return <output aria-label="Current URL">{useLocation().pathname}</output> }
 function openLogout() {

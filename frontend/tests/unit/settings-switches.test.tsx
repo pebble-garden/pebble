@@ -2,11 +2,11 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { setSession } from '../../src/auth/session-store'
-import { ProfileSettings } from '../../src/ui/Settings'
+import { ProfileSettings } from '../../src/features/account/Settings'
 import { defaultSettings, settingsApi } from './settings-fixture'
 
 const account = vi.hoisted(() => ({ birthdate: '2000-01-01' }))
-vi.mock('../../src/ui/current', () => ({
+vi.mock('../../src/auth/current', () => ({
   useCurrent: () => ({ account: { profile: { birthdate: account.birthdate } }, busy: false, session: { user: { id: 'owner', email: 'owner@example.test' } } }),
 }))
 

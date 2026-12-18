@@ -7,7 +7,7 @@ import { gardenApi, openRewards } from './garden-fixture'
 
 // How the Garden's state talks to the API. The API here is a stand-in; its rules are proven by the API's own tests.
 const current = vi.hoisted(() => ({ owner: 'gardener' }))
-vi.mock('../../src/ui/current', () => ({ useCurrent: () => ({ session: { user: { id: current.owner } } }) }))
+vi.mock('../../src/auth/current', () => ({ useCurrent: () => ({ session: { user: { id: current.owner } } }) }))
 
 const UNCONFIRMED = 'Your Garden could not be confirmed. Refresh before making another change.'
 const owner = 'gardener'

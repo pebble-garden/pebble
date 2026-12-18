@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { DiscoverPhotos } from '../../src/ui/PhotoGallery'
+import { DiscoverPhotos } from '../../src/features/account/PhotoGallery'
 
 vi.mock('../../src/features/account/photos-client', () => ({
   usePhotoUrl: () => ({ url: 'blob:photo', loading: false, failed: false }),

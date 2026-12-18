@@ -1,8 +1,8 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { SessionQueryProvider } from '../data/SessionQueryProvider'
-import { Events, EventDetail } from '../ui/Events'
-import { Legal } from '../ui/Public'
+import { Events, EventDetail } from '../features/events/Events'
+import { Legal } from '../features/public/Legal'
 import { Landing } from './Landing'
 const Dashboard = lazy(() => import('./Dashboard'))
 

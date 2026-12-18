@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, useLocation, useNavigate } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ApiRequestError } from '../../src/auth/authorizedRequest'
-import { Auth } from '../../src/ui/Auth'
+import { Auth } from '../../src/auth/Auth'
 
 const auth = vi.hoisted(() => ({ signIn: vi.fn(), googleAvailable: vi.fn(), signInWithGoogle: vi.fn(), resendConfirmation: vi.fn() }))
 vi.mock('../../src/auth/auth-client', async importOriginal => ({ ...await importOriginal<typeof import('../../src/auth/auth-client')>(), ...auth }))

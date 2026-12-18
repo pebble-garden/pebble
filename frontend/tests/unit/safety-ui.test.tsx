@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ApiRequestError } from '../../src/auth/authorizedRequest'
-import { Blocklist, SafetyActions } from '../../src/ui/Safety'
+import { Blocklist, SafetyActions } from '../../src/features/account/Safety'
 
 const client = vi.hoisted(() => ({ blocks: vi.fn(), blockState: vi.fn(), block: vi.fn(), unblock: vi.fn(), report: vi.fn(), receipt: vi.fn() }))
 vi.mock('../../src/features/account/safety-client', () => ({ safetyClient: client }))

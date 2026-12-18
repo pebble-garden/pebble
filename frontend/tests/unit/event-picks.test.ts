@@ -4,8 +4,8 @@ import type { LiveEvent } from '../../../shared/events'
 import type { Message } from '../../../shared/messaging'
 import { eventDate } from '../../src/features/events/client'
 import { eventLinkId, eventMessageBody, eventMessageText, eventPicksRequest, pickReasonText } from '../../src/features/events/picks'
-import { eventPicksView } from '../../src/ui/event-picks-state'
-import { eventCanBeSuggested, sharedEvents } from '../../src/ui/useEventPicks'
+import { eventPicksView } from '../../src/features/events/event-picks-state'
+import { eventCanBeSuggested, sharedEvents } from '../../src/features/events/useEventPicks'
 
 afterEach(() => vi.unstubAllGlobals())
 
