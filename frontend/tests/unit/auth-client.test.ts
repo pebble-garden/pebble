@@ -126,12 +126,8 @@ it('lists the ways an account can sign in', async () => {
   await expect(auth.signInMethods()).resolves.toEqual(['credential', 'google'])
 })
 
-it('offers Google only when the API has it, asks once, and never in the native app', async () => {
+it('offers Google only when the API has it, and asks once', async () => {
   answers.set('GET /api/auth/providers', Response.json({ google: true }))
-  platform.native = true
-  await expect(auth.googleAvailable()).resolves.toBe(false)
-  expect(fetchMock).not.toHaveBeenCalled()
-  platform.native = false
   await expect(auth.googleAvailable()).resolves.toBe(true)
   await expect(auth.googleAvailable()).resolves.toBe(true)
   expect(fetchMock).toHaveBeenCalledTimes(1)

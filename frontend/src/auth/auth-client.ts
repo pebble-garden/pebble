@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { isNative } from '../platform/native'
 import { ApiRequestError, authorizedRequest } from './authorizedRequest'
+import { openGoogleSignIn, readGoogleReturn } from './native-google'
 import { endSession, sessionState, setSession } from './session-store'
 
 // The one place that calls /api/auth (Better Auth). Every exported action rejects with an
@@ -101,19 +102,40 @@ export function signIn(email: string, password: string) {
 
 let googleOffered: boolean | undefined
 
-/** Whether "Continue with Google" can be offered. The native app has no Google sign-in. */
+/** Whether "Continue with Google" can be offered. */
 export async function googleAvailable() {
-  if (isNative()) return false
   googleOffered ??= (await authorizedRequest('/api/auth/providers', z.object({ google: z.boolean() }))).google
   return googleOffered
 }
 
-/** Leaves for Google's consent page. Google returns to `returnTo` signed in, or to `/login?error=<code>`. */
+/**
+ * Leaves for Google's consent page. In a browser, Google returns to `returnTo` signed in, or to
+ * `/login?error=<code>`. The native app opens a Custom Tab instead and hears back through
+ * `finishGoogleSignIn`.
+ */
 export function signInWithGoogle(returnTo: string) {
   return explained('Google sign-in is unavailable.', async () => {
+    if (isNative()) return openGoogleSignIn(returnTo)
     const { url } = await authorizedRequest('/api/auth/sign-in/social', z.object({ url: z.string() }), { body: { provider: 'google', callbackURL: returnTo } })
     window.location.assign(url)
   })
+}
+
+/**
+ * Finishes a Google sign-in in the native app from the address the app was opened with. Resolves
+ * to the page to open, signed in, or to `null` when the address is not a Google sign-in. Rejects
+ * with the reason as its `code`: Better Auth's from the browser, `INVALID_CODE` for a code that was
+ * used, expired or does not belong to this sign-in, or any code of `authorizedRequest`.
+ */
+export async function finishGoogleSignIn(url: string) {
+  const returned = await readGoogleReturn(url)
+  if (!returned) return null
+  const { code, error, verifier, returnTo } = returned
+  if (error) throw new ApiRequestError('', 0, error)
+  if (!code || !verifier) throw new ApiRequestError('', 0, 'INVALID_CODE')
+  await post('/native/google/exchange', { code, verifier })
+  await refreshSession()
+  return returnTo
 }
 
 /** Always answers the same way. An address that is waiting for confirmation gets a new link. */

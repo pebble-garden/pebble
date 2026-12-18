@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MemoryRouter, useLocation } from 'react-router'
+import { MemoryRouter, useLocation, useNavigate } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ApiRequestError } from '../../src/auth/authorizedRequest'
 import { Auth } from '../../src/ui/Auth'
@@ -82,10 +82,27 @@ it.each([
   ['account_not_linked', /Google could not be connected to your Pebble account/],
   ['USER_BANNED', /This account is suspended/],
   ['state_mismatch', /Google sign-in did not finish/],
+  ['google_cancelled', /Google sign-in was cancelled/],
+  ['INVALID_CODE', /This Google sign-in has already finished or has expired/],
 ])('explains a Google sign-in that came back with %s, then drops the code from the address', async (code, message) => {
   open(`/login?error=${code}&returnTo=%2Fevents`)
   expect(screen.getByRole('alert').textContent).toMatch(message)
   await waitFor(() => expect(url()).toBe('/login?returnTo=%2Fevents'))
   enter('qa@example.test', 'Synthetic-password-1!')
   await waitFor(() => expect(url()).toBe('/events'))
+})
+
+it('explains each Google sign-in the native app returns to the open screen', async () => {
+  // The native app sends the open sign-in screen to /login?error=<code> when Google comes back.
+  function Return({ code }: { code: string }) {
+    const navigate = useNavigate()
+    return <button onClick={() => void navigate(`/login?error=${code}`, { replace: true })}>{code}</button>
+  }
+  render(<MemoryRouter initialEntries={['/login']}><Auth /><Return code="google_cancelled" /><Return code="INVALID_CODE" /><Location /></MemoryRouter>)
+  expect(screen.queryByRole('alert')).toBeNull()
+  for (const [code, message] of [['google_cancelled', /cancelled/], ['INVALID_CODE', /already finished/], ['google_cancelled', /cancelled/]] as const) {
+    fireEvent.click(screen.getByRole('button', { name: code }))
+    await waitFor(() => expect(screen.getByRole('alert').textContent).toMatch(message))
+    await waitFor(() => expect(url()).toBe('/login'))
+  }
 })
