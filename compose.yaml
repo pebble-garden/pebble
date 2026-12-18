@@ -1,10 +1,10 @@
-# Local development, CI and the base for production.
+# Local development and CI. Production runs the images built here from the stacks in deploy/.
 #
 #   docker compose up -d --wait                  db, mail and garage (what `pnpm dev` starts)
 #   docker compose --profile app up -d --wait    plus the built api and web images
 #
 # Every host port and credential has a default matching .env.example, so the file also works
-# without a .env (CI). Production overrides the environment and does not run `mail`.
+# without a .env (CI).
 name: pebble
 
 services:
