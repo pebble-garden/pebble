@@ -62,25 +62,37 @@ jobs:
       contents: read
       packages: write
     env:
-      # deploy/rollout.sh pulls these names. The registry wants them lowercase, which the
-      # organisation's name is.
+      # The images every homelab machine runs (deploy/release.sh writes these names into the
+      # release). The registry wants them lowercase, which the organisation's name is.
       API_IMAGE: ghcr.io/${{ github.repository_owner }}/pebble-api:${{ github.sha }}
       WEB_IMAGE: ghcr.io/${{ github.repository_owner }}/pebble-web:${{ github.sha }}
+      NODE_REPOSITORY: ghcr.io/${{ github.repository_owner }}/pebble-node
       # VITE_* values are compiled into the web bundle (the build args in compose.yaml), so
-      # they are set here, as repository variables, and not on the nodes. Changing one takes a
-      # new release.
+      # they are set here, as repository variables, and not on the machines. Changing one takes
+      # a new release.
       VITE_GOOGLE_MAPS_API_KEY: ${{ vars.VITE_GOOGLE_MAPS_API_KEY }}
     steps:
       - uses: actions/checkout@v4
-      - name: Build the api and web images
-        run: docker compose --profile app build
-      - name: Push them to the GitHub Container Registry
+      - name: Log in to the GitHub Container Registry
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - name: Build and push the api and web images
         run: |
-          echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker compose --profile app build
           docker push "$API_IMAGE"
           docker push "$WEB_IMAGE"
+      - name: Build and push the node image, unless this version of it is already published
+        run: |
+          # Tagged with the git tree id of its directory: a release that leaves the directory
+          # alone reuses the published image, and no machine restarts its database.
+          node_image=$NODE_REPOSITORY:$(git rev-parse HEAD:deploy/node/image)
+          if docker manifest inspect "$node_image" > /dev/null 2>&1; then
+            echo "$node_image is already published"
+          else
+            docker build --tag "$node_image" deploy/node/image
+            docker push "$node_image"
+          fi
 
   deploy:
     needs: release
@@ -89,6 +101,6 @@ jobs:
     uses: ./.github/workflows/deploy.yml
     with:
       sha: ${{ github.sha }}
-    # The rollout job reads the secrets of the `production` environment, which reach a called
+    # The release job reads the secrets of the `production` environment, which reach a called
     # workflow only when the caller passes its secrets on.
     secrets: inherit

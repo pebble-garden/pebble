@@ -1,8 +1,9 @@
 name: Deploy
 
-# Rolls a published release out to the nodes, one node at a time (deploy/rollout.sh). CI calls
-# this after it has pushed the images of a merge to main. To roll back, run it by hand with the
-# SHA of an earlier release:
+# Makes a published commit the current release (deploy/release.sh): it hands the release to one
+# homelab machine over SSH, and the machines then bring themselves to it, one at a time, a
+# sleeping machine when it wakes. CI calls this after it has pushed the images of a merge to
+# main. To roll back, run it by hand with the SHA of an earlier release:
 #
 #   gh workflow run deploy.yml -f sha=<full commit sha>
 on:
@@ -20,23 +21,24 @@ on:
         required: true
 
 jobs:
-  rollout:
+  release:
     runs-on: self-hosted
-    timeout-minutes: 30
+    # deploy/release.sh waits up to 30 minutes for the machines.
+    timeout-minutes: 35
     # Holds the node list and the SSH credentials. Required reviewers on the environment turn
     # every deploy into an approval.
     environment: production
-    # One rollout at a time: a second one waits for the first instead of interleaving with it.
+    # One release at a time: a second one waits for the first instead of interleaving with it.
     concurrency:
       group: deploy-production
       cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
         with:
-          # The rollout script and node Compose file of the release itself, so a rollback
+          # The release script and node Compose file of the release itself, so a rollback
           # restores them along with the images.
           ref: ${{ inputs.sha }}
-      - name: Roll out
+      - name: Release
         env:
           SHA: ${{ inputs.sha }}
           IMAGE_REPOSITORY: ghcr.io/${{ github.repository_owner }}
@@ -60,4 +62,4 @@ jobs:
             echo "  UserKnownHostsFile $ssh_dir/known_hosts"
             echo '  StrictHostKeyChecking yes'
           } > "$ssh_dir/config"
-          DEPLOY_SSH_CONFIG=$ssh_dir/config deploy/rollout.sh "$SHA"
+          DEPLOY_SSH_CONFIG=$ssh_dir/config deploy/release.sh "$SHA"
