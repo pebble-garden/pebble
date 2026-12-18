@@ -1,7 +1,8 @@
 import bcrypt from 'bcryptjs'
-import { sql } from 'kysely'
+import { eq, sql } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { createApp } from '../src/app.js'
+import { users } from '../src/auth/schema.js'
 import { completeGoogleSignIn } from '../src/auth/service.js'
 import { notifyOnly } from '../src/realtime/hub.js'
 import { testEnv, tokenFromMail, createHarness } from './harness.js'
@@ -19,7 +20,7 @@ async function signUpAndConfirm(email = 'ada@example.edu') {
 
 /** Pretends the session behind `accessToken` signed in long ago. */
 async function ageSession(userId: string) {
-  await sql`update sessions set authenticated_at = now() - interval '2 days' where user_id = ${userId}`.execute(h.db)
+  await h.db.execute(sql`update sessions set authenticated_at = now() - interval '2 days' where user_id = ${userId}`)
 }
 
 describe('sign-up and confirmation', () => {
@@ -46,7 +47,7 @@ describe('sign-up and confirmation', () => {
   it('does not reveal that an address is taken', async () => {
     await signUpAndConfirm('cy@example.edu')
     h.mailer.clear()
-    await sql`delete from rate_limits`.execute(h.db)
+    await h.db.execute(sql`delete from rate_limits`)
     const again = await h.request('POST', '/api/auth/signup', { body: { email: 'cy@example.edu', password: 'another password' } })
     expect(again.status).toBe(202)
     expect(again.body).toEqual({ status: 'confirmation_sent' })
@@ -58,7 +59,7 @@ describe('sign-up and confirmation', () => {
   it('accepts each confirmation link once, and only the newest one', async () => {
     await h.request('POST', '/api/auth/signup', { body: { email: 'di@example.edu', password } })
     const first = tokenFromMail(h.mailer.last('di@example.edu')?.text)
-    await sql`delete from rate_limits`.execute(h.db)
+    await h.db.execute(sql`delete from rate_limits`)
     await h.request('POST', '/api/auth/confirm/resend', { body: { email: 'di@example.edu' } })
     const second = tokenFromMail(h.mailer.last('di@example.edu')?.text)
     expect((await h.request('POST', '/api/auth/confirm', { body: { token: first } })).body.error.code).toBe('link_expired')
@@ -86,18 +87,18 @@ describe('password sign-in', () => {
   })
 
   it('accepts bcrypt hashes migrated from Supabase and upgrades them to argon2id', async () => {
-    await h.db.insertInto('users').values({
-      email: 'old@example.edu', email_confirmed_at: new Date(), password_hash: await bcrypt.hash(password, 10),
-    }).execute()
+    await h.db.insert(users).values({
+      email: 'old@example.edu', emailConfirmedAt: new Date(), passwordHash: await bcrypt.hash(password, 10),
+    })
     expect((await h.request('POST', '/api/auth/signin', { body: { email: 'old@example.edu', password } })).status).toBe(200)
-    const user = await h.db.selectFrom('users').select('password_hash').where('email', '=', 'old@example.edu').executeTakeFirstOrThrow()
-    expect(user.password_hash).toMatch(/^\$argon2id\$/)
+    const [user] = await h.db.select({ passwordHash: users.passwordHash }).from(users).where(eq(users.email, 'old@example.edu'))
+    expect(user?.passwordHash).toMatch(/^\$argon2id\$/)
     expect((await h.request('POST', '/api/auth/signin', { body: { email: 'old@example.edu', password } })).status).toBe(200)
   })
 
   it('refuses suspended accounts', async () => {
     const session = await signUpAndConfirm()
-    await sql`update users set banned_until = now() + interval '1 day'`.execute(h.db)
+    await h.db.execute(sql`update users set banned_until = now() + interval '1 day'`)
     expect((await h.request('POST', '/api/auth/signin', { body: { email: 'ada@example.edu', password } })).body.error.code).toBe('user_banned')
     expect((await h.request('GET', '/api/auth/me', { token: session.accessToken })).status).toBe(401)
   })
@@ -128,7 +129,7 @@ describe('sessions', () => {
   it('ends the whole session when a used refresh token is replayed later', async () => {
     const session = await signUpAndConfirm()
     const next = await h.request('POST', '/api/auth/refresh', { body: { refreshToken: session.refreshToken } })
-    await sql`update refresh_tokens set used_at = now() - interval '1 minute' where used_at is not null`.execute(h.db)
+    await h.db.execute(sql`update refresh_tokens set used_at = now() - interval '1 minute' where used_at is not null`)
     const replay = await h.request('POST', '/api/auth/refresh', { body: { refreshToken: session.refreshToken } })
     expect(replay.status).toBe(401)
     expect(replay.body.error.code).toBe('invalid_refresh_token')
@@ -153,7 +154,7 @@ describe('sessions', () => {
 describe('password reset', () => {
   it('emails a link that sets a new password and ends other sessions', async () => {
     const old = await signUpAndConfirm()
-    await sql`delete from rate_limits`.execute(h.db)
+    await h.db.execute(sql`delete from rate_limits`)
     expect((await h.request('POST', '/api/auth/password/forgot', { body: { email: 'ada@example.edu' } })).status).toBe(202)
     const token = tokenFromMail(h.mailer.last('ada@example.edu')?.text)
     const reset = await h.request('POST', '/api/auth/password/reset', { body: { token, password: 'a brand new password' } })
@@ -182,7 +183,7 @@ describe('changing the password', () => {
     expect(needed.status).toBe(401)
     expect(needed.body.error.code).toBe('reauthentication_needed')
 
-    await sql`delete from rate_limits`.execute(h.db)
+    await h.db.execute(sql`delete from rate_limits`)
     expect((await h.request('POST', '/api/auth/reauthenticate', { token: session.accessToken })).status).toBe(202)
     const code = /\b(\d{6})\b/.exec(h.mailer.last('ada@example.edu')!.text)![1]
     const wrong = await h.request('POST', '/api/auth/password', { token: session.accessToken, body: { password: 'a brand new password', code: code === '000000' ? '111111' : '000000' } })
@@ -199,7 +200,7 @@ describe('changing the password', () => {
 describe('changing the email', () => {
   it('needs both the old and the new address to confirm', async () => {
     const session = await signUpAndConfirm()
-    await sql`delete from rate_limits`.execute(h.db)
+    await h.db.execute(sql`delete from rate_limits`)
     expect((await h.request('POST', '/api/auth/email', { token: session.accessToken, body: { email: 'ada@new.edu' } })).status).toBe(202)
     const oldToken = tokenFromMail(h.mailer.last('ada@example.edu')?.text)
     const newToken = tokenFromMail(h.mailer.last('ada@new.edu')?.text)
@@ -211,7 +212,7 @@ describe('changing the email', () => {
 
   it('refuses an address another account uses', async () => {
     await signUpAndConfirm('taken@example.edu')
-    await sql`delete from rate_limits`.execute(h.db)
+    await h.db.execute(sql`delete from rate_limits`)
     const session = await signUpAndConfirm()
     const result = await h.request('POST', '/api/auth/email', { token: session.accessToken, body: { email: 'Taken@example.edu' } })
     expect(result.status).toBe(409)

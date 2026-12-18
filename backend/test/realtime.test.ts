@@ -4,6 +4,7 @@ import { serve } from '@hono/node-server'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import WebSocket from 'ws'
 import { createApp } from '../src/app.js'
+import { sessions, users } from '../src/auth/schema.js'
 import { startSession } from '../src/auth/service.js'
 import { createRealtimeHub, REALTIME_PATH, type RealtimeHub } from '../src/realtime/hub.js'
 import { createHarness } from './harness.js'
@@ -28,8 +29,8 @@ afterAll(async () => {
 })
 
 async function user(email: string) {
-  const row = await h.db.insertInto('users').values({ email, email_confirmed_at: new Date() }).returning('id').executeTakeFirstOrThrow()
-  return startSession(h, h.db, row.id, undefined)
+  const [row] = await h.db.insert(users).values({ email, emailConfirmedAt: new Date() }).returning({ id: users.id })
+  return startSession(h, h.db, row!.id, undefined)
 }
 
 /** Opens a socket, authenticates, and collects every frame it receives. */
@@ -59,7 +60,7 @@ describe('realtime', () => {
     const b = await connect(bo.accessToken)
     expect(a.frames[0]).toEqual({ type: 'ready' })
 
-    await h.db.transaction().execute(async tx => {
+    await h.db.transaction(async tx => {
       await hub.publish(tx, [ada.user.id], { event: 'changed' })
       await new Promise(resolve => setTimeout(resolve, 50))
       expect(a.frames).toHaveLength(1) // not delivered before commit
@@ -67,7 +68,7 @@ describe('realtime', () => {
     await waitFor(() => a.frames.length === 2)
     expect(a.frames[1]).toEqual({ type: 'event', event: 'changed' })
 
-    await h.db.transaction().execute(async tx => {
+    await h.db.transaction(async tx => {
       await hub.publish(tx, [ada.user.id], { event: 'changed' })
       throw new Error('rollback')
     }).catch(() => {})
@@ -81,7 +82,7 @@ describe('realtime', () => {
 
   it('rejects signed-out sessions', async () => {
     const ada = await user('ada@example.edu')
-    await h.db.updateTable('sessions').set({ revoked_at: new Date() }).execute()
+    await h.db.update(sessions).set({ revokedAt: new Date() })
     const { frames, socket } = await connect(ada.accessToken)
     expect(frames[0]).toEqual({ type: 'error', code: 'unauthenticated' })
     await waitFor(() => socket.readyState === WebSocket.CLOSED)

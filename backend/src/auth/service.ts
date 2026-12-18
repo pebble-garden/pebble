@@ -1,6 +1,5 @@
-import { sql } from 'kysely'
+import { and, eq, gt, inArray, isNull, lt, lte, ne, or, sql } from 'drizzle-orm'
 import type { Db, Queryable } from '../db/index.js'
-import type { AuthCodePurpose } from './tables.js'
 import type { Env } from '../env.js'
 import { ApiError, badRequest, conflict, forbidden, unauthorized } from '../http/errors.js'
 import { hit } from '../http/rate-limit.js'
@@ -8,6 +7,7 @@ import type { Mailer } from '../mail/mailer.js'
 import * as templates from '../mail/templates.js'
 import { randomToken, sha256, sixDigitCode } from './crypto.js'
 import { burnPasswordCheck, hashPassword, needsRehash, verifyPassword } from './passwords.js'
+import { authCodes, emailChanges, identities, refreshTokens, sessions, users, type AuthCodePurpose } from './schema.js'
 import { ACCESS_TOKEN_SECONDS, signAccessToken } from './tokens.js'
 
 export const SESSION_IDLE_DAYS = 60
@@ -53,67 +53,78 @@ export const normalizeEmail = (email: string) => email.trim().toLowerCase()
 
 const linkExpired = () => badRequest('link_expired', 'This link is invalid or has expired. Request a new one.')
 
+/** The single row a query must return. */
+function one<T>(rows: T[]): T {
+  const row = rows[0]
+  if (row === undefined) throw new Error('Expected a row.')
+  return row
+}
+
+const sessionExpiry = sql<Date>`now() + make_interval(days => ${SESSION_IDLE_DAYS})`
+
 // ---------------------------------------------------------------------------------------------
 // One-time codes
 
 async function createCode(db: Queryable, purpose: AuthCodePurpose, userId: string | null, data: Record<string, unknown> = {}, secret = randomToken()) {
-  await db.insertInto('auth_codes').values({
-    token_hash: sha256(secret),
+  await db.insert(authCodes).values({
+    tokenHash: sha256(secret),
     purpose,
-    user_id: userId,
+    userId,
     data,
-    expires_at: new Date(Date.now() + lifetimes[purpose] * 1000),
-  }).execute()
+    expiresAt: new Date(Date.now() + lifetimes[purpose] * 1000),
+  })
   return secret
 }
 
 /** Marks an unused, unexpired code as used and returns it, or null. */
 async function consumeCode(db: Queryable, purpose: AuthCodePurpose, secret: string, userId?: string) {
-  let query = db.updateTable('auth_codes')
-    .set({ used_at: sql`now()` })
-    .where('token_hash', '=', sha256(secret))
-    .where('purpose', '=', purpose)
-    .where('used_at', 'is', null)
-    .where('expires_at', '>', sql<Date>`now()`)
-  if (userId) query = query.where('user_id', '=', userId)
-  return (await query.returning(['user_id', 'data']).executeTakeFirst()) ?? null
+  const [code] = await db.update(authCodes)
+    .set({ usedAt: sql`now()` })
+    .where(and(
+      eq(authCodes.tokenHash, sha256(secret)),
+      eq(authCodes.purpose, purpose),
+      isNull(authCodes.usedAt),
+      gt(authCodes.expiresAt, sql`now()`),
+      userId ? eq(authCodes.userId, userId) : undefined,
+    ))
+    .returning({ userId: authCodes.userId, data: authCodes.data })
+  return code ?? null
 }
 
 /** Invalidates earlier unused codes of one purpose, so only the newest emailed link works. */
 async function retireCodes(db: Queryable, userId: string, purposes: AuthCodePurpose[]) {
-  await db.updateTable('auth_codes').set({ used_at: sql`now()` })
-    .where('user_id', '=', userId).where('purpose', 'in', purposes).where('used_at', 'is', null).execute()
+  await db.update(authCodes).set({ usedAt: sql`now()` })
+    .where(and(eq(authCodes.userId, userId), inArray(authCodes.purpose, purposes), isNull(authCodes.usedAt)))
 }
 
 // ---------------------------------------------------------------------------------------------
 // Sessions
 
 async function publicUser(db: Queryable, userId: string): Promise<PublicUser> {
-  const user = await db.selectFrom('users').select(['id', 'email', 'email_confirmed_at', 'password_hash', 'created_at'])
-    .where('id', '=', userId).executeTakeFirstOrThrow()
-  const identities = await db.selectFrom('identities').select('provider').where('user_id', '=', userId).execute()
+  const user = one(await db.select().from(users).where(eq(users.id, userId)))
+  const linked = await db.select({ provider: identities.provider }).from(identities).where(eq(identities.userId, userId))
   return {
     id: user.id,
     email: user.email,
-    emailConfirmed: user.email_confirmed_at !== null,
-    hasPassword: user.password_hash !== null,
-    providers: [...(user.password_hash ? ['email' as const] : []), ...identities.map(identity => identity.provider)],
-    createdAt: user.created_at.toISOString(),
+    emailConfirmed: user.emailConfirmedAt !== null,
+    hasPassword: user.passwordHash !== null,
+    providers: [...(user.passwordHash ? ['email' as const] : []), ...linked.map(identity => identity.provider)],
+    createdAt: user.createdAt.toISOString(),
   }
 }
 
 async function issueRefreshToken(db: Queryable, sessionId: string) {
   const token = randomToken()
-  await db.insertInto('refresh_tokens').values({ token_hash: sha256(token), session_id: sessionId }).execute()
+  await db.insert(refreshTokens).values({ tokenHash: sha256(token), sessionId })
   return token
 }
 
 export async function startSession(deps: AuthDeps, db: Queryable, userId: string, userAgent: string | undefined): Promise<SessionResponse> {
-  const session = await db.insertInto('sessions').values({
-    user_id: userId,
-    expires_at: sql<Date>`now() + make_interval(days => ${SESSION_IDLE_DAYS})`,
-    user_agent: userAgent?.slice(0, 400) ?? null,
-  }).returning('id').executeTakeFirstOrThrow()
+  const session = one(await db.insert(sessions).values({
+    userId,
+    expiresAt: sessionExpiry,
+    userAgent: userAgent?.slice(0, 400) ?? null,
+  }).returning({ id: sessions.id }))
   return sessionResponse(deps, db, userId, session.id, await issueRefreshToken(db, session.id))
 }
 
@@ -128,57 +139,57 @@ async function sessionResponse(deps: AuthDeps, db: Queryable, userId: string, se
 
 /** True when the session exists, is not revoked or expired, and its user may sign in. */
 export async function sessionIsActive(db: Queryable, userId: string, sessionId: string) {
-  const row = await db.selectFrom('sessions').innerJoin('users', 'users.id', 'sessions.user_id')
-    .select('sessions.id')
-    .where('sessions.id', '=', sessionId)
-    .where('sessions.user_id', '=', userId)
-    .where('sessions.revoked_at', 'is', null)
-    .where('sessions.expires_at', '>', sql<Date>`now()`)
-    .where(eb => eb.or([eb('users.banned_until', 'is', null), eb('users.banned_until', '<=', sql<Date>`now()`)]))
-    .executeTakeFirst()
-  return row !== undefined
+  const rows = await db.select({ id: sessions.id }).from(sessions).innerJoin(users, eq(users.id, sessions.userId))
+    .where(and(
+      eq(sessions.id, sessionId),
+      eq(sessions.userId, userId),
+      isNull(sessions.revokedAt),
+      gt(sessions.expiresAt, sql`now()`),
+      or(isNull(users.bannedUntil), lte(users.bannedUntil, sql`now()`)),
+    ))
+  return rows.length > 0
 }
 
 export async function refresh(deps: AuthDeps, token: string): Promise<SessionResponse> {
-  const result = await deps.db.transaction().execute(async (tx): Promise<SessionResponse | 'reused'> => {
-    const row = await tx.selectFrom('refresh_tokens')
-      .innerJoin('sessions', 'sessions.id', 'refresh_tokens.session_id')
-      .select(['refresh_tokens.token_hash', 'refresh_tokens.used_at', 'sessions.id as session_id', 'sessions.user_id', 'sessions.revoked_at', 'sessions.expires_at'])
-      .where('refresh_tokens.token_hash', '=', sha256(token))
-      .forUpdate()
-      .executeTakeFirst()
+  const result = await deps.db.transaction(async (tx): Promise<SessionResponse | 'reused'> => {
+    const [row] = await tx.select({
+      tokenHash: refreshTokens.tokenHash,
+      usedAt: refreshTokens.usedAt,
+      sessionId: sessions.id,
+      userId: sessions.userId,
+      revokedAt: sessions.revokedAt,
+      expiresAt: sessions.expiresAt,
+    }).from(refreshTokens).innerJoin(sessions, eq(sessions.id, refreshTokens.sessionId))
+      .where(eq(refreshTokens.tokenHash, sha256(token)))
+      .for('update')
     const invalid = unauthorized('invalid_refresh_token', 'Your session has ended. Sign in again.')
-    if (!row || row.revoked_at || row.expires_at <= new Date()) throw invalid
-    if (!(await sessionIsActive(tx, row.user_id, row.session_id))) throw invalid
-    if (row.used_at) {
-      const age = (Date.now() - row.used_at.getTime()) / 1000
+    if (!row || row.revokedAt || row.expiresAt <= new Date()) throw invalid
+    if (!(await sessionIsActive(tx, row.userId, row.sessionId))) throw invalid
+    if (row.usedAt) {
+      const age = (Date.now() - row.usedAt.getTime()) / 1000
       if (age > REFRESH_REUSE_GRACE_SECONDS) {
         // A stolen token is being replayed: end the whole session. Return instead of throwing so
         // the revocation commits.
-        await tx.updateTable('sessions').set({ revoked_at: sql`now()` }).where('id', '=', row.session_id).execute()
+        await tx.update(sessions).set({ revokedAt: sql`now()` }).where(eq(sessions.id, row.sessionId))
         return 'reused'
       }
     } else {
-      await tx.updateTable('refresh_tokens').set({ used_at: sql`now()` }).where('token_hash', '=', row.token_hash).execute()
+      await tx.update(refreshTokens).set({ usedAt: sql`now()` }).where(eq(refreshTokens.tokenHash, row.tokenHash))
     }
-    await tx.updateTable('sessions').set({
-      last_refreshed_at: sql`now()`,
-      expires_at: sql<Date>`now() + make_interval(days => ${SESSION_IDLE_DAYS})`,
-    }).where('id', '=', row.session_id).execute()
-    return sessionResponse(deps, tx, row.user_id, row.session_id, await issueRefreshToken(tx, row.session_id))
+    await tx.update(sessions).set({ lastRefreshedAt: sql`now()`, expiresAt: sessionExpiry }).where(eq(sessions.id, row.sessionId))
+    return sessionResponse(deps, tx, row.userId, row.sessionId, await issueRefreshToken(tx, row.sessionId))
   })
   if (result === 'reused') throw unauthorized('invalid_refresh_token', 'Your session has ended. Sign in again.')
   return result
 }
 
 export async function signOut(db: Queryable, sessionId: string) {
-  await db.updateTable('sessions').set({ revoked_at: sql`now()` }).where('id', '=', sessionId).where('revoked_at', 'is', null).execute()
+  await db.update(sessions).set({ revokedAt: sql`now()` }).where(and(eq(sessions.id, sessionId), isNull(sessions.revokedAt)))
 }
 
 async function revokeOtherSessions(db: Queryable, userId: string, keepSessionId?: string) {
-  let query = db.updateTable('sessions').set({ revoked_at: sql`now()` }).where('user_id', '=', userId).where('revoked_at', 'is', null)
-  if (keepSessionId) query = query.where('id', '!=', keepSessionId)
-  await query.execute()
+  await db.update(sessions).set({ revokedAt: sql`now()` })
+    .where(and(eq(sessions.userId, userId), isNull(sessions.revokedAt), keepSessionId ? ne(sessions.id, keepSessionId) : undefined))
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -216,56 +227,54 @@ async function sendConfirmation(deps: AuthDeps, db: Queryable, userId: string, e
 export async function signUp(deps: AuthDeps, rawEmail: string, password: string) {
   const email = normalizeEmail(rawEmail)
   const passwordHash = await hashPassword(password)
-  await deps.db.transaction().execute(async tx => {
-    const existing = await tx.selectFrom('users').select(['id', 'email_confirmed_at']).where('email', '=', email).forUpdate().executeTakeFirst()
-    if (existing?.email_confirmed_at) {
+  await deps.db.transaction(async tx => {
+    const [existing] = await tx.select({ id: users.id, emailConfirmedAt: users.emailConfirmedAt }).from(users).where(eq(users.email, email)).for('update')
+    if (existing?.emailConfirmedAt) {
       if (await throttleMail(tx, email)) await deps.mailer.send(templates.signUpAttemptOnExistingAccount(email, appLink(deps.env, '/login', {})))
       return
     }
-    const userId = existing
-      ? (await tx.updateTable('users').set({ password_hash: passwordHash, updated_at: sql`now()` }).where('id', '=', existing.id).returning('id').executeTakeFirstOrThrow()).id
-      : (await tx.insertInto('users').values({ email, password_hash: passwordHash }).returning('id').executeTakeFirstOrThrow()).id
+    if (existing) await tx.update(users).set({ passwordHash, updatedAt: sql`now()` }).where(eq(users.id, existing.id))
+    const userId = existing?.id ?? one(await tx.insert(users).values({ email, passwordHash }).returning({ id: users.id })).id
     await sendConfirmation(deps, tx, userId, email)
   })
 }
 
 export async function resendConfirmation(deps: AuthDeps, rawEmail: string) {
   const email = normalizeEmail(rawEmail)
-  const user = await deps.db.selectFrom('users').select(['id', 'email_confirmed_at']).where('email', '=', email).executeTakeFirst()
-  if (user && !user.email_confirmed_at) await sendConfirmation(deps, deps.db, user.id, email)
+  const [user] = await deps.db.select({ id: users.id, emailConfirmedAt: users.emailConfirmedAt }).from(users).where(eq(users.email, email))
+  if (user && !user.emailConfirmedAt) await sendConfirmation(deps, deps.db, user.id, email)
 }
 
 export async function confirmEmail(deps: AuthDeps, token: string, userAgent?: string) {
-  return deps.db.transaction().execute(async tx => {
+  return deps.db.transaction(async tx => {
     const code = await consumeCode(tx, 'confirm_email', token)
-    if (!code?.user_id) throw linkExpired()
-    await tx.updateTable('users').set({ email_confirmed_at: sql`coalesce(email_confirmed_at, now())`, updated_at: sql`now()` }).where('id', '=', code.user_id).execute()
-    return startSession(deps, tx, code.user_id, userAgent)
+    if (!code?.userId) throw linkExpired()
+    await tx.update(users).set({ emailConfirmedAt: sql`coalesce(${users.emailConfirmedAt}, now())`, updatedAt: sql`now()` }).where(eq(users.id, code.userId))
+    return startSession(deps, tx, code.userId, userAgent)
   })
 }
 
 export async function signIn(deps: AuthDeps, rawEmail: string, password: string, userAgent?: string) {
   const email = normalizeEmail(rawEmail)
-  const user = await deps.db.selectFrom('users').select(['id', 'password_hash', 'email_confirmed_at', 'banned_until']).where('email', '=', email).executeTakeFirst()
+  const [user] = await deps.db.select().from(users).where(eq(users.email, email))
   const invalid = badRequest('invalid_credentials', 'Email or password is incorrect.')
-  if (!user?.password_hash) {
+  if (!user?.passwordHash) {
     await burnPasswordCheck(password)
     throw invalid
   }
-  if (!(await verifyPassword(user.password_hash, password))) throw invalid
-  if (!user.email_confirmed_at) throw forbidden('email_not_confirmed', 'Confirm your email address before signing in.')
-  if (user.banned_until && user.banned_until > new Date()) throw forbidden('user_banned', 'This account is suspended.')
-  return deps.db.transaction().execute(async tx => {
-    if (needsRehash(user.password_hash!)) {
-      await tx.updateTable('users').set({ password_hash: await hashPassword(password) }).where('id', '=', user.id).execute()
-    }
+  if (!(await verifyPassword(user.passwordHash, password))) throw invalid
+  if (!user.emailConfirmedAt) throw forbidden('email_not_confirmed', 'Confirm your email address before signing in.')
+  if (user.bannedUntil && user.bannedUntil > new Date()) throw forbidden('user_banned', 'This account is suspended.')
+  const rehashed = needsRehash(user.passwordHash) ? await hashPassword(password) : null
+  return deps.db.transaction(async tx => {
+    if (rehashed) await tx.update(users).set({ passwordHash: rehashed }).where(eq(users.id, user.id))
     return startSession(deps, tx, user.id, userAgent)
   })
 }
 
 export async function forgotPassword(deps: AuthDeps, rawEmail: string) {
   const email = normalizeEmail(rawEmail)
-  const user = await deps.db.selectFrom('users').select('id').where('email', '=', email).executeTakeFirst()
+  const [user] = await deps.db.select({ id: users.id }).from(users).where(eq(users.email, email))
   if (!user || !(await throttleMail(deps.db, email))) return
   await retireCodes(deps.db, user.id, ['reset_password'])
   const token = await createCode(deps.db, 'reset_password', user.id)
@@ -275,23 +284,23 @@ export async function forgotPassword(deps: AuthDeps, rawEmail: string) {
 /** Sets a new password from an emailed reset link, ends every other session and signs in. */
 export async function resetPassword(deps: AuthDeps, token: string, password: string, userAgent?: string) {
   const passwordHash = await hashPassword(password)
-  return deps.db.transaction().execute(async tx => {
+  return deps.db.transaction(async tx => {
     const code = await consumeCode(tx, 'reset_password', token)
-    if (!code?.user_id) throw linkExpired()
+    if (!code?.userId) throw linkExpired()
     // The link proves ownership of the address, so it also confirms an unconfirmed account.
-    await tx.updateTable('users').set({
-      password_hash: passwordHash,
-      email_confirmed_at: sql`coalesce(email_confirmed_at, now())`,
-      updated_at: sql`now()`,
-    }).where('id', '=', code.user_id).execute()
-    await revokeOtherSessions(tx, code.user_id)
-    return startSession(deps, tx, code.user_id, userAgent)
+    await tx.update(users).set({
+      passwordHash,
+      emailConfirmedAt: sql`coalesce(${users.emailConfirmedAt}, now())`,
+      updatedAt: sql`now()`,
+    }).where(eq(users.id, code.userId))
+    await revokeOtherSessions(tx, code.userId)
+    return startSession(deps, tx, code.userId, userAgent)
   })
 }
 
 /** Emails a six-digit code that authorizes one sensitive change from an older session. */
 export async function sendReauthenticationCode(deps: AuthDeps, userId: string) {
-  const user = await deps.db.selectFrom('users').select('email').where('id', '=', userId).executeTakeFirstOrThrow()
+  const user = one(await deps.db.select({ email: users.email }).from(users).where(eq(users.id, userId)))
   if (!(await throttleMail(deps.db, user.email))) throw new ApiError(429, 'rate_limited', 'A code was sent recently. Check your email or wait a minute.')
   await retireCodes(deps.db, userId, ['reauthenticate'])
   const code = sixDigitCode()
@@ -301,14 +310,14 @@ export async function sendReauthenticationCode(deps: AuthDeps, userId: string) {
 
 /** Changes the password. Needs a sign-in within RECENT_AUTH_HOURS, or an emailed code. */
 export async function changePassword(deps: AuthDeps, userId: string, sessionId: string, password: string, code: string | undefined) {
-  const user = await deps.db.selectFrom('users').select('password_hash').where('id', '=', userId).executeTakeFirstOrThrow()
-  if (user.password_hash && (await verifyPassword(user.password_hash, password))) {
+  const user = one(await deps.db.select({ passwordHash: users.passwordHash }).from(users).where(eq(users.id, userId)))
+  if (user.passwordHash && (await verifyPassword(user.passwordHash, password))) {
     throw badRequest('same_password', 'Choose a password different from your current one.')
   }
   const passwordHash = await hashPassword(password)
-  await deps.db.transaction().execute(async tx => {
-    const session = await tx.selectFrom('sessions').select('authenticated_at').where('id', '=', sessionId).executeTakeFirstOrThrow()
-    const recent = Date.now() - session.authenticated_at.getTime() < RECENT_AUTH_HOURS * HOUR * 1000
+  await deps.db.transaction(async tx => {
+    const session = one(await tx.select({ authenticatedAt: sessions.authenticatedAt }).from(sessions).where(eq(sessions.id, sessionId)))
+    const recent = Date.now() - session.authenticatedAt.getTime() < RECENT_AUTH_HOURS * HOUR * 1000
     if (code !== undefined) {
       await hit(tx, { name: 'auth.reauth-check', max: 5, windowSeconds: 600 }, userId)
       if (!(await consumeCode(tx, 'reauthenticate', code, userId))) {
@@ -317,8 +326,8 @@ export async function changePassword(deps: AuthDeps, userId: string, sessionId: 
     } else if (!recent) {
       throw unauthorized('reauthentication_needed', 'Enter the code we email you to confirm this change.')
     }
-    await tx.updateTable('users').set({ password_hash: passwordHash, updated_at: sql`now()` }).where('id', '=', userId).execute()
-    await tx.updateTable('sessions').set({ authenticated_at: sql`now()` }).where('id', '=', sessionId).execute()
+    await tx.update(users).set({ passwordHash, updatedAt: sql`now()` }).where(eq(users.id, userId))
+    await tx.update(sessions).set({ authenticatedAt: sql`now()` }).where(eq(sessions.id, sessionId))
     await revokeOtherSessions(tx, userId, sessionId)
   })
 }
@@ -326,19 +335,19 @@ export async function changePassword(deps: AuthDeps, userId: string, sessionId: 
 /** Starts an email change; both the current and the new address receive a confirmation link. */
 export async function requestEmailChange(deps: AuthDeps, userId: string, rawEmail: string) {
   const newEmail = normalizeEmail(rawEmail)
-  await deps.db.transaction().execute(async tx => {
-    const user = await tx.selectFrom('users').select('email').where('id', '=', userId).forUpdate().executeTakeFirstOrThrow()
+  await deps.db.transaction(async tx => {
+    const user = one(await tx.select({ email: users.email }).from(users).where(eq(users.id, userId)).for('update'))
     if (user.email === newEmail) throw badRequest('same_email', 'That is already your email address.')
-    const taken = await tx.selectFrom('users').select('id').where('email', '=', newEmail).executeTakeFirst()
-    if (taken) throw conflict('email_exists', 'Another account already uses that email address.')
+    const taken = await tx.select({ id: users.id }).from(users).where(eq(users.email, newEmail))
+    if (taken.length) throw conflict('email_exists', 'Another account already uses that email address.')
     if (!(await throttleMail(tx, user.email))) throw new ApiError(429, 'rate_limited', 'An email was sent recently. Wait a minute and try again.')
-    await tx.deleteFrom('email_changes').where('user_id', '=', userId).execute()
+    await tx.delete(emailChanges).where(eq(emailChanges.userId, userId))
     await retireCodes(tx, userId, ['email_change_old', 'email_change_new'])
-    await tx.insertInto('email_changes').values({
-      user_id: userId,
-      new_email: newEmail,
-      expires_at: new Date(Date.now() + lifetimes.email_change_new * 1000),
-    }).execute()
+    await tx.insert(emailChanges).values({
+      userId,
+      newEmail,
+      expiresAt: new Date(Date.now() + lifetimes.email_change_new * 1000),
+    })
     const oldToken = await createCode(tx, 'email_change_old', userId, { newEmail })
     const newToken = await createCode(tx, 'email_change_new', userId, { newEmail })
     await deps.mailer.send(templates.confirmEmailChange(user.email, appLink(deps.env, '/auth/email-change', { token: oldToken }), newEmail, 'old'))
@@ -348,21 +357,23 @@ export async function requestEmailChange(deps: AuthDeps, userId: string, rawEmai
 
 /** Records one side's confirmation; the address changes once both sides have confirmed. */
 export async function confirmEmailChange(deps: AuthDeps, token: string): Promise<{ status: 'pending' | 'changed', email: string }> {
-  return deps.db.transaction().execute(async tx => {
-    const side = (await consumeCode(tx, 'email_change_old', token)) ? 'old' : (await consumeCode(tx, 'email_change_new', token)) ? 'new' : null
-    const code = side && (await tx.selectFrom('auth_codes').select(['user_id', 'data']).where('token_hash', '=', sha256(token)).executeTakeFirst())
-    if (!code?.user_id) throw linkExpired()
-    const change = await tx.selectFrom('email_changes').selectAll().where('user_id', '=', code.user_id).forUpdate().executeTakeFirst()
-    if (!change || change.expires_at <= new Date() || change.new_email !== code.data.newEmail) throw linkExpired()
-    const update = side === 'old' ? { old_confirmed_at: sql<Date>`now()` } : { new_confirmed_at: sql<Date>`now()` }
-    const updated = await tx.updateTable('email_changes').set(update).where('user_id', '=', code.user_id)
-      .returning(['old_confirmed_at', 'new_confirmed_at', 'new_email']).executeTakeFirstOrThrow()
-    if (!updated.old_confirmed_at || !updated.new_confirmed_at) return { status: 'pending', email: updated.new_email }
-    const taken = await tx.selectFrom('users').select('id').where('email', '=', updated.new_email).where('id', '!=', code.user_id).executeTakeFirst()
-    if (taken) throw conflict('email_exists', 'Another account already uses that email address.')
-    await tx.updateTable('users').set({ email: updated.new_email, email_confirmed_at: sql`now()`, updated_at: sql`now()` }).where('id', '=', code.user_id).execute()
-    await tx.deleteFrom('email_changes').where('user_id', '=', code.user_id).execute()
-    return { status: 'changed', email: updated.new_email }
+  return deps.db.transaction(async tx => {
+    const old = await consumeCode(tx, 'email_change_old', token)
+    const code = old ?? (await consumeCode(tx, 'email_change_new', token))
+    const userId = code?.userId
+    if (!userId) throw linkExpired()
+    const [change] = await tx.select().from(emailChanges).where(eq(emailChanges.userId, userId)).for('update')
+    if (!change || change.expiresAt <= new Date() || change.newEmail !== code.data.newEmail) throw linkExpired()
+    const updated = one(await tx.update(emailChanges)
+      .set(old ? { oldConfirmedAt: sql`now()` } : { newConfirmedAt: sql`now()` })
+      .where(eq(emailChanges.userId, userId))
+      .returning())
+    if (!updated.oldConfirmedAt || !updated.newConfirmedAt) return { status: 'pending', email: updated.newEmail }
+    const taken = await tx.select({ id: users.id }).from(users).where(and(eq(users.email, updated.newEmail), ne(users.id, userId)))
+    if (taken.length) throw conflict('email_exists', 'Another account already uses that email address.')
+    await tx.update(users).set({ email: updated.newEmail, emailConfirmedAt: sql`now()`, updatedAt: sql`now()` }).where(eq(users.id, userId))
+    await tx.delete(emailChanges).where(eq(emailChanges.userId, userId))
+    return { status: 'changed', email: updated.newEmail }
   })
 }
 
@@ -384,35 +395,36 @@ export interface GoogleProfile {
 export async function completeGoogleSignIn(deps: AuthDeps, profile: GoogleProfile): Promise<string> {
   if (!profile.emailVerified) throw forbidden('google_email_unverified', 'Your Google account email is not verified.')
   const email = normalizeEmail(profile.email)
-  return deps.db.transaction().execute(async tx => {
-    const linked = await tx.selectFrom('identities').select('user_id').where('provider', '=', 'google').where('provider_user_id', '=', profile.sub).executeTakeFirst()
-    let userId = linked?.user_id
+  return deps.db.transaction(async tx => {
+    const [linked] = await tx.select({ userId: identities.userId }).from(identities)
+      .where(and(eq(identities.provider, 'google'), eq(identities.providerUserId, profile.sub)))
+    let userId = linked?.userId
     if (!userId) {
-      const existing = await tx.selectFrom('users').select(['id', 'email_confirmed_at']).where('email', '=', email).forUpdate().executeTakeFirst()
+      const [existing] = await tx.select({ id: users.id, emailConfirmedAt: users.emailConfirmedAt }).from(users).where(eq(users.email, email)).for('update')
       if (existing) {
         userId = existing.id
-        if (!existing.email_confirmed_at) {
+        if (!existing.emailConfirmedAt) {
           // Someone else may have registered this address without proving it; Google now proves
           // it, so drop the unverified password before linking.
-          await tx.updateTable('users').set({ password_hash: null, email_confirmed_at: sql`now()`, updated_at: sql`now()` }).where('id', '=', userId).execute()
+          await tx.update(users).set({ passwordHash: null, emailConfirmedAt: sql`now()`, updatedAt: sql`now()` }).where(eq(users.id, userId))
           await revokeOtherSessions(tx, userId)
         }
       } else {
-        userId = (await tx.insertInto('users').values({ email, email_confirmed_at: sql<Date>`now()` }).returning('id').executeTakeFirstOrThrow()).id
+        userId = one(await tx.insert(users).values({ email, emailConfirmedAt: sql`now()` }).returning({ id: users.id })).id
       }
-      await tx.insertInto('identities').values({ provider: 'google', provider_user_id: profile.sub, user_id: userId, email }).execute()
+      await tx.insert(identities).values({ provider: 'google', providerUserId: profile.sub, userId, email })
     }
-    const user = await tx.selectFrom('users').select('banned_until').where('id', '=', userId).executeTakeFirstOrThrow()
-    if (user.banned_until && user.banned_until > new Date()) throw forbidden('user_banned', 'This account is suspended.')
+    const user = one(await tx.select({ bannedUntil: users.bannedUntil }).from(users).where(eq(users.id, userId)))
+    if (user.bannedUntil && user.bannedUntil > new Date()) throw forbidden('user_banned', 'This account is suspended.')
     return createCode(tx, 'oauth_exchange', userId)
   })
 }
 
 export async function exchangeCode(deps: AuthDeps, code: string, userAgent?: string) {
-  return deps.db.transaction().execute(async tx => {
+  return deps.db.transaction(async tx => {
     const row = await consumeCode(tx, 'oauth_exchange', code)
-    if (!row?.user_id) throw linkExpired()
-    return startSession(deps, tx, row.user_id, userAgent)
+    if (!row?.userId) throw linkExpired()
+    return startSession(deps, tx, row.userId, userAgent)
   })
 }
 
@@ -426,7 +438,7 @@ export async function takeOAuthState(db: Queryable, state: string) {
 
 /** Deletes expired or used codes and long-dead sessions. Run periodically. */
 export async function pruneAuth(db: Queryable) {
-  await db.deleteFrom('auth_codes').where(eb => eb.or([eb('expires_at', '<', sql<Date>`now() - interval '1 day'`), eb('used_at', '<', sql<Date>`now() - interval '1 day'`)])).execute()
-  await db.deleteFrom('sessions').where(eb => eb.or([eb('expires_at', '<', sql<Date>`now() - interval '7 days'`), eb('revoked_at', '<', sql<Date>`now() - interval '7 days'`)])).execute()
-  await db.deleteFrom('email_changes').where('expires_at', '<', sql<Date>`now()`).execute()
+  await db.delete(authCodes).where(or(lt(authCodes.expiresAt, sql`now() - interval '1 day'`), lt(authCodes.usedAt, sql`now() - interval '1 day'`)))
+  await db.delete(sessions).where(or(lt(sessions.expiresAt, sql`now() - interval '7 days'`), lt(sessions.revokedAt, sql`now() - interval '7 days'`)))
+  await db.delete(emailChanges).where(lt(emailChanges.expiresAt, sql`now()`))
 }

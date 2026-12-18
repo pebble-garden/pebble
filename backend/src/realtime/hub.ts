@@ -1,6 +1,6 @@
 import type { IncomingMessage, Server } from 'node:http'
 import type { Duplex } from 'node:stream'
-import { sql } from 'kysely'
+import { sql } from 'drizzle-orm'
 import pg from 'pg'
 import { WebSocketServer, type WebSocket } from 'ws'
 import { z } from 'zod'
@@ -40,7 +40,7 @@ export const notifyOnly: Realtime = {
   async publish(db, userIds, event) {
     const unique = [...new Set(userIds)]
     if (unique.length === 0) return
-    await sql`select pg_notify(${CHANNEL}, ${JSON.stringify({ userIds: unique, ...event })})`.execute(db)
+    await db.execute(sql`select pg_notify(${CHANNEL}, ${JSON.stringify({ userIds: unique, ...event })})`)
   },
 }
 

@@ -34,7 +34,6 @@ async function shutdown(signal: string) {
   console.log(`${signal}: shutting down`)
   server.close()
   await Promise.allSettled([jobs.stop(), realtime.close()])
-  await db.destroy()
   await pool.end().catch(() => {})
   process.exit(0)
 }

@@ -3,8 +3,13 @@ import { fileURLToPath } from 'node:url'
 import pg from 'pg'
 
 const directory = fileURLToPath(new URL('../../migrations/', import.meta.url))
+// drizzle-kit separates the statements of a generated migration with this marker.
+const BREAKPOINT = '--> statement-breakpoint'
 
-/** Applies every not-yet-applied `migrations/*.sql` file in name order, each in its own transaction. */
+/**
+ * Applies every not-yet-applied `migrations/*.sql` file in name order, each in its own
+ * transaction. An advisory lock keeps two instances from migrating at the same time.
+ */
 export async function migrate(connectionString: string, log: (line: string) => void = () => {}) {
   const client = new pg.Client({ connectionString })
   await client.connect()
@@ -15,10 +20,10 @@ export async function migrate(connectionString: string, log: (line: string) => v
     const files = (await readdir(directory)).filter(name => name.endsWith('.sql')).sort()
     for (const name of files) {
       if (applied.has(name)) continue
-      const sql = await readFile(new URL(name, `file://${directory}`), 'utf8')
+      const statements = (await readFile(new URL(name, `file://${directory}`), 'utf8')).split(BREAKPOINT)
       await client.query('begin')
       try {
-        await client.query(sql)
+        for (const statement of statements) if (statement.trim()) await client.query(statement)
         await client.query('insert into schema_migrations (name) values ($1)', [name])
         await client.query('commit')
         log(`applied ${name}`)

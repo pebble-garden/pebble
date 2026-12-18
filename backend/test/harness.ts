@@ -1,8 +1,10 @@
-import { sql } from 'kysely'
+import { getTableName, isTable, sql } from 'drizzle-orm'
 import { afterAll, beforeEach } from 'vitest'
 import { createApp } from '../src/app.js'
+import { users } from '../src/auth/schema.js'
 import { startSession } from '../src/auth/service.js'
 import { createDb } from '../src/db/index.js'
+import * as schema from '../src/db/schema.js'
 import { loadEnv } from '../src/env.js'
 import { captureMailer } from '../src/mail/mailer.js'
 import { notifyOnly } from '../src/realtime/hub.js'
@@ -18,24 +20,20 @@ export const testEnv = (overrides: Record<string, string> = {}) => loadEnv({
   ...overrides,
 })
 
-/**
- * One app + database handle per test file. Every table except migration bookkeeping is
- * truncated before each test.
- */
+const tables = Object.values<unknown>(schema).filter(isTable).map(table => `"${getTableName(table)}"`).join(', ')
+
+/** One app + database handle per test file. Every table in the schema is truncated before each test. */
 export function createHarness(envOverrides: Record<string, string> = {}) {
   const env = testEnv(envOverrides)
-  const { db } = createDb(env.DATABASE_URL, 4)
+  const { db, pool } = createDb(env.DATABASE_URL, 4)
   const mailer = captureMailer()
   const app = createApp({ env, db, mailer, realtime: notifyOnly })
 
   beforeEach(async () => {
     mailer.clear()
-    const tables = await sql<{ name: string }>`
-      select quote_ident(table_schema) || '.' || quote_ident(table_name) as name from information_schema.tables
-      where table_schema = 'public' and table_type = 'BASE TABLE' and table_name <> 'schema_migrations'`.execute(db)
-    if (tables.rows.length) await sql.raw(`truncate ${tables.rows.map(row => row.name).join(', ')} restart identity cascade`).execute(db)
+    await db.execute(sql.raw(`truncate ${tables} restart identity cascade`))
   })
-  afterAll(async () => { await db.destroy() })
+  afterAll(() => pool.end())
 
   async function request(method: string, path: string, options: { body?: unknown, token?: string, headers?: Record<string, string> } = {}) {
     const headers: Record<string, string> = { ...options.headers }
@@ -49,9 +47,9 @@ export function createHarness(envOverrides: Record<string, string> = {}) {
   /** A confirmed, signed-in user created directly in the database. Pass `token` to `request`. */
   async function user(options: { email?: string } = {}) {
     const email = options.email ?? `user-${crypto.randomUUID().slice(0, 8)}@example.edu`
-    const { id } = await db.insertInto('users').values({ email, email_confirmed_at: new Date() }).returning('id').executeTakeFirstOrThrow()
-    const session = await startSession({ env, db, mailer }, db, id, undefined)
-    return { id, email, token: session.accessToken }
+    const [row] = await db.insert(users).values({ email, emailConfirmedAt: new Date() }).returning({ id: users.id })
+    const session = await startSession({ env, db, mailer }, db, row!.id, undefined)
+    return { id: row!.id, email, token: session.accessToken }
   }
 
   return { env, db, mailer, app, request, user }
