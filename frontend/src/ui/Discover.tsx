@@ -23,7 +23,8 @@ import { canonicalInterest, interestSelectionProblem } from '../../../shared/int
 import { MatchingSetup } from './MatchingSetup'
 import { DiscoverModes } from './DiscoverModes'
 import { haptic, prefersReducedMotion } from './feedback'
-import { useProfilePrompts, useProfileShowcase } from '../features/account/profile-customization-client'
+import { useProfileView } from '../features/account/profile-client'
+import { editableProfile } from '../features/account/account-client'
 import { PromptCards } from './ProfileCustomization'
 import { orderInterests } from '../../../shared/profile-customization'
 import { ArtPreview } from '../features/garden/ArtPreview'
@@ -92,12 +93,10 @@ function Connect({
 function Candidate({
   id,
   name,
-  avatar,
   interests,
   age,
   bio,
   city,
-  photoRevision,
   photoGalleryActive = false,
   dating = false,
   onConnect,
@@ -112,12 +111,10 @@ function Candidate({
 }: {
   id: string;
   name: string;
-  avatar: string | null;
   interests: string[];
   age?: number;
   bio?: string | null;
   city?: string | null;
-  photoRevision?: number;
   photoGalleryActive?: boolean;
   dating?: boolean;
   onConnect?: () => void;
@@ -141,7 +138,7 @@ function Candidate({
     const next = own.includes(selectedInterest) ? own.filter(item => item !== selectedInterest) : [...own, selectedInterest];
     const problem = interestSelectionProblem(next);
     if (problem) { setInterestError(problem); return; }
-    if (await current.save({ ...current.account, profile: { ...current.account.profile, interests: next } })) setSelectedInterest(null);
+    if (await current.saveProfile({ ...editableProfile(current.account.profile), interests: next })) setSelectedInterest(null);
     else setInterestError('Your interests could not be confirmed. Reload your saved profile before trying again.');
   }
   const content = useRef<HTMLDivElement>(null), moving = useRef(false), live = useRef(true), animation = useRef<Animation | null>(null);
@@ -184,12 +181,11 @@ function Candidate({
   const shared = interests.filter(interest => viewerInterests.has(canonicalInterest(interest)));
   const sharedCount = new Set(shared.map(canonicalInterest)).size;
   // The owner's top interest leads, then shared ones, then the rest in their order.
-  const showcase = useProfileShowcase(id, photoGalleryActive);
-  const ownerOrder = orderInterests(interests, showcase.data?.interestOrder ?? []);
-  const top = showcase.data?.interestOrder.find(label => interests.includes(label));
+  const view = useProfileView(id, dating ? 'dating' : 'friends', photoGalleryActive);
+  const ownerOrder = orderInterests(interests, view.data?.interests ?? []);
+  const top = view.data?.topInterest && interests.includes(view.data.topInterest) ? view.data.topInterest : undefined;
   const sortedInterests = [...(top ? [top] : []), ...ownerOrder.filter(interest => interest !== top && shared.includes(interest)), ...ownerOrder.filter(interest => interest !== top && !shared.includes(interest))];
-  const gardenItem = showcase.data?.gardenItem ?? null;
-  const prompts = useProfilePrompts(id, dating ? 'dating' : 'friends', photoGalleryActive);
+  const gardenItem = view.data?.gardenItem ?? null;
   return (
     <article className={`dating-focus discovery-profile ${dating ? 'dating-profile' : 'friends-focus'}`}>
     <div className={`card dating-card ${dating ? '' : 'friends-card'}`}>
@@ -197,7 +193,7 @@ function Candidate({
       <div className="photo discovery-photo">
         {onConnect && <><span className="decision-stamp pass" aria-hidden="true" style={{ opacity: Math.max(0, -lean) }}>Pass</span>
         <span className="decision-stamp connect" aria-hidden="true" style={{ opacity: Math.max(0, lean) }}>{dating ? 'Like' : 'Connect'}</span></>}
-        <DiscoverPhotos id={id} name={name} revision={photoRevision} fallback={avatar} active={photoGalleryActive}/>
+        <DiscoverPhotos name={name} photos={view.data?.photos ?? []}/>
         <div className="phototext">
         <h2>
           {name}
@@ -210,7 +206,7 @@ function Candidate({
       </div>
       <div className="dating-profile-body">
         {bio && <section><h3>About {name}</h3><p>{bio}</p></section>}
-        <PromptCards prompts={prompts.data ?? []}/>
+        <PromptCards prompts={view.data?.prompts ?? []}/>
         <section>
           <div className="dating-section-heading"><h3>Interests</h3>{sharedCount > 0 && <span>{sharedCount} in common</span>}</div>
           <div className="dating-interest-list">{sortedInterests.map(interest => <button type="button" key={interest} onClick={() => { setSelectedInterest(interest); setInterestError(''); }} className={`dating-interest ${shared.includes(interest) ? 'in-common' : ''} ${interest === top ? 'is-top' : ''}`}>
@@ -308,7 +304,7 @@ export function Discover(){
   const mode=adult&&search.get('mode')!=='friends'?'Dating':'Friends', preferences=search.get('preferences')==='true'
   function setMode(value:'Friends'|'Dating'){setSearch(before=>{const next=new URLSearchParams(before);next.set('mode',value.toLowerCase());return next},{replace:true})}
   function setPreferences(open:boolean, onlyArea = false){setAreaOnly(open && onlyArea);if(!open)cache.removeQueries({queryKey:['discovery-deck']});setSearch(before=>{const next=new URLSearchParams(before);if(open)next.set('preferences','true');else next.delete('preferences');return next},{replace:true})}
-  const token = current.session.access_token, home = current.account?.profile?.location_city;
+  const token = current.session.access_token, home = current.account?.profile?.city;
   const area = useLoad(useCallback(async signal => {
     void epoch;
     const saved = mode === 'Friends'

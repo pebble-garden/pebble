@@ -13,19 +13,11 @@ export function SessionQueryProvider({ children, scope }: { children: ReactNode;
       client.removeQueries({ queryKey: ['discovery-deck'] })
       void client.invalidateQueries({ predicate: query => !['events', 'event', 'discovery-deck'].includes(String(query.queryKey[0])) })
     }
-    const photo = (event: Event) => {
-      if (event instanceof CustomEvent) void client.invalidateQueries({
-        queryKey: ['profile-photo', event.detail],
-        predicate: query => query.queryKey[2] !== 'slot',
-      })
-    }
     window.addEventListener('pebble:activity-changed', activity)
     window.addEventListener('pebble:matching-changed', matching)
-    window.addEventListener('pebble:profile-photo-changed', photo)
     return () => {
       window.removeEventListener('pebble:activity-changed', activity)
       window.removeEventListener('pebble:matching-changed', matching)
-      window.removeEventListener('pebble:profile-photo-changed', photo)
       client.clear()
     }
   // Clear between identities without remounting the in-progress sign-in form.

@@ -1,38 +1,29 @@
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type PointerEvent } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { profilePhotoLimit, type ProfileGalleryState } from '../../../shared/profile-photo'
-import { usePhotoCaptions, usePhotoGallery, usePhotoSlot } from '../features/account/usePhotoGallery'
-import { contactDetailsHint, photoCaptionLimit } from '../../../shared/profile-prompts'
+import { photoCaptionLimit, photoLimit, photoUploadBytes, photoUploadTypes, type Gallery, type Photo } from '../../../shared/photos'
+import { contactDetailsHint } from '../../../shared/profile-prompts'
+import { ApiRequestError } from '../auth/authorizedRequest'
+import { galleryKey, photosClient, useGallery, usePhotoUrl } from '../features/account/photos-client'
 import { toast } from './feedback'
-import { ProfilePhotoError } from '../features/account/profile-photo-client'
-import { photoChangedEvent } from '../features/account/useProfilePhoto'
 import { useCurrent } from './current'
 import { ActionButton, ErrorMessage, Modal, PersonPhoto, ResourceState } from './common'
 import { MediaImage } from './loading/MediaImage'
 import { haptic } from './feedback'
 import './photo-gallery.css'
 
-export function DiscoverPhotos({ id, name, revision, fallback, active }: {
-  id: string; name: string; revision?: number; fallback: string | null; active: boolean
-}) {
-  const token = useCurrent().session.access_token
-  // Check metadata for the visible card only. The primary portrait still uses
-  // the existing avatar cache and works with legacy single-photo accounts.
-  const { query } = usePhotoGallery(id, active && (revision === undefined || revision > 0))
-  const gallery = query.isError ? undefined : query.data
-  return <DiscoverPhotoViewer key={`${gallery?.revision ?? revision ?? 'unknown'}:${gallery?.count ?? 1}`}
-    owner={id} name={name} token={token} gallery={gallery} revision={revision} fallback={fallback} active={active}/>
+/**
+ * A person's photos on a card, one at a time: tap the sides, swipe or use the arrow keys to move
+ * between them. With no photos it shows the person's initial.
+ */
+export function DiscoverPhotos({ name, photos }: { name: string; photos: readonly Photo[] }) {
+  return <DiscoverPhotoViewer key={photos.map(photo => photo.id).join(':')} name={name} photos={photos}/>
 }
 
-function DiscoverPhotoViewer({ owner, name, token, gallery, revision, fallback, active }: {
-  owner: string; name: string; token: string; gallery?: ProfileGalleryState;
-  revision?: number; fallback: string | null; active: boolean
-}) {
+function DiscoverPhotoViewer({ name, photos }: { name: string; photos: readonly Photo[] }) {
   const [position, setPosition] = useState(1)
-  const count = gallery?.count ?? 1
-  const slot = usePhotoSlot(token, owner, gallery?.revision ?? 0, position, active && position > 1)
-  const captions = usePhotoCaptions(owner, gallery?.revision ?? revision, active)
-  const caption = captions.data?.captions[position - 1] ?? null
+  const count = Math.max(1, photos.length)
+  const shown = photos[position - 1]
+  const caption = shown?.caption ?? null
   const swipe = useRef<{ id: number; x: number; y: number } | null>(null)
   const instructions = useId()
   function step(delta: number) {
@@ -69,10 +60,8 @@ function DiscoverPhotoViewer({ owner, name, token, gallery, revision, fallback, 
       step(event.key === 'ArrowLeft' ? -1 : 1)
     }}>
     {position === 1
-      ? <PersonPhoto id={owner} name={name} revision={gallery?.revision ?? revision} fallback={fallback} large/>
-      : slot.data?.url && !slot.isError
-        ? <MediaImage src={slot.data.url} className="portrait large-avatar" alt={`${name}, photo ${position}`}/>
-        : <div className="discovery-photo-status" role="status">{slot.isError ? 'Photo unavailable' : 'Loading photo…'}</div>}
+      ? <PersonPhoto photoId={shown?.id ?? null} name={name} large/>
+      : <CardPhoto photoId={shown!.id} alt={`${name}, photo ${position}`}/>}
     {caption && <p className={`photo-caption ${count > 1 ? 'below-progress' : ''}`} key={`${position}:${caption}`}>{caption}</p>}
     {count > 1 && <>
       <div className="discover-photo-progress" aria-label={`Photo ${position} of ${count}`} aria-live="polite">
@@ -86,19 +75,26 @@ function DiscoverPhotoViewer({ owner, name, token, gallery, revision, fallback, 
   </div>
 }
 
+function CardPhoto({ photoId, alt }: { photoId: string; alt: string }) {
+  const photo = usePhotoUrl(photoId)
+  return photo.url
+    ? <MediaImage src={photo.url} className="portrait large-avatar" alt={alt}/>
+    : <div className="discovery-photo-status" role="status">{photo.failed ? 'Photo unavailable' : 'Loading photo…'}</div>
+}
+
 type PhotoDrag = {
   id: number; position: number; revision: number; x: number; y: number; image?: string;
   active: boolean; target: number | null;
 }
 
-function GalleryPhoto({ token, owner, revision, position, thumbnail }: {
-  token: string; owner: string; revision: number; position: number; thumbnail?: ButtonHTMLAttributes<HTMLButtonElement>
+function GalleryPhoto({ photoId, position, thumbnail }: {
+  photoId: string; position: number; thumbnail?: ButtonHTMLAttributes<HTMLButtonElement>
 }) {
-  const slot = usePhotoSlot(token, owner, revision, position)
-  if (!slot.data?.url || slot.isError) return <div className={thumbnail ? 'gallery-thumbnail' : 'gallery-full-photo'}>
-    <span role="status">{slot.isError ? 'Photo unavailable' : 'Loading…'}</span>
+  const photo = usePhotoUrl(photoId)
+  if (!photo.url) return <div className={thumbnail ? 'gallery-thumbnail' : 'gallery-full-photo'}>
+    <span role="status">{photo.failed ? 'Photo unavailable' : 'Loading…'}</span>
   </div>
-  const image = <MediaImage src={slot.data.url} alt={`Photo ${position}`} draggable={false}/>
+  const image = <MediaImage src={photo.url} alt={`Photo ${position}`} draggable={false}/>
   return thumbnail
     ? <button type="button" className="gallery-thumbnail" aria-label={`Preview photo ${position}`}
         aria-haspopup="dialog" {...thumbnail}>{image}{position === 1 && <span className="gallery-main-badge" aria-hidden="true">Main</span>}</button>
@@ -114,12 +110,11 @@ export function PhotoGalleryEditor({ close }: { close: () => void }) {
 
 // The same photo manager, used in the dialog and directly on the Profile page.
 export function PhotoGalleryPanel({ inline = false, busyRef }: { inline?: boolean; busyRef?: { current: boolean } }) {
-  const { session } = useCurrent()
-  const owner = session.user.id, token = session.access_token
-  const { query, client } = usePhotoGallery(owner)
+  const owner = useCurrent().session.user.id
+  const query = useGallery()
   const cache = useQueryClient()
   const [selection, setSelection] = useState<{ file: File; url: string } | null>(null)
-  const [preview, setPreview] = useState<{ position: number; revision: number } | null>(null)
+  const [preview, setPreview] = useState<{ photoId: string } | null>(null)
   const [removing, setRemoving] = useState(false)
   const [busy, setBusy] = useState(false)
   const [reconcile, setReconcile] = useState(false)
@@ -139,34 +134,37 @@ export function PhotoGalleryPanel({ inline = false, busyRef }: { inline?: boolea
   useEffect(() => () => { if (url) URL.revokeObjectURL(url) }, [url])
 
   const state = query.data
+  const count = state?.photos.length ?? 0
   const disabled = busy || reconcile || !state || query.isError || query.isFetching
+  const previewIndex = preview && state ? state.photos.findIndex(photo => photo.id === preview.photoId) : -1
+  const previewPosition = previewIndex + 1
 
   function select(file: File) {
-    if (disabled || lock.current || !state || state.count >= profilePhotoLimit) return
-    if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    if (disabled || lock.current || !state || count >= photoLimit) return
+    if (!(photoUploadTypes as readonly string[]).includes(file.type) || file.size > photoUploadBytes) {
       setError('Choose a JPEG, PNG or WebP photo up to 5 MB.')
       return
     }
     setError('')
     setSelection({ file, url: URL.createObjectURL(file) })
-    void edit({ action:'append', file })
+    void edit({ action:'add', file })
   }
 
-  async function edit(change: { action: 'append'; file: File } | { action: 'move'; position: number; toPosition: number } | { action: 'remove'; position: number }) {
-    if (!client || !state || disabled || lock.current) return
+  async function edit(change: { action: 'add'; file: File } | { action: 'move'; position: number; toPosition: number } | { action: 'remove'; position: number }) {
+    if (!state || disabled || lock.current) return
     lock.current = true
     setBusy(true)
     setError('')
+    const expectedRevision = state.revision, requestId = crypto.randomUUID()
     try {
-      const next = change.action === 'append'
-        ? await client.append(change.file, state.revision)
-        : await client.editGallery({ ...change, expectedRevision: state.revision, requestId: crypto.randomUUID() })
-      const count = state.count + (change.action === 'append' ? 1 : change.action === 'remove' ? -1 : 0)
-      if (next.revision !== state.revision+1 || next.count !== count) throw new Error('Photo change could not be confirmed.')
-      cache.setQueryData(['profile-photo', owner, 'gallery'], next)
-      window.dispatchEvent(new CustomEvent(photoChangedEvent, {detail:owner}))
-      if (change.action === 'append') setSelection(null)
-      if (change.action === 'append') toast('Photo added')
+      const next = change.action === 'add'
+        ? await photosClient.add(change.file, expectedRevision, requestId)
+        : await photosClient.change(change.action === 'move'
+          ? { action: 'move', expectedRevision, requestId, photoId: state.photos[change.position - 1]!.id, toPosition: change.toPosition }
+          : { action: 'remove', expectedRevision, requestId, photoId: state.photos[change.position - 1]!.id })
+      cache.setQueryData<Gallery>(galleryKey(owner), next)
+      if (change.action === 'add') setSelection(null)
+      if (change.action === 'add') toast('Photo added')
       if (change.action === 'move') {
         setAnnouncement(`Photo moved to position ${change.toPosition}.`)
         setPreview(null)
@@ -174,15 +172,17 @@ export function PhotoGalleryPanel({ inline = false, busyRef }: { inline?: boolea
       if (change.action === 'remove') setPreview(null)
       setRemoving(false)
     } catch (failure) {
-      // A 4xx the server answers definitively means nothing changed: say so and keep editing.
-      const status = failure instanceof ProfilePhotoError ? failure.status : 0
-      if (status === 400 || status === 413 || status === 429) {
-        setError(status === 429 ? 'Photo limit reached. Try again later.'
-          : status === 400 && change.action === 'append' ? 'That file isn’t a photo we can use.'
-          : failure instanceof Error ? failure.message : 'Photo change failed.')
+      // An answer that refuses the change means nothing changed: say so and keep editing.
+      const refused = failure instanceof ApiRequestError && failure.status >= 400 && failure.status < 500 && failure.code !== 'revision_conflict'
+      if (refused) {
+        setError(failure.code === 'rate_limited' ? 'Photo limit reached. Try again later.'
+          : failure.code === 'unsupported_photo' || failure.code === 'photo_unreadable' ? 'That file isn’t a photo we can use.'
+          : failure.message)
         setSelection(null)
       } else {
-        setError(failure instanceof Error ? failure.message : 'Photo change could not be confirmed.')
+        setError(failure instanceof ApiRequestError && failure.code === 'revision_conflict'
+          ? 'Your photos changed on another device. Reload them before changing them again.'
+          : 'Photo change could not be confirmed. Reload your photos to see whether it was saved.')
         setReconcile(true)
       }
     } finally {
@@ -199,7 +199,7 @@ export function PhotoGalleryPanel({ inline = false, busyRef }: { inline?: boolea
   function startHold(event: PointerEvent<HTMLButtonElement>, position: number) {
     if (!event.isPrimary || event.button !== 0) return
     suppressTap.current = false
-    if (disabled || !state || state.count < 2) return
+    if (disabled || !state || count < 2) return
     event.currentTarget.setPointerCapture(event.pointerId)
     drag.current = {
       id:event.pointerId, position, revision:state.revision, x:event.clientX, y:event.clientY,
@@ -337,7 +337,7 @@ export function PhotoGalleryPanel({ inline = false, busyRef }: { inline?: boolea
   }
 
   useEffect(() => { if (busyRef) busyRef.current = busy })
-  const addPhoto = !selection && !removing && state && state.count < profilePhotoLimit
+  const addPhoto = !selection && !removing && state && count < photoLimit
     ? <ActionButton secondary={inline} disabled={disabled} onClick={() => input.current?.click()}>Add photo</ActionButton>
     : null
   return <div ref={panel} className={`photo-gallery-panel ${inline ? 'photo-gallery-inline' : ''}`}>
@@ -346,24 +346,24 @@ export function PhotoGalleryPanel({ inline = false, busyRef }: { inline?: boolea
     <ResourceState loading={query.isPending} error={query.isError ? 'Your photos couldn’t be loaded.' : ''} reload={() => void reload()}/>
     {state && <>
       <div className="photo-gallery-toolbar">
-        <div className="photo-gallery-count" role="status">{state.count} of {profilePhotoLimit} photos</div>
+        <div className="photo-gallery-count" role="status">{count} of {photoLimit} photos</div>
         {inline && addPhoto}
       </div>
-      {state.count > 0 && <p className="photo-gallery-reorder-note">
-        Tap a photo to preview.{state.count > 1 && ' Hold and drag to reorder.'}
-        {state.count > 1 && <span id={dragInstructions} className="sr-only"> Use the arrow keys on a photo to move it.</span>}
+      {count > 0 && <p className="photo-gallery-reorder-note">
+        Tap a photo to preview.{count > 1 && ' Hold and drag to reorder.'}
+        {count > 1 && <span id={dragInstructions} className="sr-only"> Use the arrow keys on a photo to move it.</span>}
       </p>}
-      {state.count > 0 && <ol ref={grid} className="photo-gallery-grid">
-        {Array.from({ length: state.count }, (_, index) => {
+      {count > 0 && <ol ref={grid} className="photo-gallery-grid">
+        {state.photos.map((photo, index) => {
           const position = index+1
-          return <li key={position} data-gallery-position={position}
+          return <li key={photo.id} data-gallery-position={position}
             className={dragPreview?.position === position ? 'drag-source' : dragPreview?.target === position ? 'drop-target' : undefined}>
-            <GalleryPhoto token={token} owner={owner} revision={state.revision} position={position} thumbnail={{
-              'aria-describedby':state.count > 1 ? dragInstructions : undefined,
+            <GalleryPhoto photoId={photo.id} position={position} thumbnail={{
+              'aria-describedby':count > 1 ? dragInstructions : undefined,
               onClick: event => {
                 if (event.detail !== 0 && suppressTap.current) return
                 setRemoving(false)
-                setPreview({ position, revision:state.revision })
+                setPreview({ photoId: photo.id })
               },
               onPointerDown: event => startHold(event,position),
               onPointerMove: moveDrag,
@@ -376,7 +376,7 @@ export function PhotoGalleryPanel({ inline = false, busyRef }: { inline?: boolea
                 event.preventDefault()
                 const delta = event.key === 'ArrowLeft' || event.key === 'ArrowUp' ? -1 : 1
                 const toPosition = position + delta
-                if (toPosition >= 1 && toPosition <= state.count) void edit({ action:'move', position, toPosition })
+                if (toPosition >= 1 && toPosition <= count) void edit({ action:'move', position, toPosition })
               },
             }}/>
           </li>
@@ -400,63 +400,63 @@ export function PhotoGalleryPanel({ inline = false, busyRef }: { inline?: boolea
     {!preview && <ErrorMessage>{error}</ErrorMessage>}
     {reconcile && !preview && <ActionButton secondary disabled={query.isFetching} onClick={() => void reload()}>Reload photos</ActionButton>}
     {preview && <Modal variant="sheet" className="photo-preview-modal"
-      title={preview.position === 1 ? 'Profile photo' : `Photo ${preview.position}`}
+      title={previewPosition === 1 ? 'Profile photo' : previewPosition > 0 ? `Photo ${previewPosition}` : 'Photo'}
       close={() => void closePreview()}>
-      {state?.revision === preview.revision
-        ? <GalleryPhoto token={token} owner={owner} revision={preview.revision} position={preview.position}/>
+      {previewPosition > 0
+        ? <GalleryPhoto photoId={preview.photoId} position={previewPosition}/>
         : <p role="status">Your photos changed. Reload to see the current order.</p>}
-      {state?.revision === preview.revision && !removing &&
-        <PhotoCaptionEditor key={`${preview.revision}:${preview.position}`} owner={owner} revision={preview.revision} position={preview.position} disabled={disabled} flushRef={flushCaption}/>}
-      {state?.revision === preview.revision && <div className="photo-preview-actions">
+      {state && previewPosition > 0 && !removing &&
+        <PhotoCaptionEditor key={preview.photoId} gallery={state} photo={state.photos[previewIndex]!} disabled={disabled} flushRef={flushCaption}/>}
+      {previewPosition > 0 && <div className="photo-preview-actions">
         {removing ? <>
-          <p role="status">{preview.position === 1 ? 'Remove your current profile photo?' : `Remove photo ${preview.position}?`}</p>
-          <ActionButton disabled={disabled} onClick={() => void edit({ action:'remove', position:preview.position })}>
+          <p role="status">{previewPosition === 1 ? 'Remove your current profile photo?' : `Remove photo ${previewPosition}?`}</p>
+          <ActionButton disabled={disabled} onClick={() => void edit({ action:'remove', position:previewPosition })}>
             {busy ? 'Removing…' : 'Confirm removal'}
           </ActionButton>
           <ActionButton secondary disabled={busy} onClick={() => setRemoving(false)}>Cancel</ActionButton>
         </> : <>
-          {preview.position !== 1 &&
-            <ActionButton disabled={disabled} onClick={() => void makeMain(preview.position)}>
+          {previewPosition !== 1 &&
+            <ActionButton disabled={disabled} onClick={() => void makeMain(previewPosition)}>
               {busy ? 'Saving…' : 'Make profile photo'}
             </ActionButton>}
           <ActionButton secondary disabled={disabled} onClick={() => setRemoving(true)}>Remove photo</ActionButton>
         </>}
       </div>}
       <ErrorMessage>{error}</ErrorMessage>
-      {(reconcile || query.isError || state?.revision !== preview.revision) &&
+      {(reconcile || query.isError || previewPosition === 0) &&
         <ActionButton secondary disabled={query.isFetching || busy} onClick={() => void reload()}>Reload photos</ActionButton>}
     </Modal>}
   </div>
 }
 
 // Optional caption for one photo. It stays with the photo when photos move.
-function PhotoCaptionEditor({ owner, revision, position, disabled, flushRef }: {
-  owner: string; revision: number; position: number; disabled: boolean; flushRef: { current: (() => Promise<boolean>) | null }
+function PhotoCaptionEditor({ gallery, photo, disabled, flushRef }: {
+  gallery: Gallery; photo: Photo; disabled: boolean; flushRef: { current: (() => Promise<boolean>) | null }
 }) {
-  const { client } = usePhotoGallery(owner, false)
+  const owner = useCurrent().session.user.id
   const cache = useQueryClient()
-  const captions = usePhotoCaptions(owner, revision)
-  const saved = captions.data?.captions[position - 1] ?? ''
+  const saved = photo.caption ?? ''
   const [draft, setDraft] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
   const value = draft ?? saved
   const hint = contactDetailsHint(value)
   const changed = draft !== null && draft.trim() !== saved
-  const canSave = !disabled && !saving && !captions.isPending && !captions.isError && changed
+  const canSave = !disabled && !saving && changed
   async function save(): Promise<boolean> {
-    if (!client || !canSave) return false
+    if (!canSave) return false
     setSaving(true)
     setError('')
     try {
-      const next = await client.saveCaption({ expectedRevision: revision, position, caption: value.trim() })
-      cache.setQueryData(['profile-photo', owner, 'captions', revision], next)
+      cache.setQueryData<Gallery>(galleryKey(owner), await photosClient.caption(photo.id, gallery.revision, value))
       setDraft(null)
       haptic('success')
       toast(value.trim() ? 'Caption saved' : 'Caption removed')
       return true
     } catch (failure) {
-      setError(failure instanceof Error ? failure.message : 'Caption could not be saved.')
+      setError(failure instanceof ApiRequestError && failure.code === 'revision_conflict'
+        ? 'Your photos changed on another device. Reload them before editing the caption.'
+        : failure instanceof Error ? failure.message : 'Caption could not be saved.')
       return false
     } finally { setSaving(false) }
   }
@@ -465,15 +465,14 @@ function PhotoCaptionEditor({ owner, revision, position, disabled, flushRef }: {
     return () => { flushRef.current = null }
   })
   return <div className="photo-caption-editor">
-    <label htmlFor={`photo-caption-${position}`}>Caption <span>(optional)</span></label>
+    <label htmlFor={`photo-caption-${photo.id}`}>Caption <span>(optional)</span></label>
     <div className="photo-caption-row">
-      <input id={`photo-caption-${position}`} maxLength={photoCaptionLimit} placeholder="Add a short caption" value={value}
-        disabled={disabled || saving || captions.isPending || captions.isError} onChange={event => setDraft(event.target.value)}
+      <input id={`photo-caption-${photo.id}`} maxLength={photoCaptionLimit} placeholder="Add a short caption" value={value}
+        disabled={disabled || saving} onChange={event => setDraft(event.target.value)}
         onKeyDown={event => { if (event.key === 'Enter') { event.preventDefault(); void save() } }}/>
       <ActionButton disabled={!canSave} onClick={() => void save()}>{saving ? 'Saving…' : 'Save'}</ActionButton>
     </div>
     <div className="photo-caption-meta"><span>{hint}</span><span>{value.length}/{photoCaptionLimit}</span></div>
-    {captions.isError && <p className="account-note">Captions couldn’t be loaded.</p>}
     <ErrorMessage>{error}</ErrorMessage>
   </div>
 }

@@ -17,7 +17,7 @@ export function LocationPicker(props: Props) {
   const binding = useMemo(() => ({ token: current.session.access_token, key: crypto.randomUUID() }), [current.session.access_token])
   const [open, setOpen] = useState(props.openInitially ?? false)
   const label = props.value.resolvedLocationRef
-    ? props.value.source === 'temporary' ? props.value.areaLabel : current.account?.profile?.location_city
+    ? props.value.source === 'temporary' ? props.value.areaLabel : current.account?.profile?.city
     : null
   return <div className="search-area">
     <button ref={trigger} type="button" className="account-area search-area-button" disabled={props.disabled || !layer} onClick={() => setOpen(true)}>
@@ -34,7 +34,7 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close }: Pr
   const [suggestions, setSuggestions] = useState<{ placeId: string; label: string }[]>([])
   const [searching, setSearching] = useState(false), [locating, setLocating] = useState(false), [saving, setSaving] = useState(false)
   const [preview, setPreview] = useState<MapPreview | null>(null)
-  const [label, setLabel] = useState(value.resolvedLocationRef ? value.source === 'temporary' ? value.areaLabel : current.account?.profile?.location_city || '' : '')
+  const [label, setLabel] = useState(value.resolvedLocationRef ? value.source === 'temporary' ? value.areaLabel : current.account?.profile?.city || '' : '')
   const [retry, setRetry] = useState(0), [activeSuggestion, setActiveSuggestion] = useState(-1)
   const mapElement = useRef<HTMLDivElement>(null), map = useRef<SearchMap | null>(null)
   const backButton = useRef<HTMLButtonElement>(null)
@@ -120,10 +120,6 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close }: Pr
     try {
       const position = await requestDeviceLocation(async () => {
         if (!alive.current || generation !== version.current) throw new Error('Location request cancelled.')
-        if (!current.account!.settings.location &&
-            !await current.save({ ...current.account!, settings: { ...current.account!.settings, location: true } })) {
-          throw new Error('Location permission was granted, but your search setting could not be saved. Try again.')
-        }
       })
       if (!alive.current || generation !== version.current) return
       if (position.coords.accuracy > 1000 || Date.now() - position.timestamp > 5 * 60_000 || position.timestamp > Date.now() + 15000) throw new Error('Your location is too imprecise. Search for an area or move the map instead.')

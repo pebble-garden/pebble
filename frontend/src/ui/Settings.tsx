@@ -2,14 +2,13 @@ import { PasswordField } from "./PasswordField";
 import { canShowDating } from './age-visibility'
 import { useEffect, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
-import type { Account } from "../../../shared/account";
 import type { DetailedSettings } from "../../../shared/detailed-settings";
 import { changeEmail, changePassword, signInMethods } from "../auth/auth-client";
 import { validPassword } from "../auth/credential-policy";
 import { useDetailedSettings } from "../features/account/useDetailedSettings";
 import { PushNotificationsToggle } from "../features/account/PushNotificationsToggle";
 import { useAction } from "./hooks";
-import { ActionButton, ErrorMessage, Icon, ResourceState } from "./common";
+import { ErrorMessage, Icon, ResourceState } from "./common";
 import { useCurrent } from "./current";
 import { Blocklist } from "./Safety";
 import { settingsCategories } from './settings-navigation';
@@ -18,64 +17,13 @@ import { PageSkeleton } from './loading/PageSkeleton';
 import { toast } from './feedback';
 
 function MasterSettings({ category }: { category: 'discovery' | 'notifications' }) {
-  const current = useCurrent(),
-    [source, setSource] = useState(current.account!.settings),
-    [draft, setDraft] = useState(current.account!.settings),
-    [notice, setNotice] = useState("");
-  // A confirmed save/read may include another tab's changes. Keep the form
-  // aligned with that snapshot so later edits cannot restore older choices.
-  if (source !== current.account!.settings) {
-    setSource(current.account!.settings);
-    setDraft(current.account!.settings);
-  }
-  // The legacy account availability flag is persisted but is not consulted by
-  // discovery_details. Do not present it as a
-  // sharing gate or copy it into the independent scoring-settings opt-in.
-  const labels: Record<Exclude<keyof Account["settings"], 'availability'>, string> = {
-    notifications: "Notifications",
-    discoverable: "Discovery",
-    location: "Allow device location for search areas",
-  };
   return (
     <section className="account-panel">
       <h3>{category === 'notifications' ? 'Activity notifications' : 'Discovery & location'}</h3>
       {category === 'notifications' && <PushNotificationsToggle />}
-      <form onSubmit={(event) => event.preventDefault()}>
-        <fieldset disabled={current.busy || !current.available}>
-          {(Object.keys(labels) as (keyof typeof labels)[]).filter(key => category === 'notifications' ? key === 'notifications' : key === 'discoverable' || key === 'location').map((key) => (
-            <label className="settings-switch" key={key}>
-              <span>{labels[key]}</span>
-              <input
-                type="checkbox"
-                role="switch"
-                checked={draft[key]}
-                onChange={(event) => {
-                  // Switches save as soon as they change; a failed save keeps
-                  // the choice visible until the account is reloaded.
-                  const next = { ...draft, [key]: event.target.checked };
-                  setDraft(next);
-                  setNotice("");
-                  void current.save({ ...current.account!, settings: next }).then((ok) => {
-                    if (!ok) return;
-                    setNotice("Preferences saved.");
-                    toast("Saved");
-                  });
-                }}
-              />
-            </label>
-          ))}
-          <p className="account-note">
-            {category === 'discovery' ? '“Use my current location” asks for device permission and enables this setting when you allow access. You can also search or move the map to choose an area.' : 'Choose whether to receive activity notifications. Delivery depends on your device and notification permissions.'}
-          </p>
-        </fieldset>
-        <ErrorMessage>{current.error}</ErrorMessage>
-        {current.error && (
-          <ActionButton secondary onClick={current.reload}>
-            Reload account and replace draft
-          </ActionButton>
-        )}
-        {notice && <p role="status">{notice}</p>}
-      </form>
+      <p className="account-note">
+        {category === 'discovery' ? '“Use my current location” asks for device permission when you choose it. You can also search or move the map to choose an area.' : 'Choose whether to receive activity notifications. Delivery depends on your device and notification permissions.'}
+      </p>
     </section>
   );
 }

@@ -5,7 +5,7 @@ import { rememberSessionToken, sessionState, sessionToken, setSession } from '..
 import { DeleteAccountPanel } from '../../src/features/account/DeleteAccountPanel'
 
 const mocks = vi.hoisted(() => ({ remove: vi.fn() }))
-vi.mock('../../src/features/account/account-deletion-client', () => ({ deleteMyAccount: mocks.remove }))
+vi.mock('../../src/features/account/account-client', () => ({ deleteMyAccount: mocks.remove }))
 
 beforeEach(() => {
   mocks.remove.mockReset().mockResolvedValue(undefined)

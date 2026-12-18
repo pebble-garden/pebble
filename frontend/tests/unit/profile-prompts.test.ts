@@ -1,7 +1,8 @@
 import { expect, it } from 'vitest'
 import {
-  PhotoCaptionsSchema, ProfilePromptsSchema, SavePhotoCaptionSchema, contactDetailsHint, promptsForMode,
+  ProfilePromptsSchema, contactDetailsHint, promptsForMode,
 } from '../../../shared/profile-prompts'
+import { SaveCaptionSchema } from '../../../shared/photos'
 import { ProfileCustomizationValueSchema, defaultProfileCustomization, sameCustomization } from '../../../shared/profile-customization'
 
 it('accepts up to three distinct catalog prompts with trimmed answers', () => {
@@ -37,11 +38,11 @@ it('requires the prompts and the Dating bio in every saved customization', () =>
 })
 
 it('validates captions and points out contact details without blocking', () => {
-  expect(SavePhotoCaptionSchema.safeParse({ expectedRevision: 2, position: 1, caption: '' }).success).toBe(true)
-  expect(SavePhotoCaptionSchema.safeParse({ expectedRevision: 2, position: 5, caption: 'x' }).success).toBe(false)
-  expect(SavePhotoCaptionSchema.safeParse({ expectedRevision: 2, position: 1, caption: 'x'.repeat(41) }).success).toBe(false)
-  expect(SavePhotoCaptionSchema.safeParse({ expectedRevision: 2, position: 1, caption: 'x'.repeat(40) }).success).toBe(true)
-  expect(PhotoCaptionsSchema.safeParse({ revision: 2, captions: ['Hike', null] }).success).toBe(true)
+  expect(SaveCaptionSchema.safeParse({ expectedRevision: 2, caption: null }).success).toBe(true)
+  expect(SaveCaptionSchema.safeParse({ expectedRevision: 2, caption: '   ' }).success).toBe(false)
+  expect(SaveCaptionSchema.safeParse({ expectedRevision: 2, caption: 'x'.repeat(41) }).success).toBe(false)
+  expect(SaveCaptionSchema.safeParse({ expectedRevision: 2, caption: 'x'.repeat(40) }).success).toBe(true)
+  expect(SaveCaptionSchema.safeParse({ expectedRevision: 2, caption: 'Hike\u0007' }).success).toBe(false)
   expect(contactDetailsHint('Email me at sam@example.com')).toMatch(/email/)
   expect(contactDetailsHint('Text 631-555-0199')).toMatch(/phone/)
   expect(contactDetailsHint('Find me @sam_k on insta')).toMatch(/social/)

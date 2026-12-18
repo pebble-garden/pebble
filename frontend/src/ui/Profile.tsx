@@ -1,32 +1,26 @@
 import { PhotoGalleryEditor, PhotoGalleryPanel } from './PhotoGallery';
 import { AudienceSelect, GardenShowcasePicker, InterestOrderEditor, OwnProfilePreview, ProfileFinishCard, PromptsEditor } from './ProfileCustomization';
-import { useProfileCustomization } from '../features/account/profile-customization-client';
+import { useProfileCustomization, useProfileDetails } from '../features/account/profile-client';
 import { haptic, toast } from './feedback';
 import { ProfileCustomizationValueSchema, sameCustomization, type ProfileCustomizationValue } from '../../../shared/profile-customization';
-import { usePhotoGallery } from '../features/account/usePhotoGallery';
 import { legalPublication } from '../features/public/legal-content';
-import { canShowDating, meetsMinimumAge } from './age-visibility'
+import { canShowDating } from './age-visibility'
 import { PageSkeleton } from './loading/PageSkeleton'
 import './parity-account.css'
 import { MatchingSchedule } from './MatchingSchedule';
 import { DatingPreferencesPanel } from './Preferences';
 import { useContext, useEffect, useId, useImperativeHandle, useRef, useState, type CSSProperties, type FormEvent, type ReactNode, type Ref } from "react";
 import { Link, Navigate, UNSAFE_DataRouterContext, useBlocker, useNavigate, useSearchParams } from "react-router";
-import {
-  SaveAccountSchema,
-  type Account,
-} from "../../../shared/account";
-import { AvailabilitySchema, type MatchingProfile } from "../../../shared/matchmaking";
+import { photoUploadBytes, photoUploadTypes } from "../../../shared/photos";
+import { SaveProfileSchema, type Profile as SavedProfile, type SaveProfile } from "../../../shared/profile";
 import type { ProfileDetails } from "../../../shared/profile-details";
 import { ProfileFactsSchema } from '../../../shared/profile-details';
 import { globalInterestChoices } from "../features/account/global-interests";
 import { customInterestLimit, interestAdditionProblem, interestCounts, interestLimit } from '../../../shared/interests';
-import { useProfileDetails } from "../features/account/useProfileDetails";
-import { ProfilePhotoError } from '../features/account/profile-photo-client';
-import {
-  photoChangedEvent,
-  useProfilePhoto,
-} from "../features/account/useProfilePhoto";
+import { useQueryClient } from '@tanstack/react-query';
+import { ApiRequestError } from '../auth/authorizedRequest';
+import { editableProfile } from '../features/account/account-client';
+import { galleryKey, photosClient, useGallery, usePhotoUrl } from '../features/account/photos-client';
 import { useAction } from "./hooks";
 import {
   ActionButton,
@@ -41,15 +35,6 @@ import { ProfileSettings, ProfileSettingsLinks } from './Settings';
 import { settingsCategories } from './settings-navigation';
 import { LanguagePicker } from './LanguagePicker';
 
-const weekdays = [
-  "Sunday",
-  "Monday",
-  "Tuesday",
-  "Wednesday",
-  "Thursday",
-  "Friday",
-  "Saturday",
-];
 const suggestions = globalInterestChoices;
 export function Interests({
   value,
@@ -111,134 +96,41 @@ export function Interests({
     </fieldset>
   );
 }
-export function Availability({
-  value,
-  change,
-}: {
-  value: MatchingProfile["availability"];
-  change: (value: MatchingProfile["availability"]) => void;
-}) {
-  const errorId = useId();
-  const errors = value.map((window, index) => {
-    if (!AvailabilitySchema.safeParse(window).success) return 'Choose valid times, with the end after the start.';
-    const overlap = value.findIndex((other, i) => i !== index && AvailabilitySchema.safeParse(other).success && window.dow === other.dow && window.start_time < other.end_time && other.start_time < window.end_time);
-    return overlap === -1 ? '' : `This time overlaps window ${overlap + 1} on ${weekdays[window.dow]}.`;
-  });
-  return (
-    <fieldset>
-      <legend>Your usual week</legend>
-      {value.map((window, index) => (
-        <div className="availability-inputs" key={index}>
-          <label>
-            Day
-            <select
-              value={window.dow}
-              onChange={(event) =>
-                change(
-                  value.map((item, i) =>
-                    i === index ? { ...item, dow: +event.target.value } : item,
-                  ),
-                )
-              }
-            >
-              {weekdays.map((name, dow) => (
-                <option key={name} value={dow}>
-                  {name}
-                </option>
-              ))}
-            </select>
-          </label>
-          <label>
-            From
-            <input
-              type="time"
-              required
-              aria-invalid={!!errors[index]}
-              aria-describedby={errors[index] ? `${errorId}-${index}` : undefined}
-              value={window.start_time.slice(0, 5)}
-              onChange={(event) =>
-                change(
-                  value.map((item, i) =>
-                    i === index
-                      ? { ...item, start_time: event.target.value + ":00" }
-                      : item,
-                  ),
-                )
-              }
-            />
-          </label>
-          <label>
-            Until
-            <input
-              type="time"
-              required
-              aria-invalid={!!errors[index]}
-              aria-describedby={errors[index] ? `${errorId}-${index}` : undefined}
-              disabled={window.end_time === "24:00:00"}
-              value={
-                window.end_time === "24:00:00"
-                  ? "00:00"
-                  : window.end_time.slice(0, 5)
-              }
-              onChange={(event) =>
-                change(
-                  value.map((item, i) =>
-                    i === index
-                      ? { ...item, end_time: event.target.value + ":00" }
-                      : item,
-                  ),
-                )
-              }
-            />
-          </label>
-          <label className="check-row">
-            <input
-              type="checkbox"
-              checked={window.end_time === "24:00:00"}
-              onChange={(event) =>
-                change(
-                  value.map((item, i) =>
-                    i === index
-                      ? {
-                          ...item,
-                          end_time: event.target.checked
-                            ? "24:00:00"
-                            : "23:00:00",
-                        }
-                      : item,
-                  ),
-                )
-              }
-            />
-            <span>Ends at midnight</span>
-          </label>
-          <ActionButton
-            secondary
-            onClick={() => change(value.filter((_, i) => i !== index))}
-          >
-            Remove
-          </ActionButton>
-          {errors[index] && <p className="error availability-error" role="alert" id={`${errorId}-${index}`}>{errors[index]}</p>}
-        </div>
-      ))}
-      <ActionButton
-        secondary
-        disabled={value.length >= 56}
-        onClick={() =>
-          change([
-            ...value,
-            { dow: 1, start_time: "12:00:00", end_time: "17:00:00" },
-          ])
-        }
-      >
-        Add a time window
-      </ActionButton>
-    </fieldset>
-  );
+const acceptedPhoto = (file: File) => (photoUploadTypes as readonly string[]).includes(file.type) && file.size > 0 && file.size <= photoUploadBytes;
+
+// The signed-in user's profile photo: the first of their gallery.
+function useProfilePhoto() {
+  const gallery = useGallery();
+  const primary = gallery.data?.photos[0] ?? null;
+  const photo = usePhotoUrl(primary?.id);
+  const reload = async () => (await gallery.refetch()).isSuccess;
+  return {
+    gallery: gallery.data ?? null,
+    hasPhoto: !!primary,
+    url: photo.url,
+    loading: gallery.isPending || photo.loading,
+    error: gallery.isError ? 'Your photo couldn’t be loaded.' : '',
+    reload,
+  };
 }
+
+// Puts `file` in the place of the profile photo (or first, when there is none), or removes the
+// profile photo when `file` is null. The gallery revision it was chosen against must still hold.
+function useProfilePhotoWriter() {
+  const cache = useQueryClient(), owner = useCurrent().session.user.id;
+  return async (file: File | null, revision: number, primaryId: string | null) => {
+    const requestId = crypto.randomUUID();
+    const next = file
+      ? await photosClient.add(file, revision, requestId, primaryId ?? undefined)
+      : await photosClient.change({ action: 'remove', expectedRevision: revision, requestId, photoId: primaryId! });
+    cache.setQueryData(galleryKey(owner), next);
+  };
+}
+
 export type PhotoEditorHandle = { save: () => Promise<void> };
 export function PhotoEditor({ onSavingChange, ref, busy = false }: { onSavingChange?: (saving: boolean) => void; ref?: Ref<PhotoEditorHandle>; busy?: boolean }) {
   const photo = useProfilePhoto();
+  const write = useProfilePhotoWriter();
   const current = useCurrent();
   const action = useAction();
   const input = useRef<HTMLInputElement>(null);
@@ -248,7 +140,7 @@ export function PhotoEditor({ onSavingChange, ref, busy = false }: { onSavingCha
   const [galleryOpen, setGalleryOpen] = useState(false);
   const preview = selection?.preview;
   const pending = useRef(false);
-  const disabled = busy || action.busy || photo.loading || !!photo.error || !photo.snapshot || reconcile;
+  const disabled = busy || action.busy || photo.loading || !!photo.error || !photo.gallery || reconcile;
   useImperativeHandle(ref, () => ({ save: saveSelection }));
 
   useEffect(() => {
@@ -257,7 +149,7 @@ export function PhotoEditor({ onSavingChange, ref, busy = false }: { onSavingCha
 
   function choose(file: File) {
     action.clearError();
-    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type) || file.size > 5 * 1024 * 1024) {
+    if (!acceptedPhoto(file)) {
       setSelectionError('Choose a JPEG, PNG or WebP image up to 5 MB.');
       return;
     }
@@ -267,22 +159,22 @@ export function PhotoEditor({ onSavingChange, ref, busy = false }: { onSavingCha
 
   async function saveSelection() {
     if (pending.current || reconcile) throw new Error('Reload the photo before retrying.');
-    if (!photo.client || !photo.snapshot || photo.loading || photo.error) throw new Error('Reload your photo before continuing.');
+    if (!photo.gallery || photo.error) throw new Error('Reload your photo before continuing.');
     if (!selection) {
-      if (!photo.snapshot.hasPhoto) throw new Error('Choose a profile photo to continue.');
+      if (!photo.hasPhoto) throw new Error('Choose a profile photo to continue.');
       return;
     }
-    const client = photo.client, revision = photo.snapshot.revision;
+    const gallery = photo.gallery;
     pending.current = true;
     onSavingChange?.(true);
     try {
-        setReconcile(true);
-        await client.save(selection.file, revision, crypto.randomUUID());
+        await write(selection.file, gallery.revision, gallery.photos[0]?.id ?? null);
         setSelection(null);
         setSelectionError('');
-        window.dispatchEvent(new CustomEvent(photoChangedEvent, { detail: current.session.user.id }));
-        if (!await photo.reload()) throw new Error('Photo saved. Reload its current state before continuing.');
-        setReconcile(false);
+    } catch (failure) {
+        // A refused photo changed nothing. Anything else may have been saved.
+        if (!(failure instanceof ApiRequestError && failure.status >= 400 && failure.status < 500 && failure.code !== 'revision_conflict')) setReconcile(true);
+        throw failure;
     } finally {
       pending.current = false;
       onSavingChange?.(false);
@@ -292,27 +184,27 @@ export function PhotoEditor({ onSavingChange, ref, busy = false }: { onSavingCha
   return <section className="account-panel matching-photo-panel" aria-label="Your photo">
     <div className="matching-photo-heading">
       <h3>Your photo</h3>
-      <span>{selection ? 'Preview' : photo.snapshot?.hasPhoto ? 'Added' : 'Required'}</span>
+      <span>{selection ? 'Preview' : photo.hasPhoto ? 'Added' : 'Required'}</span>
     </div>
     <div className="matching-photo-row">
       <div className="matching-photo-portrait">
-        {preview || photo.url ? <Avatar name={current.account?.profile?.display_name ?? ''} url={preview ?? photo.url} large/> :
+        {preview || photo.url ? <Avatar name={current.account.profile?.displayName ?? ''} url={preview ?? photo.url} large/> :
           <svg viewBox="0 0 80 100" fill="none" aria-hidden="true">
             <circle cx="40" cy="34" r="16"/>
             <path d="M12 88V78c0-15 12-27 28-27s28 12 28 27v10"/>
           </svg>}
       </div>
       <div className="matching-photo-actions">
-        <p className="matching-photo-title">{selection ? 'Looking like you?' : photo.snapshot?.hasPhoto ? 'Ready to meet people' : 'Put a face to your name'}</p>
-        <p className="matching-photo-hint">{selection ? ref ? 'Your photo will be saved when you continue.' : 'Upload to add this photo to your profile.' : photo.snapshot?.hasPhoto ? 'Your photo is on your matching profile.' : 'Choose a clear photo of yourself.'}</p>
+        <p className="matching-photo-title">{selection ? 'Looking like you?' : photo.hasPhoto ? 'Ready to meet people' : 'Put a face to your name'}</p>
+        <p className="matching-photo-hint">{selection ? ref ? 'Your photo will be saved when you continue.' : 'Upload to add this photo to your profile.' : photo.hasPhoto ? 'Your photo is on your matching profile.' : 'Choose a clear photo of yourself.'}</p>
         {selection && !ref && <ActionButton disabled={disabled} onClick={() => void action.run(saveSelection)}>{action.busy ? 'Uploading…' : 'Upload photo'}</ActionButton>}
-        <ActionButton secondary={!!selection || !!photo.snapshot?.hasPhoto} disabled={disabled} onClick={() => input.current?.click()}>
-          {selection ? 'Choose another' : photo.snapshot?.hasPhoto ? 'Change photo' : 'Add photo'}
+        <ActionButton secondary={!!selection || photo.hasPhoto} disabled={disabled} onClick={() => input.current?.click()}>
+          {selection ? 'Choose another' : photo.hasPhoto ? 'Change photo' : 'Add photo'}
         </ActionButton>
       </div>
     </div>
-    {!selection && !photo.snapshot?.hasPhoto && <p className="matching-photo-formats">JPG, PNG or WebP · Up to 5 MB</p>}
-    {!selection && photo.snapshot?.hasPhoto && <div className="matching-photo-gallery-action">
+    {!selection && !photo.hasPhoto && <p className="matching-photo-formats">JPG, PNG or WebP · Up to 5 MB</p>}
+    {!selection && photo.hasPhoto && <div className="matching-photo-gallery-action">
       <ActionButton secondary disabled={disabled} onClick={() => setGalleryOpen(true)}>Manage photos</ActionButton>
     </div>}
     {galleryOpen && <PhotoGalleryEditor close={() => setGalleryOpen(false)}/>}
@@ -327,22 +219,19 @@ export function PhotoEditor({ onSavingChange, ref, busy = false }: { onSavingCha
     <ResourceState loading={photo.loading} error={photo.error} reload={photo.reload}/>
     <ErrorMessage>{selectionError || action.error}</ErrorMessage>
     {reconcile && <ActionButton secondary disabled={busy || action.busy || photo.loading} onClick={() => {
-      void photo.reload().then(saved => { if (saved) setReconcile(false); });
+      void photo.reload().then(saved => { if (saved) { setReconcile(false); setSelection(null); } });
     }}>Reload photo before retrying</ActionButton>}
   </section>;
 }
 export function Profile() {
   const current = useCurrent(),
-    facts = useProfileDetails(
-      current.session.user.id,
-      current.session.access_token,
-    );
+    facts = useProfileDetails();
   const photo = useProfilePhoto();
   const [search, setSearch] = useSearchParams();
   const draft = useRef<EditorDraft | null>(null);
   const [preview, setPreview] = useState<EditorDraft | null>(null);
   const [view, setView] = useState<"profile" | "preview">("profile");
-  const adult = canShowDating(current.account?.profile?.birthdate);
+  const adult = canShowDating(current.account.profile?.birthdate);
   const requestedSection = search.get('section') === 'dating' && !adult ? 'basics' : search.get('section');
   const section = requestedSection === 'basics' || requestedSection === 'interests' || requestedSection === 'dating' ? requestedSection : null;
   function setSection(value: 'basics' | 'interests' | 'dating') {
@@ -356,10 +245,11 @@ export function Profile() {
     setSearch(next, {replace:true});
     void facts.reload();
   }
-  const profile = current.account?.profile;
+  const profile = current.account.profile;
+  const photos = photo.gallery?.photos ?? [];
   const settingsCategory = settingsCategories.find(category => category[0] === requestedSection);
   if (requestedSection === 'settings')
-    return <div className="account-page settings-page"><div className="pagehead"><h2>Settings</h2></div><div className="settings-profile-summary"><Avatar name={profile?.display_name ?? ''} url={photo.url}/><div><b>{profile?.display_name}</b><p>{current.session.user.email}</p></div></div><ProfileSettingsLinks/><Link className="account-logout" to="/logout">Sign out of Pebble</Link></div>;
+    return <div className="account-page settings-page"><div className="pagehead"><h2>Settings</h2></div><div className="settings-profile-summary"><Avatar name={profile?.displayName ?? ''} url={photo.url}/><div><b>{profile?.displayName}</b><p>{current.session.user.email}</p></div></div><ProfileSettingsLinks/><Link className="account-logout" to="/logout">Sign out of Pebble</Link></div>;
   if (settingsCategory)
     return <ProfileSettings key={settingsCategory[0]} section={settingsCategory[0]}/>;
   if (requestedSection === 'friends-preferences' || requestedSection === 'dating-preferences')
@@ -374,11 +264,11 @@ export function Profile() {
         <button type="button" aria-pressed={view === 'profile'} onClick={() => { if (view !== 'profile') haptic('light'); setView('profile'); }}>Your profile</button>
         <button type="button" aria-pressed={view === 'preview'} onClick={() => { if (view !== 'preview') haptic('light'); setView('preview'); }}>Preview</button>
       </div>}
-      {!section && view === 'preview' ? <OwnProfilePreview ownerId={current.session.user.id} account={current.account!} details={facts.details ?? null} photoRevision={photo.snapshot?.revision} adult={adult}/>
+      {!section && view === 'preview' ? profile && <OwnProfilePreview profile={profile} details={facts.details} photos={photos} adult={adult}/>
       : !section ? <div className="profile-overview">
-        <div className="profile-summary"><ProfileCompletion profile={profile} hasPhoto={!!photo.snapshot?.hasPhoto}><Avatar name={profile?.display_name ?? ''} url={photo.url} large/></ProfileCompletion><div><h3>{profile?.display_name}</h3><p>{profile?.location_city || 'Add your home area'}</p></div><button className="btn light small profile-edit-button" aria-label="Edit profile" onClick={() => setSection('basics')}><Icon name="Edit"/>Edit</button></div>
+        <div className="profile-summary"><ProfileCompletion profile={profile} hasPhoto={photo.hasPhoto}><Avatar name={profile?.displayName ?? ''} url={photo.url} large/></ProfileCompletion><div><h3>{profile?.displayName}</h3><p>{profile?.city || 'Add your home area'}</p></div><button className="btn light small profile-edit-button" aria-label="Edit profile" onClick={() => setSection('basics')}><Icon name="Edit"/>Edit</button></div>
         {profile?.bio && <p className="profile-saved-bio">{profile.bio}</p>}
-        <ProfileFinishCard profile={profile} hasPhoto={!!photo.snapshot?.hasPhoto} onAddPhoto={() => {
+        <ProfileFinishCard profile={profile} hasPhoto={photo.hasPhoto} onAddPhoto={() => {
           const section = document.getElementById('profile-photos');
           section?.scrollIntoView({ behavior: 'smooth', block: 'start' });
           section?.querySelector<HTMLButtonElement>('.photo-gallery-toolbar .btn')?.click();
@@ -389,7 +279,7 @@ export function Profile() {
         </section>
         <div className="account-group">
           <button className="account-row" onClick={() => setSection('basics')}><span className="account-row-icon"><Icon name="Profile"/></span><span className="account-row-copy"><b>About you</b><small>Photo, bio, prompts & personal details</small></span><Icon name="ChevronRight"/></button>
-          <button className="account-row" onClick={() => setSection('interests')}><span className="account-row-icon"><Icon name="Events"/></span><span className="account-row-copy"><b>Interests & availability</b><small>{profile?.interests.length ?? 0} interests · {profile?.availability.length ?? 0} saved time windows</small></span><Icon name="ChevronRight"/></button>
+          <button className="account-row" onClick={() => setSection('interests')}><span className="account-row-icon"><Icon name="Events"/></span><span className="account-row-copy"><b>Interests & availability</b><small>{profile?.interests.length ?? 0} interests · when you’re usually free</small></span><Icon name="ChevronRight"/></button>
           {adult && <button className="account-row" onClick={() => setSection('dating')}><span className="account-row-icon"><Icon name="Dating"/></span><span className="account-row-copy"><b>Dating details</b><small>Your identity & intentions</small></span><Icon name="ChevronRight"/></button>}
         </div>
         <p className="account-note">{adult ? 'Profile details are shared. Your Friends and Dating search preferences stay separate.' : 'Your profile and Friends search preferences stay separate.'}</p>
@@ -401,21 +291,21 @@ export function Profile() {
         {(section === 'basics' || section === 'interests' || section === 'dating') && <div className="account-segments" role="group" aria-label="Profile sections">{(['basics', 'interests', 'dating'] as const).filter(tab => tab !== 'dating' || adult).map((tab, i) => <button key={tab} aria-pressed={section === tab} aria-label={['About You', 'Interests & Availability', 'Dating Profile'][i]} onClick={() => setSection(tab)}>{['About', 'Interests', 'Dating'][i]}</button>)}</div>}
         <div hidden={section !== 'basics' && section !== 'interests'}>
           <ResourceState loading={facts.loading && !facts.details} error={facts.error} reload={() => void facts.reload()} skeleton={<PageSkeleton view="profile" label="Loading profile details"/>}/>
-          {facts.details && <ProfileDraft initial={current.account!} initialFacts={facts.details} factsResource={facts} section={section === 'interests' ? 'interests' : 'basics'} done={closeEditor} draftRef={draft}/>}
+          {facts.details && profile && <ProfileDraft initial={profile} initialFacts={facts.details} factsResource={facts} section={section === 'interests' ? 'interests' : 'basics'} done={closeEditor} draftRef={draft}/>}
         </div>
         {adult && section === 'dating' && <section className="account-edit-fields"><DatingPreferencesPanel view="profile" done={closeEditor}/></section>}
       </>}
       {preview && <Modal className="account-preview-modal" title="Preview" close={() => setPreview(null)}>
-        <OwnProfilePreview ownerId={current.session.user.id} account={{ ...current.account!, profile: preview.profile }} details={facts.details ? { ...facts.details, facts: preview.facts } : null}
-          photoRevision={photo.snapshot?.revision} adult={adult} customization={preview.customization}/>
+        <OwnProfilePreview profile={preview.profile} details={facts.details ? { ...facts.details, facts: preview.facts } : null}
+          photos={photos} adult={adult} customization={preview.customization}/>
       </Modal>}
     </div>
   );
 }
 
 // A ring around the avatar shows how much of the profile is filled in.
-function ProfileCompletion({ profile, hasPhoto, children }: { profile: Account['profile'] | undefined; hasPhoto: boolean; children: ReactNode }) {
-  const steps = [hasPhoto, !!profile?.bio?.trim(), !!profile?.location_city?.trim(), !!profile?.interests.length, !!profile?.availability.length];
+function ProfileCompletion({ profile, hasPhoto, children }: { profile: SavedProfile | null; hasPhoto: boolean; children: ReactNode }) {
+  const steps = [hasPhoto, !!profile?.bio?.trim(), !!profile?.city?.trim(), !!profile?.interests.length];
   const done = steps.filter(Boolean).length, percent = Math.round(done / steps.length * 100);
   return <div className={`profile-completion ${done === steps.length ? 'is-complete' : ''}`} style={{ '--completion': `${percent}%` } as CSSProperties}>
     {children}
@@ -424,7 +314,7 @@ function ProfileCompletion({ profile, hasPhoto, children }: { profile: Account['
 }
 
 // The editor's current, possibly unsaved, choices.
-type EditorDraft = { profile: MatchingProfile; facts: ProfileDetails['facts']; customization: ProfileCustomizationValue };
+type EditorDraft = { profile: SavedProfile; facts: ProfileDetails['facts']; customization: ProfileCustomizationValue };
 
 function DraftHistoryGuard() {
   const blocker = useBlocker(({ currentLocation, nextLocation, historyAction }) => {
@@ -443,7 +333,7 @@ function DiscardDraft({ keep, discard }: { keep: () => void; discard: () => void
 }
 
 function ProfileDraft({ initial, initialFacts, factsResource, section, done, draftRef }: {
-  initial: Account;
+  initial: SavedProfile;
   initialFacts: ProfileDetails;
   factsResource: ReturnType<typeof useProfileDetails>;
   section: 'basics' | 'interests';
@@ -451,19 +341,18 @@ function ProfileDraft({ initial, initialFacts, factsResource, section, done, dra
   draftRef?: { current: EditorDraft | null };
 }) {
   const current = useCurrent(), formId = useId(), navigate = useNavigate();
-  const photo = useProfilePhoto(), photoInput = useRef<HTMLInputElement>(null);
+  const photo = useProfilePhoto(), writePhoto = useProfilePhotoWriter(), photoInput = useRef<HTMLInputElement>(null);
   const [galleryOpen, setGalleryOpen] = useState(false);
-  const { query: gallery } = usePhotoGallery(current.session.user.id, section === 'basics' && !!photo.snapshot?.hasPhoto);
-  const hasGallery = (gallery.data?.count ?? 0) > 1;
-  const [photoDraft, setPhotoDraft] = useState<{ file: File | null; revision: number; preview: string | null } | null>(null);
+  const hasGallery = (photo.gallery?.photos.length ?? 0) > 1;
+  const [photoDraft, setPhotoDraft] = useState<{ file: File | null; revision: number; primaryId: string | null; preview: string | null } | null>(null);
   const [photoReconcile, setPhotoReconcile] = useState(false);
   const saveLock = useRef(false);
   useEffect(() => {
     const url = photoDraft?.preview;
     return () => { if (url) URL.revokeObjectURL(url); };
   }, [photoDraft]);
-  const [source, setSource] = useState(initial.profile);
-  const [profile, setProfile] = useState(() => structuredClone(initial.profile!));
+  const [source, setSource] = useState(initial);
+  const [profile, setProfile] = useState(() => structuredClone(initial));
   const [facts, setFacts] = useState(() => structuredClone(initialFacts.facts));
   const custom = useProfileCustomization();
   const [customDraft, setCustomDraft] = useState<ProfileCustomizationValue | null>(null);
@@ -471,7 +360,7 @@ function ProfileDraft({ initial, initialFacts, factsResource, section, done, dra
   const customChanged = !!customDraft && !sameCustomization(customDraft, custom.value);
   const [invalidPrompt, setInvalidPrompt] = useState<string | null>(null);
   const changeCustom = (value: Partial<ProfileCustomizationValue>) => { setInvalidPrompt(null); setCustomDraft({ ...customValue, ...value }); };
-  const adultDraft = canShowDating(current.account?.profile?.birthdate);
+  const adultDraft = canShowDating(initial.birthdate);
   const dataRouter = useContext(UNSAFE_DataRouterContext);
   const dirty = customChanged || !!photoDraft || JSON.stringify(profile) !== JSON.stringify(source) || JSON.stringify(facts) !== JSON.stringify(initialFacts.facts);
   const [error, setError] = useState(''), [saving, setSaving] = useState(false);
@@ -494,39 +383,35 @@ function ProfileDraft({ initial, initialFacts, factsResource, section, done, dra
     document.addEventListener('click', click, true);
     return () => { window.removeEventListener('beforeunload', beforeUnload); document.removeEventListener('click', click, true); };
   }, [dirty, navigate]);
-  if (source !== initial.profile) {
-    setSource(initial.profile);
-    setProfile(structuredClone(initial.profile!));
+  if (source !== initial) {
+    setSource(initial);
+    setProfile(structuredClone(initial));
     setError('');
   }
-  const update = (value: Partial<MatchingProfile>) => setProfile(before => ({ ...before, ...value }));
+  const update = (value: Partial<SaveProfile>) => setProfile(before => ({ ...before, ...value }));
   const busy = saving || current.busy || factsResource.busy;
   function stagePhoto(file: File | null) {
-    if (busy || photo.loading || photo.error || !photo.snapshot || photoReconcile) return;
-    if (file && (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > 5 * 1024 * 1024 || file.size === 0)) {
+    if (busy || photo.loading || photo.error || !photo.gallery || photoReconcile) return;
+    if (file && !acceptedPhoto(file)) {
       setError('Choose a JPEG, PNG or WebP image up to 5 MB.');
       return;
     }
     setError('');
-    setPhotoDraft({ file, revision: photo.snapshot.revision, preview: file ? URL.createObjectURL(file) : null });
+    setPhotoDraft({ file, revision: photo.gallery.revision, primaryId: photo.gallery.photos[0]?.id ?? null, preview: file ? URL.createObjectURL(file) : null });
   }
   async function save(event: FormEvent) {
     event.preventDefault();
     if (busy || saveLock.current) return;
     setError('');
-    if (photoReconcile || photoDraft && (!photo.client || photo.loading || photo.error || !photo.snapshot || photoDraft.revision !== photo.snapshot.revision)) {
+    if (photoReconcile || photoDraft && (photo.loading || photo.error || !photo.gallery || photoDraft.revision !== photo.gallery.revision)) {
       setPhotoReconcile(true);
       setError('Reload the saved photo before saving again. Other profile drafts are still here.');
       return;
     }
-    const parsed = SaveAccountSchema.safeParse({ ...current.account!, profile });
+    const parsed = SaveProfileSchema.safeParse(editableProfile(profile));
     const optional = ProfileFactsSchema.safeParse(facts);
     if (!parsed.success || !optional.success) {
       setError(!parsed.success ? parsed.error.issues[0].message : !optional.success ? optional.error.issues[0].message : 'Check your profile.');
-      return;
-    }
-    if (profile.birthdate && !meetsMinimumAge(profile.birthdate)) {
-      setError("You must be at least 18 to use Pebble.");
       return;
     }
     let nextCustomization;
@@ -565,7 +450,7 @@ function ProfileDraft({ initial, initialFacts, factsResource, section, done, dra
     let wrote = false;
     let photoAttempted = false;
     try {
-      if (JSON.stringify(profile) !== JSON.stringify(current.account?.profile)) { if (!await current.save(parsed.data)) return; wrote = true; }
+      if (JSON.stringify(profile) !== JSON.stringify(initial)) { if (!await current.saveProfile(parsed.data)) return; wrote = true; }
       if (factsChanged) wrote = true;
       if (factsChanged && !await factsResource.save({ expectedRevision: initialFacts.revision, facts: optional.data })) {
         setError('Your main profile is saved, but optional details could not be confirmed. The photo has not been changed. Reload optional details before trying again.');
@@ -584,13 +469,8 @@ function ProfileDraft({ initial, initialFacts, factsResource, section, done, dra
       if (photoDraft) {
         setPhotoReconcile(true);
         photoAttempted = true;
-        await photo.client!.save(photoDraft.file, photoDraft.revision, crypto.randomUUID());
+        await writePhoto(photoDraft.file, photoDraft.revision, photoDraft.primaryId);
         setPhotoDraft(null);
-        window.dispatchEvent(new CustomEvent(photoChangedEvent, { detail: current.session.user.id }));
-        if (!await photo.reload()) {
-          setError('Profile details and photo are saved, but the photo preview could not be refreshed. Reload the saved photo before continuing.');
-          return;
-        }
         setPhotoReconcile(false);
       }
       haptic('success');
@@ -598,7 +478,7 @@ function ProfileDraft({ initial, initialFacts, factsResource, section, done, dra
       done();
     } catch (failure) {
       // A clear rejection (not a photo we can use, or the change limit) changed nothing, so there is nothing to reload.
-      if (photoAttempted && failure instanceof ProfilePhotoError && (failure.status === 400 || failure.status === 429)) {
+      if (photoAttempted && failure instanceof ApiRequestError && failure.status >= 400 && failure.status < 500 && failure.code !== 'revision_conflict') {
         setPhotoDraft(null);
         setPhotoReconcile(false);
         setError(`${wrote ? 'Profile details are saved. ' : ''}${failure.message}`);
@@ -613,26 +493,26 @@ function ProfileDraft({ initial, initialFacts, factsResource, section, done, dra
     <div className="account-edit-fields">
       {section === 'basics' && <section className="profile-photo-editor">
         <div className="profile-edit-photo">
-          <Avatar name={profile.display_name} url={photoDraft ? photoDraft.preview : photo.url} large/>
+          <Avatar name={profile.displayName} url={photoDraft ? photoDraft.preview : photo.url} large/>
           <div className="profile-edit-photo-actions">
             <ActionButton secondary disabled={busy || !!photoDraft || photoReconcile} onClick={() => setGalleryOpen(true)}>Manage photos</ActionButton>
-            {!hasGallery && <ActionButton secondary disabled={busy || photo.loading || !!photo.error || !photo.snapshot || photoReconcile} onClick={() => photoInput.current?.click()}>
-              {(photoDraft ? !!photoDraft.file : photo.snapshot?.hasPhoto) ? 'Change photo' : 'Add photo'}
+            {!hasGallery && <ActionButton secondary disabled={busy || photo.loading || !!photo.error || !photo.gallery || photoReconcile} onClick={() => photoInput.current?.click()}>
+              {(photoDraft ? !!photoDraft.file : photo.hasPhoto) ? 'Change photo' : 'Add photo'}
             </ActionButton>}
-            {!hasGallery && (photoDraft ? !!photoDraft.file : photo.snapshot?.hasPhoto) &&
+            {!hasGallery && (photoDraft ? !!photoDraft.file : photo.hasPhoto) &&
               <button className="account-edit-text is-danger" aria-label="Remove photo" type="button" disabled={busy || photo.loading || !!photo.error || photoReconcile} onClick={() => stagePhoto(null)}>Remove</button>}
           </div>
         </div>
         {galleryOpen && <PhotoGalleryEditor close={() => setGalleryOpen(false)}/>}
         <ResourceState loading={photo.loading} error={photo.error} reload={() => { void photo.reload(); }}/>
-        <label hidden>Choose a photo<input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || photo.loading || !!photo.error || !photo.snapshot || photoReconcile} onChange={event => { const file = event.target.files?.[0]; if (file) stagePhoto(file); event.target.value = ''; }}/></label>
+        <label hidden>Choose a photo<input ref={photoInput} type="file" accept="image/jpeg,image/png,image/webp" disabled={busy || photo.loading || !!photo.error || !photo.gallery || photoReconcile} onChange={event => { const file = event.target.files?.[0]; if (file) stagePhoto(file); event.target.value = ''; }}/></label>
       </section>}
       {photoDraft && <p className="account-note">Photo {photoDraft.file ? 'selection' : 'removal'} will be saved with Save changes.</p>}
       {photoReconcile && <ActionButton secondary disabled={busy || photo.loading} onClick={() => { void photo.reload().then(saved => { if (saved) { setPhotoDraft(null); setPhotoReconcile(false); setError('Saved photo reloaded. Any unsaved photo selection was discarded.'); } }); }}>Reload saved photo and discard photo draft</ActionButton>}
       <form id={formId} className="profile-draft" onSubmit={event => void save(event)}>
         <fieldset disabled={busy || !current.available}>
           <div hidden={section !== 'basics'}>
-            <label>Display name<input required maxLength={120} autoComplete="nickname" value={profile.display_name} onChange={event => update({ display_name: event.target.value })}/></label>
+            <label>Display name<input required maxLength={120} autoComplete="nickname" value={profile.displayName} onChange={event => update({ displayName: event.target.value })}/></label>
             <label>Bio <span className="profile-bio-count">{profile.bio?.length ?? 0}/1000</span><textarea maxLength={1000} rows={3} value={profile.bio ?? ''} onChange={event => update({ bio: event.target.value || null })}/></label>
             {adultDraft && <>
               <label className="account-check"><input type="checkbox" checked={customValue.datingBio !== null && customValue.datingBio !== undefined} disabled={!custom.query.data}
@@ -654,7 +534,7 @@ function ProfileDraft({ initial, initialFacts, factsResource, section, done, dra
               </div>
               <p className="account-note">Only your age is shown. <a href={`mailto:${legalPublication.contactEmail}`}>Contact support</a> for corrections.</p>
             </div>
-            <label>Hometown<input aria-describedby="profile-hometown-note" maxLength={120} value={profile.location_city ?? ''} onChange={event => update({ location_city: event.target.value || null })}/></label>
+            <label>Hometown<input aria-describedby="profile-hometown-note" maxLength={120} value={profile.city ?? ''} onChange={event => update({ city: event.target.value || null })}/></label>
             <p id="profile-hometown-note" className="account-note">Search area is separate.</p>
             <fieldset disabled={!factsResource.canWrite}>
               {(['education', 'occupation'] as const).map(key => <div key={key}>
@@ -674,13 +554,10 @@ function ProfileDraft({ initial, initialFacts, factsResource, section, done, dra
             <h3 className="account-section-label">Interests <span>{profile.interests.length}/{interestLimit}</span></h3>
             <Interests compact value={profile.interests} change={interests => update({ interests })}/>
             <InterestOrderEditor interests={profile.interests} order={customValue.interestOrder} disabled={!custom.query.data} change={interestOrder => changeCustom({ interestOrder })}/>
-            <div className="account-divider"/>
-            <h3 className="account-section-label">Weekly availability</h3>
-            <p className="account-note">{profile.availability.length ? `${profile.availability.length} saved time ${profile.availability.length === 1 ? 'window' : 'windows'}` : 'Add times that usually work for you.'}</p>
-            <div className="profile-availability"><Availability value={profile.availability} change={availability => update({ availability })}/></div>
           </div>
         </fieldset>
       </form>
+      {section === 'interests' && <><div className="account-divider"/><h3 className="account-section-label">Weekly availability</h3></>}
       {section === 'interests' && <MatchingSchedule compact token={current.session.access_token} disabled={busy} onSaved={() => window.dispatchEvent(new Event('pebble:matching-changed'))}/>}
       {current.error && <ActionButton secondary onClick={current.reload}>Reload account and replace draft before saving again</ActionButton>}
       {!factsResource.canWrite && <ActionButton secondary disabled={busy} onClick={() => { void factsResource.reload().then(saved => { if (saved) { setFacts(structuredClone(saved.facts)); setError(''); } }); }}>Reload saved optional details to replace this draft</ActionButton>}

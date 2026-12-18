@@ -1,10 +1,12 @@
 import { useState } from 'react'
 import { Link } from 'react-router'
-import type { Account } from '../../../shared/account'
+import { adultOn, datingCampusDate } from '../../../shared/dating'
+import type { Photo } from '../../../shared/photos'
+import type { Profile } from '../../../shared/profile'
 import { orderInterests, type DetailAudience, type ProfileCustomizationValue } from '../../../shared/profile-customization'
 import { contactDetailsHint, profilePrompts, promptAnswerLimit, promptAudience, promptCount, promptLimit, promptShowsIn, promptText, promptsForMode, type ProfilePrompt, type PromptAudience } from '../../../shared/profile-prompts'
 import type { ProfileDetails } from '../../../shared/profile-details'
-import { useProfileCustomization } from '../features/account/profile-customization-client'
+import { useProfileCustomization } from '../features/account/profile-client'
 import { useDatingPreferences } from '../features/matchmaking/useDatingPreferences'
 import { useCurrent } from './current'
 import { ArtPreview } from '../features/garden/ArtPreview'
@@ -83,13 +85,12 @@ export function GardenShowcasePicker({ value, change, disabled }: { value: strin
 
 type FinishStep = { done: boolean; label: string; to: string }
 // What's still missing, each with a direct way to fill it in.
-export function ProfileFinishCard({ profile, hasPhoto, onAddPhoto }: { profile: Account['profile'] | undefined; hasPhoto: boolean; onAddPhoto: () => void }) {
+export function ProfileFinishCard({ profile, hasPhoto, onAddPhoto }: { profile: Profile | null; hasPhoto: boolean; onAddPhoto: () => void }) {
   const steps: FinishStep[] = [
     { done: hasPhoto, label: 'Add a profile photo', to: '#profile-photos' },
     { done: !!profile?.bio?.trim(), label: 'Write a short bio', to: '/profile?section=basics' },
-    { done: !!profile?.location_city?.trim(), label: 'Add your hometown', to: '/profile?section=basics' },
+    { done: !!profile?.city?.trim(), label: 'Add your hometown', to: '/profile?section=basics' },
     { done: !!profile?.interests.length, label: 'Choose your interests', to: '/profile?section=interests' },
-    { done: !!profile?.availability.length, label: 'Add when you’re free', to: '/profile?section=interests' },
   ]
   const missing = steps.filter(step => !step.done)
   if (!missing.length) return null
@@ -108,14 +109,15 @@ export function ProfileFinishCard({ profile, hasPhoto, onAddPhoto }: { profile: 
   </section>
 }
 
+// Whole years on today's campus date, as others are shown it.
 function ageOn(birthdate: string | null) {
-  if (!birthdate || !/^\d{4}-\d{2}-\d{2}$/.test(birthdate)) return undefined
-  const today = new Date().toISOString().slice(0, 10)
+  const today = datingCampusDate(new Date())
+  if (!birthdate || !today || !adultOn(birthdate, today)) return undefined
   return Number(today.slice(0, 4)) - Number(birthdate.slice(0, 4)) - (today.slice(5) < birthdate.slice(5) ? 1 : 0)
 }
 
 type OwnPreviewProps = {
-  ownerId: string; account: Account; details: ProfileDetails | null; photoRevision: number | undefined; adult: boolean
+  profile: Profile; details: ProfileDetails | null; photos: readonly Photo[]; adult: boolean
   // Unsaved edits to show instead of the saved choices.
   customization?: ProfileCustomizationValue
 }
@@ -133,12 +135,11 @@ function DatingOwnPreview(props: OwnPreviewProps) {
   return <OwnPreviewCard {...props} dating={profile ? { intent: profile.intent, style: profile.style } : null}/>
 }
 
-function OwnPreviewCard({ ownerId, account, details, photoRevision, adult, customization, dating }: OwnPreviewProps & {
+function OwnPreviewCard({ profile, details, photos, adult, customization, dating }: OwnPreviewProps & {
   dating: { intent: string; style: string } | null
 }) {
   const saved = useProfileCustomization()
   const [mode, setMode] = useState<'friends' | 'dating'>('friends')
-  const profile = account.profile!
   const value: ProfileCustomizationValue = customization ?? saved.value
   const interests = orderInterests(profile.interests, value.interestOrder)
   const facts = details?.facts
@@ -151,7 +152,7 @@ function OwnPreviewCard({ ownerId, account, details, photoRevision, adult, custo
   const intent = mode === 'dating' ? dating?.intent : ''
   const style = mode === 'dating' ? dating?.style : ''
   const age = ageOn(profile.birthdate)
-  const city = profile.location_city
+  const city = profile.city
   const bio = mode === 'dating' && value.datingBio ? value.datingBio : profile.bio
   const prompts = (value.prompts ?? []).filter(item => item.answer.trim())
   return <section className="own-preview" aria-label="How others see your profile">
@@ -159,16 +160,16 @@ function OwnPreviewCard({ ownerId, account, details, photoRevision, adult, custo
       onModeChange={option => { const next = option === 'Friends' ? 'friends' : 'dating'; if (mode !== next) haptic('light'); setMode(next) }}/>}
     <article className="own-preview-card">
       <div className="photo discovery-photo own-preview-photo">
-        <DiscoverPhotos id={ownerId} name={profile.display_name} revision={photoRevision} fallback={null} active/>
+        <DiscoverPhotos name={profile.displayName} photos={photos}/>
         <div className="phototext">
-          <h2>{profile.display_name}{age !== undefined ? `, ${age}` : ''}</h2>
+          <h2>{profile.displayName}{age !== undefined ? `, ${age}` : ''}</h2>
           {(city || intent || occupation) && <p>{[occupation, city].filter(Boolean).join(' · ')}{(city || occupation) && intent && <br/>}{intent}</p>}
         </div>
         {value.gardenItem && <span className="card-garden-item" title={gardenItemName(value.gardenItem)}><ArtPreview id={value.gardenItem} size={40}/></span>}
       </div>
       <div className="own-preview-body">
         {/* Dating shows the Dating bio when one is set. */}
-        {bio && <section><h3>About {profile.display_name}</h3><p>{bio}</p></section>}
+        {bio && <section><h3>About {profile.displayName}</h3><p>{bio}</p></section>}
         <PromptCards prompts={promptsForMode(prompts, mode)}/>
         {!!interests.length && <section><h3>Interests</h3><div className="dating-interest-list">{interests.map((interest, index) =>
           <span key={interest} className={`dating-interest ${index === 0 && value.interestOrder[0] === interest ? 'is-top' : ''}`}>{index === 0 && value.interestOrder[0] === interest && <Icon name="Star"/>}{interest}</span>)}</div></section>}

@@ -42,6 +42,7 @@ import { SafetyActions } from "./Safety";
 import { connections } from '../features/connections/client';
 import { personName } from '../features/connections/person';
 import { PageSkeleton } from './loading/PageSkeleton';
+import { useOwnPhotoId } from '../features/account/photos-client';
 
 function inboxTime(value: string | undefined) {
   if (!value) return '';
@@ -159,7 +160,7 @@ export function Messages() {
 const modeLabel = (mode: RelationshipMode | null) => mode === 'friends' ? 'Friends' : mode === 'dating' ? 'Dating' : ''
 // Someone whose name the user may not see has no photo to show either.
 function MemberPhoto({ person }: { person: Person }) {
-  return person.displayName === null ? <Avatar name={personName(person)} /> : <PersonPhoto id={person.id} name={person.displayName} />
+  return person.displayName === null ? <Avatar name={personName(person)} /> : <PersonPhoto photoId={person.photoId} name={person.displayName} />
 }
 // What a chat has loaded: the conversation, and a run of its messages without gaps, oldest
 // first, that ends with the newest. `olderCursor` reads the page before the run, if there is one.
@@ -185,7 +186,7 @@ function Chat({ id, changed, draftKey, typing }: { id: string; changed: () => vo
     observer.observe(element); observer.observe(content);
     return () => observer.disconnect();
   }, []);
-  const current = useCurrent(), me = current.session.user.id
+  const current = useCurrent(), me = current.session.user.id, ownPhotoId = useOwnPhotoId()
   const cache = useQueryClient()
   const action = useAction(),
     history = useCachedLoad(
@@ -356,7 +357,7 @@ function Chat({ id, changed, draftKey, typing }: { id: string; changed: () => vo
         </details>
       </header>
       {peopleOpen && peer && <Modal variant="sheet" title="Conversation members" close={() => setPeopleOpen(false)}><div className="conversation-members">
-        <div className="row item"><PersonPhoto id={me} name={current.account?.profile?.display_name ?? 'You'}/><div><b>You</b></div></div>
+        <div className="row item"><PersonPhoto photoId={ownPhotoId} name={current.account.profile?.displayName ?? 'You'}/><div><b>You</b></div></div>
         <div className="row item"><MemberPhoto person={peer}/><div><b>{peerName}</b></div><SafetyActions id={peer.id} name={peerName}/></div>
       </div></Modal>}
       {removeOpen && peer && <Modal variant="sheet" title="Remove connection?" close={() => setRemoveOpen(false)}>

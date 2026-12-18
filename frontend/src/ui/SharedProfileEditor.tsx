@@ -1,19 +1,19 @@
 import { useRef, useState } from 'react'
-import { SaveAccountSchema } from '../../../shared/account'
+import { SaveProfileSchema } from '../../../shared/profile'
+import { editableProfile } from '../features/account/account-client'
 import { interestSelectionProblem } from '../../../shared/interests'
 import { ActionButton, ErrorMessage, Modal } from './common'
 import { useCurrent } from './current'
 import { useAction } from './hooks'
-import { Availability, Interests } from './Profile'
+import { Interests } from './Profile'
 import { MatchingSchedule } from './MatchingSchedule'
 
 // Edit canonical profile fields without leaving the matching task that opened them.
 export function SharedProfileEditor({ field, close }: { field: 'interests' | 'availability'; close: () => void }) {
   const current = useCurrent()
   const action = useAction()
-  const initial = current.account!.profile!
+  const initial = current.account.profile!
   const [interests, setInterests] = useState(initial.interests)
-  const [availability, setAvailability] = useState(initial.availability)
   const [scheduleBusy, setScheduleBusy] = useState(false)
   const locked = useRef(false)
   const busy = action.busy || current.busy || scheduleBusy
@@ -21,27 +21,22 @@ export function SharedProfileEditor({ field, close }: { field: 'interests' | 'av
     <form className="account-form" onSubmit={event => {
       event.preventDefault()
       if (busy || locked.current || !current.available) return
+      if (field === 'availability') { close(); return }
       locked.current = true
       void action.run(async () => {
-        const profile = { ...current.account!.profile!, ...(field === 'interests' ? { interests } : { availability }) }
-        if (field === 'interests') {
-          const error = interestSelectionProblem(interests)
-          if (error) throw new Error(error)
-        }
-        const parsed = SaveAccountSchema.safeParse({ ...current.account!, profile })
+        const error = interestSelectionProblem(interests)
+        if (error) throw new Error(error)
+        const parsed = SaveProfileSchema.safeParse({ ...editableProfile(current.account.profile!), interests })
         if (!parsed.success) throw new Error(parsed.error.issues[0]?.message ?? 'Check your choices before saving.')
-        if (await current.save(parsed.data)) {
+        if (await current.saveProfile(parsed.data)) {
           window.dispatchEvent(new Event('pebble:matching-changed'))
           close()
         }
       }).finally(() => { locked.current = false })
     }}>
-      <fieldset disabled={busy || !current.available}>
-        {field === 'interests' ? <Interests value={interests} change={setInterests}/>
-          : <Availability value={availability} change={setAvailability}/>}
-      </fieldset>
+      {field === 'interests' && <fieldset disabled={busy || !current.available}><Interests value={interests} change={setInterests}/></fieldset>}
       {field === 'availability' && <>
-        <p className="account-note">Timezone and sharing changes save immediately. Save changes applies your weekly time windows.</p>
+        <p className="account-note">Changes to your schedule save as you make them.</p>
         <MatchingSchedule compact token={current.session.access_token} disabled={action.busy || current.busy}
           onBusyChange={setScheduleBusy} onSaved={() => window.dispatchEvent(new Event('pebble:matching-changed'))}/>
       </>}
@@ -49,7 +44,7 @@ export function SharedProfileEditor({ field, close }: { field: 'interests' | 'av
       {current.error && <ActionButton secondary disabled={busy} onClick={current.reload}>Reload profile</ActionButton>}
       <div className="row">
         <ActionButton secondary disabled={busy} onClick={close}>Cancel</ActionButton>
-        <button className="btn" disabled={busy || !current.available}>{busy ? 'Saving…' : 'Save changes'}</button>
+        <button className="btn" disabled={busy || !current.available}>{busy ? 'Saving…' : field === 'availability' ? 'Done' : 'Save changes'}</button>
       </div>
     </form>
   </Modal>
