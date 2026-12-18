@@ -1,0 +1,23 @@
+# Rendered by the nginx image's entrypoint together with site.inc.template: ${API_UPSTREAM} and
+# ${NGINX_LOCAL_RESOLVERS} (the container's DNS servers) are substituted, nginx's own
+# $variables are left alone.
+
+map $http_upgrade $connection_upgrade {
+  default upgrade;
+  ''      '';
+}
+
+# The public site (frontend/src/web).
+server {
+  listen 8080;
+  root /usr/share/nginx/web;
+  include /etc/nginx/conf.d/site.inc;
+}
+
+# The signed-in app (frontend/src/mobile), the same build the Android app ships. Emailed links
+# open here, so this is the origin APP_URL names.
+server {
+  listen 8081;
+  root /usr/share/nginx/app;
+  include /etc/nginx/conf.d/site.inc;
+}

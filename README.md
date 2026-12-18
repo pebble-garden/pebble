@@ -33,7 +33,7 @@ running until `docker compose down`.
 ```sh
 pnpm verify          # lint, frontend tests, build
 pnpm test:backend    # integration tests against the Compose Postgres and Garage
-docker compose --profile app up -d --wait --build   # the built images behind nginx, on :8080
+docker compose --profile app up -d --wait --build   # the built images behind nginx: site on :8080, app on :8082
 ```
 
 ```
