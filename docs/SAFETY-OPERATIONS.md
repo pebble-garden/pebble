@@ -60,8 +60,8 @@ order by r.received_at desc;
 - `target_email` is empty when no account has `target_id`: the account was deleted, or the id
   never belonged to one. The app does not check the id, so that a report tells the sender
   nothing about the other account.
-- A person can send 5 reports within an hour and 20 within 24 hours. Nobody is told about a report, least of
-  all the account it is about, and the sender only ever gets a receipt back.
+- A person can send 5 reports within an hour and 20 within 24 hours. Nobody is told about a
+  report, least of all the account it is about, and the sender only ever gets a receipt back.
 
 Every report about one account:
 
