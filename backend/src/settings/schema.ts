@@ -2,8 +2,8 @@ import { sql } from 'drizzle-orm'
 import { boolean, check, pgTable } from 'drizzle-orm/pg-core'
 import { revision, updatedAt, userRef } from '../db/columns.js'
 
-// Every switch a user can set, one row per user, created when they finish onboarding. A user
-// without a row has made no choices yet and is treated as not discoverable.
+// Every switch a user can set, one row per user, written the first time they change one. A user
+// without a row has the defaults below; `rules/discovery.ts` reads it that way.
 export const settings = pgTable('settings', {
   userId: userRef().primaryKey(),
   revision: revision(),

@@ -4,7 +4,7 @@ const label = z.string().trim().min(1).max(120)
 const safeUrl = z.string().url().max(2048).refine(value => {
   try {
     const parts = /^https:\/\/([a-z0-9](?:[a-z0-9.-]*[a-z0-9])?)(?::([0-9]{1,5}))?(?:[/?#][^\s]*)?$/i.exec(value)
-    return Boolean(parts && /^[a-z](?:[a-z0-9-]*[a-z0-9])?$/i.test(parts[1].split('.').at(-1) ?? '') && (!parts[2] || Number(parts[2]) <= 65535) && new URL(value).protocol === 'https:')
+    return Boolean(parts && /^[a-z](?:[a-z0-9-]*[a-z0-9])?$/i.test(parts[1]!.split('.').at(-1) ?? '') && (!parts[2] || Number(parts[2]) <= 65535) && new URL(value).protocol === 'https:')
   }
   catch { return false }
 })

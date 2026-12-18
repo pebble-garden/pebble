@@ -4,8 +4,8 @@ import { users } from '../auth/schema.js'
 import { createdAt, timestamptz, userRef } from '../db/columns.js'
 
 // At most one row per pair of users, stored with the smaller id in `user_a`. No row means the
-// two are not connected; declining, cancelling and disconnecting delete the row. All writes go
-// through `rules/connections.ts`.
+// two are not connected; declining, cancelling and disconnecting delete the row. Requests,
+// accepts and revocations are written by `rules/connections.ts`, for every module alike.
 export const connections = pgTable('connections', {
   id: bigint('id', { mode: 'number' }).primaryKey().generatedAlwaysAsIdentity(),
   userA: userRef('user_a'),

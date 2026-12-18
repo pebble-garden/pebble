@@ -34,7 +34,7 @@ export function automaticDatingTargets(value: Pick<DatingProfile, 'gender' | 'se
   if (['Bisexual', 'Pansexual'].includes(value.sexuality)) return 'all'
   return null
 }
-export function datingTargets(value: DatingProfile): string[] | 'all' | null {
+export function datingTargets(value: Pick<DatingProfile, 'gender' | 'sexuality' | 'clarifiedTargets'>): string[] | 'all' | null {
   if (!value.gender || !value.sexuality) return null
   return automaticDatingTargets(value) ?? (value.clarifiedTargets.length ? value.clarifiedTargets : null)
 }
@@ -58,10 +58,10 @@ export const DatingProfileSchema = profileShape
   .refine(value => !value.enabled || completeDatingProfile(value), 'Incomplete Dating details cannot enable consent.')
 function calendar(value: unknown): [number, number, number] | null {
   if (typeof value !== 'string' || value.length !== 10 || !/^\d{4}-\d{2}-\d{2}$/.test(value)) return null
-  const [year, month, day] = value.split('-').map(Number)
+  const [year, month, day] = value.split('-').map(Number) as [number, number, number]
   const leap = year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0)
   const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]
-  return year >= 1 && month >= 1 && month <= 12 && day >= 1 && day <= days[month - 1] ? [year, month, day] : null
+  return year >= 1 && month >= 1 && month <= 12 && day >= 1 && day <= days[month - 1]! ? [year, month, day] : null
 }
 // Explicit instant -> approved campus date, independent of the host timezone.
 // The RPC's PostgreSQL clock remains authoritative; this is its offline peer.

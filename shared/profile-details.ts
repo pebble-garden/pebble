@@ -25,8 +25,8 @@ export function profileLanguageKey(value: string): string {
   const points = Array.from(value, character => character.codePointAt(0)!)
   const spaces: readonly number[] = profileLanguageWhitespace
   let start = 0, end = points.length
-  while (start < end && spaces.includes(points[start])) start++
-  while (end > start && spaces.includes(points[end - 1])) end--
+  while (start < end && spaces.includes(points[start]!)) start++
+  while (end > start && spaces.includes(points[end - 1]!)) end--
   return points.slice(start, end).map(point => {
     const exception = profileLanguageFoldExceptions[String(point)]
     if (exception !== undefined) return exception
