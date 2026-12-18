@@ -20,7 +20,7 @@ work goes on top of clutter.
 | Photos | **Garage** (S3-compatible object storage), behind a small storage interface. Not stored in Postgres. |
 | Database | Postgres 17 + PostGIS. Business logic in TypeScript services, not SQL functions. |
 | ORM | **Drizzle** (was Kysely). All code here is AI-written, so one schema file is the source of truth for tables, types and migrations, instead of hand-kept types next to hand-written migrations. |
-| Local dev, CI, deploy | One `compose.yaml` used for all three (PEB-34). |
+| Local dev, CI, deploy | `compose.yaml` for dev and CI. Production runs the two images it builds, from one Compose stack per machine role in `deploy/` (PEB-34, [DEPLOY.md](DEPLOY.md)). |
 | Hosting | A VPS runs Pangolin in front of the nodes; each node runs the `api` and `web` containers. Postgres lives on one homelab server with offsite backups. Details still open are listed below. |
 | Mobile shell | **Open** (PEB-35): Capacitor vs Expo, decided with both teammates. Blocks only mobile Google sign-in and push, nothing else. |
 | API shape | Clean, uniform API. The frontend's API clients are rewritten to match; UI stays. |
@@ -71,6 +71,7 @@ backend/           new API: src/, migrations/, test/, Dockerfile
 shared/            zod contracts, imported by relative path from frontend/ and backend/
 docs/contract/     behavior of the old backend (reference)
 compose.yaml       db, mail, garage; with `--profile app` also the api and web images
+deploy/            production: a Compose stack per machine role, rollout and backup scripts
 .env.example       every setting, for Compose, the API and Vite; copied to .env
 ```
 
@@ -89,9 +90,10 @@ checks pass.
 4. **Compose for dev, CI and deploy (PEB-34).** `compose.yaml` with `db`, `mail`
    (dev only), `garage`, and behind the `app` profile `api` and `web` (nginx). `pnpm dev`
    is the one command for dev, the root `.env.example` the one env file, and
-   `.github/workflows/ci.yml` runs the checks and builds both images. The deploy half
-   (`compose.prod.yaml`, deploy workflow, backups) is still to write.
-   Settle the open hosting questions below before writing the deploy half.
+   `.github/workflows/ci.yml` runs the checks and builds both images. The deploy half is
+   written: the stacks, rollout script and offsite backups in `deploy/`, the release and
+   deploy jobs in CI, and the runbook [DEPLOY.md](DEPLOY.md). It has been rehearsed on one
+   machine only; the first real deploy waits for the hosting values below.
 5. **Better Auth (PEB-36).** Replace `backend/src/auth/` and `0001_auth.sql` with Better
    Auth: email/password and web Google. Keep the auth middleware's interface and the
    mail templates. Then switch the frontend's sign-in screens and session handling to
@@ -127,7 +129,8 @@ mobile Google sign-in (step 5) and push (steps 7.6 and 8).
 - **Hosting details** (PEB-34): which machines run the API (only ones on the
   database's LAN), which homelab server hosts Postgres, Docker or Podman on every
   node, the offsite backup target (Backblaze B2 or Cloudflare R2), and the trusted
-  proxy hop count for Pangolin → Newt → nginx.
+  proxy hop count for Pangolin → Newt → nginx. The deploy configuration does not
+  depend on the answers: each is one value, listed at the top of [DEPLOY.md](DEPLOY.md).
 
 ## Behavior changes from the old backend
 
