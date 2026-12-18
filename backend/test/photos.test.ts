@@ -474,17 +474,18 @@ describe('PUT /api/photos/:photoId/caption', () => {
     expect(moved.body.photos[0]).toEqual({ id: ids[2], caption: 'Mine' })
   })
 
-  it('refuses a caption that is too long, empty or holds control characters', async () => {
+  it('refuses a caption that is too long, empty, holds control characters or half a surrogate pair', async () => {
     const { user, ids } = await withPhotos(1)
-    for (const text of ['x'.repeat(41), '', '   ', 'line\nbreak', 'nul\u0000', 7]) {
-      const refused = await caption(user, ids[0]!, { expectedRevision: 1, caption: text })
+    expect((await caption(user, ids[0]!, { expectedRevision: 1, caption: '🌱'.repeat(40) })).status).toBe(200)
+    for (const text of ['x'.repeat(41), '🌱'.repeat(41), '', '   ', 'line\nbreak', 'nul\u0000', 'half \ud83d', 7]) {
+      const refused = await caption(user, ids[0]!, { expectedRevision: 2, caption: text })
       expect(refused.status).toBe(400)
       expect(refused.body.error.code).toBe('invalid_request')
     }
-    expect((await caption(user, ids[0]!, { expectedRevision: 1 })).status).toBe(400)
-    expect((await caption(user, ids[0]!, { expectedRevision: 1, caption: 'Fine', position: 1 })).status).toBe(400)
-    expect((await caption(user, 'first', { expectedRevision: 1, caption: 'Fine' })).status).toBe(400)
-    expect((await rows(user))[0]!.caption).toBeNull()
+    expect((await caption(user, ids[0]!, { expectedRevision: 2 })).status).toBe(400)
+    expect((await caption(user, ids[0]!, { expectedRevision: 2, caption: 'Fine', position: 1 })).status).toBe(400)
+    expect((await caption(user, 'first', { expectedRevision: 2, caption: 'Fine' })).status).toBe(400)
+    expect((await rows(user))[0]!.caption).toBe('🌱'.repeat(40))
   })
 
   it('refuses a caption written against an older revision', async () => {

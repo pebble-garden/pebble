@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { PersonSchema, RequestIdSchema, TimestampSchema, UuidSchema, pageSchema } from './api.js'
 import { RelationshipModeSchema } from './connections.js'
+import { storedText } from './text.js'
 
 export const MESSAGE_MAX_LENGTH = 2000
 
@@ -44,7 +45,7 @@ export const ConversationPageSchema = pageSchema(ConversationSchema)
 export const MessagePageSchema = pageSchema(MessageSchema)
 
 export const SendMessageSchema = z.object({
-  body: z.string().trim().min(1).max(MESSAGE_MAX_LENGTH),
+  body: z.string().trim().pipe(storedText(MESSAGE_MAX_LENGTH).min(1)),
   requestId: RequestIdSchema,
 }).strict()
 

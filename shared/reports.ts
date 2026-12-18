@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { RequestIdSchema, TimestampSchema, UuidSchema } from './api.js'
+import { storedText } from './text.js'
 
 /** Why someone is reported. The values are stored and shown as they are. */
 export const ReportReasonSchema = z.enum(['Harassment', 'Inappropriate content', 'Impersonation', 'Safety concern', 'Other'])
@@ -7,15 +8,8 @@ export const ReportReasonSchema = z.enum(['Harassment', 'Inappropriate content',
 /** How long the reporter's own words may be, in characters. */
 export const REPORT_CONTEXT_MAX = 1000
 
-/**
- * What the reporter adds in their own words. It may be empty and is kept exactly as written, so
- * it must be text the database can hold unchanged: no NUL and no half of a surrogate pair. Its
- * length is counted in characters, as the database counts it, so an emoji counts once.
- */
-const ReportContextSchema = z.string()
-  // With the `u` flag a whole surrogate pair is one character, so only an unpaired half matches.
-  .refine(value => !value.includes('\0') && !/[\uD800-\uDFFF]/u.test(value), 'Use text without unreadable characters.')
-  .refine(value => Array.from(value).length <= REPORT_CONTEXT_MAX, `Use at most ${REPORT_CONTEXT_MAX} characters.`)
+/** What the reporter adds in their own words. It may be empty and is kept exactly as written. */
+const ReportContextSchema = storedText(REPORT_CONTEXT_MAX)
 
 /** The body of `POST /api/reports`. */
 export const SubmitReportSchema = z.object({

@@ -329,12 +329,13 @@ describe('POST /api/conversations/:conversationId/messages', () => {
     expect((await h.db.select().from(pushOutbox)).map(row => [row.userId, row.kind, row.ref])).toEqual([[friend.id, 'message', withFriend]])
   })
 
-  it('takes a body of 1 to 2000 characters after trimming, and nothing else', async () => {
+  it('takes a body of 1 to 2000 characters after trimming, where an emoji counts once, and nothing else', async () => {
     const [me, friend] = [await f.friend(), await f.friend()]
     const id = await f.connect(me, friend)
     expect((await send(me, id, 'x'.repeat(2000))).status).toBe(201)
     expect((await send(me, id, `  ${'y'.repeat(2000)}  `)).status).toBe(201)
-    for (const body of ['', '   \n\t ', 'x'.repeat(2001), 7, null]) {
+    expect((await send(me, id, '🌱'.repeat(2000))).status).toBe(201)
+    for (const body of ['', '   \n\t ', 'x'.repeat(2001), '🌱'.repeat(2001), 'nul\u0000', 'half \ud83d', 7, null]) {
       const refused = await send(me, id, body)
       expect([refused.status, refused.body.error.code]).toEqual([400, 'invalid_request'])
     }
@@ -344,7 +345,7 @@ describe('POST /api/conversations/:conversationId/messages', () => {
     }
     const unreadable = await h.request('POST', `/api/conversations/${id}/messages`, { token: me.token, headers: { 'Content-Type': 'application/json' } })
     expect([unreadable.status, unreadable.body.error.code]).toEqual([400, 'invalid_json'])
-    expect(await lastSeq(id)).toBe(2)
+    expect(await lastSeq(id)).toBe(3)
   })
 
   it('stores a message that only looks blank to some, rather than failing', async () => {

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { ProfilePromptsSchema } from './profile-prompts.js'
-import { storableText } from './text.js'
+import { storedText } from './text.js'
 
 // Presentation only. Matching scores treat interests as an unordered set, so
 // the order and top interest never change who is recommended.
@@ -15,7 +15,7 @@ export const ProfileCustomizationValueSchema = z.object({
   gardenItem,
   prompts: ProfilePromptsSchema,
   // Shown in Dating in place of the main bio. Null shows the main bio there too.
-  datingBio: z.string().min(1).max(1000).refine(storableText, 'Use valid text.').refine(value => value === value.trim(), 'Remove extra spaces.').nullable(),
+  datingBio: storedText(1000).min(1).refine(value => value === value.trim(), 'Remove extra spaces.').nullable(),
 }).strict()
 export type ProfileCustomizationValue = z.infer<typeof ProfileCustomizationValueSchema>
 const revision = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER)

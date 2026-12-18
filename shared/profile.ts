@@ -3,20 +3,21 @@ import { DateSchema, UuidSchema } from './api.js'
 import { interestLabelLimit, interestLimit, interestSelectionProblem } from './interests.js'
 import { PhotoSchema } from './photos.js'
 import { ProfilePromptSchema } from './profile-prompts.js'
-import { storableText } from './text.js'
+import { storedText } from './text.js'
 
-const text = z.string().refine(storableText, 'Use valid text.')
+/** Text saved without the spaces around it, of `min` to `max` characters. */
+const trimmed = (min: number, max: number) => z.string().trim().pipe(storedText(max).min(min))
 
 /** The name people see. */
-export const DisplayNameSchema = text.trim().min(1).max(120)
+export const DisplayNameSchema = trimmed(1, 120)
 
 /**
  * A username as a request may carry it. A new or changed name is then held to the rule in
  * `username.ts`; one that is sent back unchanged is kept as it is, whatever it looks like.
  */
-export const UsernameSchema = text.trim().min(1).max(80)
+export const UsernameSchema = trimmed(1, 80)
 
-const interests = z.array(text.trim().min(1).max(interestLabelLimit)).max(interestLimit).superRefine((labels, context) => {
+const interests = z.array(trimmed(1, interestLabelLimit)).max(interestLimit).superRefine((labels, context) => {
   const problem = interestSelectionProblem(labels, false)
   if (problem) context.addIssue({ code: 'custom', message: problem })
 })
@@ -40,8 +41,8 @@ export const ProfileSchema = z.object({
 export const SaveProfileSchema = z.object({
   username: UsernameSchema,
   displayName: DisplayNameSchema,
-  bio: text.max(1000).nullable().transform(value => value || null),
-  city: text.trim().max(120).nullable().transform(value => value || null),
+  bio: storedText(1000).nullable().transform(value => value || null),
+  city: trimmed(0, 120).nullable().transform(value => value || null),
   interests,
 }).strict()
 
