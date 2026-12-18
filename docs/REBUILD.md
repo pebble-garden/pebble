@@ -137,7 +137,11 @@ checks pass.
    leftovers remain outside `docs/contract/` and `google-services.json`. The Android release
    script and `shared/targets.json` are gone; [ANDROID-RELEASE.md](ANDROID-RELEASE.md) describes
    the build by hand.
-10. **Frontend dead code and structure (PEB-39).**
+10. **Frontend dead code and structure (PEB-39).** Done: screens live in `frontend/src/features/<area>/`
+    beside their clients, `src/ui/` keeps only shared components, and the CSS is one base
+    (`ui/base.css`) plus a sheet per feature (12,918 lines before, 6,485 after). knip runs in CI
+    and finds nothing in the frontend. Screenshots of about 89 screens, compared pixel by pixel
+    after every step, show no change; the QA skill now uses that screenshot comparison.
 11. **Production data migration and cutover (PEB-40).** The importer is built
     (`pnpm --filter @pebble/backend import:legacy --from <old> --to <new>`, see
     [DATA-MIGRATION.md](DATA-MIGRATION.md)): it reads the old database in one read-only
