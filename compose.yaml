@@ -93,7 +93,7 @@ services:
       context: .
       dockerfile: frontend/Dockerfile
       args:
-        VITE_GOOGLE_MAPS_API_KEY: ${VITE_GOOGLE_MAPS_API_KEY:-}
+        VITE_MAP_STYLE_URL: ${VITE_MAP_STYLE_URL:-}
     ports:
       # The public site and the signed-in app.
       - 127.0.0.1:${WEB_PORT:-8080}:8080

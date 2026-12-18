@@ -12,7 +12,7 @@ RUN pnpm install --frozen-lockfile --filter @pebble/frontend... --filter @pebble
 COPY shared shared
 COPY frontend frontend
 # VITE_* values are compiled into the bundle, so they are build arguments.
-ARG VITE_GOOGLE_MAPS_API_KEY
+ARG VITE_MAP_STYLE_URL
 RUN pnpm --filter @pebble/frontend build:web && pnpm --filter @pebble/frontend build:mobile
 
 FROM docker.io/nginxinc/nginx-unprivileged:1.30-alpine

@@ -295,3 +295,23 @@ Connections, conversations and live updates
   process, and a publish to many people could exceed the size limit of a notification.
 - **The chat** no longer loses a message once earlier pages are loaded, and no longer re-posts
   the read position on every refetch.
+
+Search locations and maps ([contract/matchmaking-safety.md](contract/matchmaking-safety.md)):
+
+- **Google Maps is gone.** The map is MapLibre GL with OpenFreeMap tiles, and place search and
+  naming go through Photon (`PHOTON_URL`, the public server by default) from the API, never from
+  the browser. Photon receives only the search text or the pin rounded to about 1 km.
+- **The location routes** (§1.9) are four: geocode, reverse-geocode, create an area, read your
+  own area. The map config, the place catalogue (`/places`, `/resolve`, `/browser`) and map
+  tickets are gone.
+- **Removed because they existed only for Google's terms** (§2.10): map tickets and their
+  signing key, session-token derivation, the `GOOGLE_MAPS_STORAGE_APPROVED` gate, the table of
+  Google place ids, the 29-day expiry of map picks, and the global daily lookup cap. New areas
+  never expire; imported ones keep their expiry.
+- **Areas are not split into home and temporary**, and the `geocoded-area` and `device-reported`
+  origins are gone (imported as `place-search` and `device-assisted`).
+- **The purge** (§3.2) runs every 15 minutes over every area, not only map picks.
+- **Lookups are limited per user** in Postgres (60 a minute, shared by both lookups) and answer
+  503 `geocoder_unavailable` when Photon fails.
+- **The legal pages credit OpenFreeMap, OpenMapTiles and OpenStreetMap.** The privacy section
+  "Search maps and Google" still describes Google and must be rewritten.

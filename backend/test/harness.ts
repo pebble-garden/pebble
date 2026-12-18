@@ -9,6 +9,7 @@ import * as schema from '../src/db/schema.js'
 import { loadEnv } from '../src/env.js'
 import { allJobs } from '../src/jobs/registry.js'
 import { createJobRunner } from '../src/jobs/runner.js'
+import { cannedGeocoder } from '../src/locations/canned.js'
 import { captureMailer } from '../src/mail/mailer.js'
 import { notifyOnly } from '../src/realtime/hub.js'
 import { memoryStorage } from '../src/storage/memory.js'
@@ -41,13 +42,15 @@ export function createHarness(envOverrides: Record<string, string> = {}) {
   const storage = memoryStorage()
   const auth = createAuth({ env, db, mailer })
   const jobs = createJobRunner(env.DATABASE_URL, { log: () => {}, schedules: false, pollingIntervalSeconds: 3600 })
-  const deps = { env, db, mailer, realtime: notifyOnly, storage, auth, jobs }
+  const geocoder = cannedGeocoder()
+  const deps = { env, db, mailer, realtime: notifyOnly, storage, auth, jobs, geocoder }
   const app = createApp(deps)
 
   beforeAll(() => jobs.start(allJobs(deps)))
   beforeEach(async () => {
     mailer.clear()
     storage.objects.clear()
+    geocoder.reset()
     await jobs.clear()
     await db.execute(sql.raw(`truncate ${tables} restart identity cascade`))
   })
@@ -74,7 +77,7 @@ export function createHarness(envOverrides: Record<string, string> = {}) {
     return { id: row!.id, email, token: `${session.token}.${await makeSignature(session.token, env.AUTH_SECRET)}` }
   }
 
-  return { env, db, mailer, storage, auth, jobs, deps, app, request, user }
+  return { env, db, mailer, storage, auth, jobs, geocoder, deps, app, request, user }
 }
 
 /** Pulls the `token` query parameter out of a mailed link. */

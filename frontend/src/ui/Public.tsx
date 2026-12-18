@@ -37,7 +37,7 @@ export function Legal({ kind }: { kind: keyof typeof legalDocuments }) {
             ))}
           </section>
         ))}
-        {(kind === 'privacy' || kind === 'terms') && <p>Map features are subject to the <a href="https://maps.google.com/help/terms_maps/">Google Maps Terms of Service</a> and <a href="https://policies.google.com/privacy">Google Privacy Policy</a>.</p>}
+        {(kind === 'privacy' || kind === 'terms') && <p>Maps: <a href="https://openfreemap.org/">OpenFreeMap</a> © <a href="https://openmaptiles.org/">OpenMapTiles</a>. Map and place data © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>.</p>}
         <nav className="legal-resource-links" aria-label="Safety and account requests">
           <Link to="/delete-account" state={policyState}>Delete your account</Link>
           <Link to="/child-safety" state={policyState}>Child safety standards</Link>

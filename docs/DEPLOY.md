@@ -248,6 +248,7 @@ any change in front of nginx, such as putting Cloudflare before Pangolin.
 | `S3_ENDPOINT` | `http://<a Garage machine>:3900` |
 | `S3_REGION`, `S3_BUCKET` | `garage`, `pebble` |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | `garage key create pebble-api` |
+| `PHOTON_URL` | Optional: the base URL of a [Photon](https://github.com/komoot/photon) geocoder, which the area picker's place search asks. Unset: the public `https://photon.komoot.io`, free under a fair-use policy and without a guarantee. The nodes call it over HTTPS |
 | `DASHBOARD_ADMIN_USER_IDS` | The `users.id` of each person who may see everyone's activity on `/dashboard`, separated by commas. Empty: nobody |
 
 ### Database server: `deploy/db/.env`
@@ -281,7 +282,7 @@ any change in front of nginx, such as putting Cloudflare before Pangolin.
 | `DEPLOY_SSH_KEY` | secret of `production` | Private half of the deploy key |
 | `DEPLOY_SSH_KNOWN_HOSTS` | variable of `production` | `ssh-keyscan` of the nodes, and of the jump host if there is one |
 | `DEPLOY_SSH_CONFIG` | variable of `production`, optional | `ssh_config` lines: addresses, users, ports, a jump host |
-| `VITE_GOOGLE_MAPS_API_KEY` | repository variable | Google Maps browser key, restricted to the app's hostname |
+| `VITE_MAP_STYLE_URL` | repository variable, optional | The MapLibre style of the area picker's map. Unset: OpenFreeMap's `https://tiles.openfreemap.org/styles/liberty`. Browsers fetch the style and its tiles themselves |
 
 `VITE_*` values are compiled into the web image when CI builds it. They are not read on the
 nodes, and changing one takes a new release.
