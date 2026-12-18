@@ -15,7 +15,7 @@ and its jobs.
 | --- | --- | --- | --- |
 | `account` | onboarding, the account summary, deleting the account | `/api/account` | 1 |
 | `profile` | `profiles`, `profile_interests`, `profile_details`, `profile_customizations` | `/api/profile` (your own), `/api/profiles` (other people's) | 1 |
-| `photos` | `photo_galleries`, `photos`, and the photo objects in storage | `/api/photos` | 1 |
+| `photos` | `photo_galleries`, `photos`, `photo_bytes` | `/api/photos` | 1 |
 | `settings` | `settings` | `/api/settings` | 2 |
 | `garden` | `garden_wallets`, `garden_ledger`, the catalog in `garden/catalog.ts` | `/api/garden` | 2 |
 | `usage` | `usage_days`, `usage_presence` | `/api/usage` | 2 |
@@ -39,7 +39,7 @@ Shared by all of them, and owned by none:
 | `src/db/` | database handles, column builders, locks, migrations |
 | `src/http/` | errors, validation, rate limits, body limits, revisions, idempotency, pagination |
 | `src/jobs/` | scheduled and queued jobs |
-| `src/auth/`, `src/realtime/`, `src/storage/`, `src/mail/` | sign-in, live updates, photo objects, mail |
+| `src/auth/`, `src/realtime/`, `src/mail/` | sign-in, live updates, mail |
 | `../shared/` | the zod contracts the frontend and the backend both import |
 
 ### The files of a module
@@ -375,14 +375,14 @@ job. A module declares the job and what runs it in its `jobs.ts`:
 import { z } from 'zod'
 import type { Deps } from '../context.js'
 import { handle, queuedJob, type ModuleJobs } from '../jobs/runner.js'
-import { purgeExpired, removeObjects } from './service.js'
+import { mailNote, purgeEmptyNotes } from './service.js'
 
-export const removePhotoObjects = queuedJob('photos-remove-objects', z.object({ keys: z.array(z.string()) }))
+export const mailNoteCopy = queuedJob('notes-mail-copy', z.object({ userId: z.string() }))
 
-export function photosJobs(deps: Deps): ModuleJobs {
+export function notesJobs(deps: Deps): ModuleJobs {
   return {
-    queued: [handle(removePhotoObjects, ({ keys }) => removeObjects(deps, keys))],
-    scheduled: [{ name: 'photos-purge', cron: '23 4 * * *', run: () => purgeExpired(deps) }],
+    queued: [handle(mailNoteCopy, ({ userId }) => mailNote(deps, userId))],
+    scheduled: [{ name: 'notes-purge', cron: '23 4 * * *', run: () => purgeEmptyNotes(deps) }],
   }
 }
 ```
@@ -390,7 +390,7 @@ export function photosJobs(deps: Deps): ModuleJobs {
 and queues it from a service, inside the transaction that made the work necessary:
 
 ```ts
-await deps.jobs.enqueue(tx, removePhotoObjects, { keys })
+await deps.jobs.enqueue(tx, mailNoteCopy, { userId })
 ```
 
 - The job is stored with the transaction's other writes: it runs if and only if the transaction
@@ -655,8 +655,7 @@ rate limits. Its four tables (`users`, `sessions`, `accounts`, `verifications`) 
 every table in the schema before each test. `createHarness()` in `test/harness.ts` gives a test
 file its app, database handle, captured mail and signed-in users: `await h.user()` returns
 `{ id, email, token }` for a confirmed user, and `h.request(method, path, { token, body })` calls
-the API as that user. `h.deps` is what the app runs with, `h.storage.objects` holds what was
-stored, and `h.jobs.drain()` runs queued jobs.
+the API as that user. `h.deps` is what the app runs with, and `h.jobs.drain()` runs queued jobs.
 
 Tests run against the real database, through HTTP wherever a route exists, and cover the refusals
 of a rule as well as what it allows. `createFixtures(h)` in `test/fixtures.ts` builds the states

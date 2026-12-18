@@ -1,6 +1,6 @@
 # Local development and CI. Production runs the images built here from the stacks in deploy/.
 #
-#   docker compose up -d --wait                  db, mail and garage (what `pnpm dev` starts)
+#   docker compose up -d --wait                  db and mail (what `pnpm dev` starts)
 #   docker compose --profile app up -d --wait    plus the built api and web images
 #
 # Every host port and credential has a default matching .env.example, so the file also works
@@ -32,30 +32,6 @@ services:
       - 127.0.0.1:${MAIL_SMTP_PORT:-1025}:1025
       - 127.0.0.1:${MAIL_UI_PORT:-8025}:8025
 
-  # S3-compatible photo storage. `--single-node --default-bucket` lays out the one-node
-  # cluster and creates the bucket and key below on first start.
-  garage:
-    image: docker.io/dxflrs/garage:v2.3.0
-    command: [/garage, server, --single-node, --default-bucket]
-    environment:
-      GARAGE_RPC_SECRET: ${GARAGE_RPC_SECRET:-00000000000000000000000000000000000000000000000000000000000000de}
-      GARAGE_DEFAULT_BUCKET: ${S3_BUCKET:-pebble}
-      GARAGE_DEFAULT_ACCESS_KEY: ${S3_ACCESS_KEY_ID:-GK0000000000000000000000de}
-      GARAGE_DEFAULT_SECRET_KEY: ${S3_SECRET_ACCESS_KEY:-00000000000000000000000000000000000000000000000000000000000000de}
-    configs:
-      - source: garage
-        target: /etc/garage.toml
-    ports:
-      - 127.0.0.1:${S3_PORT:-3900}:3900
-    volumes:
-      - garage:/var/lib/garage
-    healthcheck:
-      # The image has no shell; healthy once the default bucket exists.
-      test: [CMD, /garage, bucket, info, "${S3_BUCKET:-pebble}"]
-      interval: 5s
-      timeout: 3s
-      retries: 30
-
   api:
     profiles: [app]
     image: ${API_IMAGE:-pebble-api}
@@ -71,7 +47,6 @@ services:
       PORT: 3001
       DATABASE_URL: postgres://pebble:pebble@db:5432/pebble
       SMTP_URL: smtp://mail:1025
-      S3_ENDPOINT: http://garage:3900
       # The app as `web` serves it below, instead of the Vite dev servers .env points at.
       APP_URL: http://127.0.0.1:${APP_PORT:-8082}
       CORS_ORIGINS: http://127.0.0.1:${WEB_PORT:-8080},https://localhost
@@ -84,7 +59,6 @@ services:
       retries: 12
     depends_on:
       db: { condition: service_healthy }
-      garage: { condition: service_healthy }
 
   web:
     profiles: [app]
@@ -108,17 +82,3 @@ services:
 
 volumes:
   db:
-  garage:
-
-configs:
-  garage:
-    content: |
-      metadata_dir = "/var/lib/garage/meta"
-      data_dir = "/var/lib/garage/data"
-      db_engine = "sqlite"
-      replication_factor = 1
-      rpc_bind_addr = "[::]:3901"
-
-      [s3_api]
-      s3_region = "${S3_REGION:-garage}"
-      api_bind_addr = "[::]:3900"
