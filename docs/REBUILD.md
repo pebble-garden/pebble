@@ -20,8 +20,8 @@ work goes on top of clutter.
 | Photos | **Garage** (S3-compatible object storage), behind a small storage interface. Not stored in Postgres. |
 | Database | Postgres 17 + PostGIS. Business logic in TypeScript services, not SQL functions. |
 | ORM | **Drizzle** (was Kysely). All code here is AI-written, so one schema file is the source of truth for tables, types and migrations, instead of hand-kept types next to hand-written migrations. |
-| Local dev, CI, deploy | One `compose.yaml` used for all three (PEB-34). |
-| Hosting | A VPS runs Pangolin in front of the nodes; each node runs the `api` and `web` containers. Postgres lives on one homelab server with offsite backups. Details still open are listed below. |
+| Local dev, CI, deploy | `compose.yaml` for dev and CI. Production runs the two images it builds, from one Compose stack per machine role in `deploy/` (PEB-34, [DEPLOY.md](DEPLOY.md)). |
+| Hosting | A VPS runs Pangolin in front of the homelab machines. Every machine runs the same stack, with the database replicated between them by consensus. **Open** (PEB-41): the database setup that provides this; see the open questions. |
 | Mobile shell | **Open** (PEB-35): Capacitor vs Expo, decided with both teammates. Blocks only mobile Google sign-in and push, nothing else. |
 | API shape | Clean, uniform API. The frontend's API clients are rewritten to match; UI stays. |
 | Compatibility | Behavior follows the contract docs **except** where they record a bug; each deliberate change is listed under *Behavior changes* below. |
@@ -71,6 +71,7 @@ backend/           new API: src/, migrations/, test/, Dockerfile
 shared/            zod contracts, imported by relative path from frontend/ and backend/
 docs/contract/     behavior of the old backend (reference)
 compose.yaml       db, mail, garage; with `--profile app` also the api and web images
+deploy/            production: a Compose stack per machine role, rollout and backup scripts
 .env.example       every setting, for Compose, the API and Vite; copied to .env
 ```
 
@@ -89,9 +90,12 @@ checks pass.
 4. **Compose for dev, CI and deploy (PEB-34).** `compose.yaml` with `db`, `mail`
    (dev only), `garage`, and behind the `app` profile `api` and `web` (nginx). `pnpm dev`
    is the one command for dev, the root `.env.example` the one env file, and
-   `.github/workflows/ci.yml` runs the checks and builds both images. The deploy half
-   (`compose.prod.yaml`, deploy workflow, backups) is still to write.
-   Settle the open hosting questions below before writing the deploy half.
+   `.github/workflows/ci.yml` runs the checks and builds both images. A first deploy half is
+   written: the stacks, rollout script and offsite backups in `deploy/`, the release and
+   deploy jobs in CI, and the runbook [DEPLOY.md](DEPLOY.md). It has been rehearsed on one
+   machine only, and it assumes one database server and nodes that are always on. Both
+   assumptions are wrong for the intended hosting (see the open questions), so the database
+   stack and the rollout are to be reworked once the database setup is chosen.
 5. **Better Auth (PEB-36).** The backend half is done: Better Auth replaces the hand-written
    `backend/src/auth/`, with email/password and web Google, behind the same auth middleware
    and mail templates (see [backend/README.md](../backend/README.md#auth)). Next: switch the
@@ -125,10 +129,20 @@ mobile Google sign-in (step 5) and push (steps 7.6 and 8).
 
 - **Mobile shell** (PEB-35): Capacitor or Expo. Better Auth has an Expo plugin; on
   Capacitor it would use the bearer plugin plus Custom Tabs and a deep-link return.
-- **Hosting details** (PEB-34): which machines run the API (only ones on the
-  database's LAN), which homelab server hosts Postgres, Docker or Podman on every
-  node, the offsite backup target (Backblaze B2 or Cloudflare R2), and the trusted
-  proxy hop count for Pangolin → Newt → nginx.
+- **Hosting** (PEB-34, PEB-41): every homelab machine is to run the same stack, with the
+  database replicated between them by consensus. Still to decide:
+  - The database setup. Postgres has no consensus mode of its own. Postgres under Patroni
+    with etcd keeps PostGIS, pg-boss and `LISTEN/NOTIFY`, which this backend relies on, and
+    needs three voting machines that are always on.
+  - How a machine that was off catches up to the current release before it serves traffic.
+    The rollout in `deploy/` pushes over SSH and stops when a machine cannot be reached.
+  - Whether photos stay in Garage or move into the replicated database.
+  - Docker or Podman on every machine, the offsite backup target (Backblaze B2 or
+    Cloudflare R2), and the trusted proxy hop count for Pangolin → Newt → nginx. Each of
+    these is one value, listed at the top of [DEPLOY.md](DEPLOY.md).
+
+  `deploy/` holds the earlier design until then: one database server, and nodes that are
+  always on.
 
 ## Behavior changes from the old backend
 

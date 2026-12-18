@@ -1,0 +1,41 @@
+# An API node: nginx (`web`) serving the public site and the signed-in app, and proxying /api
+# to `api`. Runs on every machine named in DEPLOY_NODES.
+#
+# deploy/rollout.sh copies this file to ~/pebble/compose.yaml on the node with ${API_IMAGE} and
+# ${WEB_IMAGE} replaced by the release's images, so the copy on a node names exactly what that
+# node runs. Every other setting comes from the node's ~/pebble/.env (see .env.example).
+name: pebble-node
+
+services:
+  api:
+    image: ${API_IMAGE}
+    # `always` is the one policy that Docker and every Podman version bring back after a reboot.
+    restart: always
+    env_file: .env
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+    # On SIGTERM pg-boss gives running jobs up to 30 s to finish.
+    stop_grace_period: 35s
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:3001/api/health]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+      # The API applies pending migrations before it listens.
+      start_period: 60s
+
+  web:
+    image: ${WEB_IMAGE}
+    restart: always
+    ports:
+      # The public site and the signed-in app.
+      - ${WEB_LISTEN:-127.0.0.1:8080}:8080
+      - ${APP_LISTEN:-127.0.0.1:8081}:8081
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/healthz]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      api: { condition: service_healthy }

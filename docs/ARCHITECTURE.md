@@ -59,7 +59,6 @@ Repo layout: `frontend/` (React app and the Capacitor Android project), `backend
 | **nginx serves the app and proxies `/api`** | One origin, so no CORS. |
 | **Port each domain's server routes and frontend client together**, test-first against the contract | The app works end to end after every step, rather than everything being integrated at the end. |
 | **Follow the contract except where it records a bug** | Users should not notice the switch, but we do not copy known bugs. Each deliberate change is listed in REBUILD.md. |
-| **Database on one homelab server; Garage replicas only on always-on machines** | Desktops go offline and would stall writes. |
 
 ## What changes for users
 
@@ -76,5 +75,8 @@ Repo layout: `frontend/` (React app and the Capacitor Android project), `backend
 - **Mobile shell: Capacitor or Expo** (PEB-35), decided with both teammates. Capacitor
   keeps the UI but Google sign-in inside its WebView is probably broken; Expo gives native
   sign-in at the cost of rewriting the UI. It gates only mobile Google sign-in and push.
-- **Hosting details** (PEB-34): which machines run the API, which server holds the
-  database, Docker or Podman, the offsite backup target, and the trusted proxy hop count.
+- **Hosting** (PEB-34, PEB-41): every homelab machine is to run the same stack, with the
+  database replicated between them by consensus. Still to choose: the database setup that
+  provides it, how a machine that was off catches up before it serves traffic, whether
+  photos stay in Garage, Docker or Podman, the offsite backup target, and the trusted proxy
+  hop count. [REBUILD.md](REBUILD.md) lists the details.

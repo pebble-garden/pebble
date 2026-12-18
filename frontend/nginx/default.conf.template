@@ -7,6 +7,16 @@ map $http_upgrade $connection_upgrade {
   ''      '';
 }
 
+# The request path without its query string, which can carry the token of an emailed link.
+map $request_uri $request_path {
+  ~^(?<path>[^?]*) $path;
+}
+
+# `forwarded` is the X-Forwarded-For value exactly as the API receives it; docs/DEPLOY.md reads
+# TRUST_PROXY_HOPS off it.
+log_format pebble '$time_iso8601 $request_method $request_path $status $body_bytes_sent $request_time '
+                  'forwarded="$proxy_add_x_forwarded_for"';
+
 # The public site (frontend/src/web).
 server {
   listen 8080;

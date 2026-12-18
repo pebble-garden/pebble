@@ -1,4 +1,8 @@
-# What both sites share: the /api proxy and how a single-page app's files are served.
+# What both sites share: the access log, the /api proxy and how a single-page app's files are
+# served.
+
+# Replaces the image's default access log, which records query strings.
+access_log /var/log/nginx/access.log pebble;
 
 # A variable in proxy_pass makes nginx resolve the name at request time rather than once
 # at start, so it starts without the API and follows it when the container is replaced.

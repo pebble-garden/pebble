@@ -41,6 +41,7 @@ frontend/      React app, its tests, the Android project, and the nginx image th
 backend/       API server and its image
 shared/        zod contracts used by both
 compose.yaml   db, mail, garage; with --profile app also api and web
+deploy/        production stacks, rollout and backups: see docs/DEPLOY.md
 ```
 
 Design authority: [docs/DESIGN.md](docs/DESIGN.md); route plan: [docs/UI-PLAN.md](docs/UI-PLAN.md).
