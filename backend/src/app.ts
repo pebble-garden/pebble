@@ -8,12 +8,13 @@ import { connectionsRoutes } from './connections/routes.js'
 import type { AppEnv, Deps } from './context.js'
 import { conversationsRoutes } from './conversations/routes.js'
 import { datingRoutes } from './dating/routes.js'
+import { reachesLeader } from './db/leader.js'
 import { eventPicksRoutes } from './event-picks/routes.js'
 import { eventsRoutes } from './events/routes.js'
 import { friendsRoutes } from './friends/routes.js'
 import { gardenRoutes } from './garden/routes.js'
 import { limitBody } from './http/body-limit.js'
-import { ApiError, errorBody, forbidden } from './http/errors.js'
+import { ApiError, errorBody, forbidden, unavailable } from './http/errors.js'
 import { allowedOrigins } from './http/origins.js'
 import { locationsRoutes } from './locations/routes.js'
 import { photosRoutes } from './photos/routes.js'
@@ -67,7 +68,13 @@ export function createApp(deps: Deps) {
   })
   app.use('/api/*', limitBody)
 
+  // Liveness: this process serves. It asks nothing of the database.
   app.get('/api/health', c => c.json({ status: 'ok' }))
+  // Readiness: this instance can do its work, which takes the database's leader.
+  app.get('/api/ready', async c => {
+    if (!await reachesLeader(deps.db)) throw unavailable('database_unavailable', 'The database cannot be reached right now.')
+    return c.json({ status: 'ok' })
+  })
   app.route('/api/auth', authRoutes())
   app.route('/api/account', accountRoutes())
   app.route('/api/profile', profileRoutes())
