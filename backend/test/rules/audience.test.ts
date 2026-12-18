@@ -1,7 +1,9 @@
-import { and, ne } from 'drizzle-orm'
+import { and, eq, ne } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { profiles } from '../../src/profile/schema.js'
-import { mayViewPhotos, mayViewProfile, photoAudience, profileAudience } from '../../src/rules/audience.js'
+import { PersonSchema } from '../../../shared/api.js'
+import { photos } from '../../src/photos/schema.js'
+import { mayViewPhotos, mayViewProfile, photoAudience, profileAudience, visibleName, visiblePhotoId } from '../../src/rules/audience.js'
 import { CAMPUS, createFixtures, milesNorth } from '../fixtures.js'
 import { createHarness } from '../harness.js'
 
@@ -97,5 +99,36 @@ describe('who may load photos', () => {
     const owners = await h.db.select({ id: profiles.userId }).from(profiles).where(photoAudience(viewer.id, profiles.userId))
     expect(owners.map(row => row.id).sort()).toEqual([viewer.id, shown.id].sort())
     expect(owners.map(row => row.id)).not.toContain(hidden.id)
+  })
+})
+
+describe('a person in a listing', () => {
+  it('has a name for those who may see the profile and a photo for those who may load it', async () => {
+    const viewer = await f.friend()
+    const [contact, shownByFriends, blocked, plain] = [await f.onboarded(), await f.friend(), await f.onboarded(), await f.onboarded()]
+    await f.connect(viewer, contact)
+    await f.connect(viewer, blocked)
+    await f.block(blocked, viewer)
+
+    const people = await h.db.select({
+      id: profiles.userId, displayName: visibleName(viewer.id, profiles.userId), photoId: visiblePhotoId(viewer.id, profiles.userId),
+    }).from(profiles).where(ne(profiles.userId, viewer.id))
+    const byId = new Map(people.map(person => [person.id, PersonSchema.parse(person)]))
+    const primary = async (userId: string) => (await h.db.select({ id: photos.id }).from(photos).where(eq(photos.userId, userId)))[0]!.id
+
+    expect(byId.get(contact.id)).toEqual({ id: contact.id, displayName: `User ${contact.id.slice(0, 8)}`, photoId: await primary(contact.id) })
+    expect(byId.get(shownByFriends.id)).toEqual({ id: shownByFriends.id, displayName: null, photoId: await primary(shownByFriends.id) })
+    expect(byId.get(blocked.id)).toEqual({ id: blocked.id, displayName: null, photoId: null })
+    expect(byId.get(plain.id)).toEqual({ id: plain.id, displayName: null, photoId: null })
+  })
+
+  it('has no photo when the person has none, and only ever the primary one', async () => {
+    const [viewer, noPhoto, twoPhotos] = [await f.onboarded(), await f.onboarded({ photo: false }), await f.onboarded()]
+    await f.connect(viewer, noPhoto)
+    await f.connect(viewer, twoPhotos)
+    await f.photo(twoPhotos, 2)
+    const [first] = await h.db.select({ id: photos.id }).from(photos).where(and(eq(photos.userId, twoPhotos.id), eq(photos.position, 1)))
+    const rows = await h.db.select({ id: profiles.userId, photoId: visiblePhotoId(viewer.id, profiles.userId) }).from(profiles).where(ne(profiles.userId, viewer.id))
+    expect(Object.fromEntries(rows.map(row => [row.id, row.photoId]))).toEqual({ [noPhoto.id]: null, [twoPhotos.id]: first!.id })
   })
 })

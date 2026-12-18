@@ -3,8 +3,11 @@ import { z } from 'zod'
 // The pieces every route's contract is built from. `backend/README.md` describes the
 // conventions they encode.
 
-/** The id of a user, conversation, message, photo, event or report. */
-export const UuidSchema = z.uuid()
+/**
+ * The id of a user, conversation, message, photo, event or report. Read in lower case whatever
+ * the client sent, so that two spellings of one id never differ.
+ */
+export const UuidSchema = z.uuid().toLowerCase()
 
 /**
  * An id the database numbers (a bigint). It travels as a decimal string, because a JSON number
@@ -32,7 +35,18 @@ export const RevisionConflictDetailsSchema = z.object({ revision: RevisionSchema
  * again with the same id has no further effect; reusing the id for a different request is 409
  * `request_conflict`.
  */
-export const RequestIdSchema = z.uuid()
+export const RequestIdSchema = UuidSchema
+
+/**
+ * Another person, wherever a list or a card names one. `displayName` is null when the viewer
+ * may not see that person's profile, and `photoId` is null when they have no primary photo or
+ * the viewer may not load it; `GET /api/photos/:photoId` serves the image.
+ */
+export const PersonSchema = z.object({
+  id: UuidSchema,
+  displayName: z.string().nullable(),
+  photoId: UuidSchema.nullable(),
+})
 
 /** Where the next page of a list starts. Opaque: clients send back what they received. */
 export const CursorSchema = z.string().min(1).max(512)
@@ -60,6 +74,7 @@ export const ErrorResponseSchema = z.object({
   }),
 })
 
+export type Person = z.infer<typeof PersonSchema>
 export type PageQuery = z.infer<typeof PageQuerySchema>
 export type Page<Item> = { items: Item[], nextCursor: string | null }
 export type ErrorResponse = z.infer<typeof ErrorResponseSchema>

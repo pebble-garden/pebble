@@ -1,7 +1,7 @@
 import { Hono } from 'hono'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
-import { BigintIdSchema, ErrorResponseSchema, PageQuerySchema, pageSchema, RevisionConflictDetailsSchema, TimestampSchema } from '../../shared/api.js'
+import { BigintIdSchema, ErrorResponseSchema, PageQuerySchema, pageSchema, RevisionConflictDetailsSchema, TimestampSchema, UuidSchema } from '../../shared/api.js'
 import { requireUser } from '../src/auth/middleware.js'
 import type { AppEnv } from '../src/context.js'
 import { largerBody } from '../src/http/body-limit.js'
@@ -137,5 +137,10 @@ describe('values on the wire', () => {
     expect(BigintIdSchema.safeParse(wire.id).success).toBe(true)
     expect(TimestampSchema.safeParse('2026-01-02T03:04:05+01:00').success).toBe(false)
     expect(BigintIdSchema.safeParse('007').success).toBe(false)
+  })
+
+  it('reads a uuid in lower case and refuses what is not one', () => {
+    expect(UuidSchema.parse('7D0D3C53-7F6E-4F2A-9D43-3F1F8F6F0001')).toBe('7d0d3c53-7f6e-4f2a-9d43-3f1f8f6f0001')
+    expect(UuidSchema.safeParse('7d0d3c53').success).toBe(false)
   })
 })
