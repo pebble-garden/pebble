@@ -45,7 +45,7 @@ export function validDatingTransition(previous: Pick<DatingProfile, 'gender' | '
   return (previous.gender === next.gender && previous.sexuality === next.sexuality) || next.clarifiedTargets.length === 0
 }
 /** Whether the details say everything Dating needs, including who their owner wants to meet. */
-export function completeDatingProfile(value: Pick<DatingProfile, 'gender' | 'sexuality' | 'intent' | 'style' | 'clarifiedTargets'>) {
+export function completeDatingProfile(value: Record<'gender' | 'sexuality' | 'intent' | 'style', string> & Pick<DatingProfile, 'clarifiedTargets'>) {
   return !!(value.gender && value.sexuality && value.intent && value.style && datingTargets(value))
 }
 export const DatingProfileSchema = profileShape
