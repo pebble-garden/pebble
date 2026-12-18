@@ -2,14 +2,13 @@ import { PasswordField } from "./PasswordField";
 import { canShowDating } from './age-visibility'
 import { useEffect, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
-import type { Account } from "../../../shared/account";
-import type { DetailedSettings } from "../../../shared/detailed-settings";
+import type { SettingsValues } from "../../../shared/settings";
 import { changeEmail, changePassword, signInMethods } from "../auth/auth-client";
 import { validPassword } from "../auth/credential-policy";
-import { useDetailedSettings } from "../features/account/useDetailedSettings";
+import { useSettings } from "../features/account/useSettings";
 import { PushNotificationsToggle } from "../features/account/PushNotificationsToggle";
 import { useAction } from "./hooks";
-import { ActionButton, ErrorMessage, Icon, ResourceState } from "./common";
+import { ErrorMessage, Icon, ResourceState } from "./common";
 import { useCurrent } from "./current";
 import { Blocklist } from "./Safety";
 import { settingsCategories } from './settings-navigation';
@@ -17,111 +16,95 @@ import { MatchingSchedule } from './MatchingSchedule';
 import { PageSkeleton } from './loading/PageSkeleton';
 import { toast } from './feedback';
 
-function MasterSettings({ category }: { category: 'discovery' | 'notifications' }) {
-  const current = useCurrent(),
-    [source, setSource] = useState(current.account!.settings),
-    [draft, setDraft] = useState(current.account!.settings),
-    [notice, setNotice] = useState("");
-  // A confirmed save/read may include another tab's changes. Keep the form
-  // aligned with that snapshot so later edits cannot restore older choices.
-  if (source !== current.account!.settings) {
-    setSource(current.account!.settings);
-    setDraft(current.account!.settings);
-  }
-  // The legacy account availability flag is persisted but is not consulted by
-  // discovery_details. Do not present it as a
-  // sharing gate or copy it into the independent scoring-settings opt-in.
-  const labels: Record<Exclude<keyof Account["settings"], 'availability'>, string> = {
-    notifications: "Notifications",
-    discoverable: "Discovery",
-    location: "Allow device location for search areas",
-  };
-  return (
-    <section className="account-panel">
-      <h3>{category === 'notifications' ? 'Activity notifications' : 'Discovery & location'}</h3>
-      {category === 'notifications' && <PushNotificationsToggle />}
-      <form onSubmit={(event) => event.preventDefault()}>
-        <fieldset disabled={current.busy || !current.available}>
-          {(Object.keys(labels) as (keyof typeof labels)[]).filter(key => category === 'notifications' ? key === 'notifications' : key === 'discoverable' || key === 'location').map((key) => (
-            <label className="settings-switch" key={key}>
-              <span>{labels[key]}</span>
-              <input
-                type="checkbox"
-                role="switch"
-                checked={draft[key]}
-                onChange={(event) => {
-                  // Switches save as soon as they change; a failed save keeps
-                  // the choice visible until the account is reloaded.
-                  const next = { ...draft, [key]: event.target.checked };
-                  setDraft(next);
-                  setNotice("");
-                  void current.save({ ...current.account!, settings: next }).then((ok) => {
-                    if (!ok) return;
-                    setNotice("Preferences saved.");
-                    toast("Saved");
-                  });
-                }}
-              />
-            </label>
-          ))}
-          <p className="account-note">
-            {category === 'discovery' ? '“Use my current location” asks for device permission and enables this setting when you allow access. You can also search or move the map to choose an area.' : 'Choose whether to receive activity notifications. Delivery depends on your device and notification permissions.'}
-          </p>
-        </fieldset>
-        <ErrorMessage>{current.error}</ErrorMessage>
-        {current.error && (
-          <ActionButton secondary onClick={current.reload}>
-            Reload account and replace draft
-          </ActionButton>
-        )}
-        {notice && <p role="status">{notice}</p>}
-      </form>
-    </section>
-  );
-}
-function DetailedForm({
-  initial,
-  disabled,
-  save,
-  category,
+type SwitchName = Exclude<keyof SettingsValues, 'availability'>;
+// `availability` is stored but nothing reads it, so it has no switch: the schedule's own switch
+// decides whether shared times are shown.
+const switchLabels: Record<SwitchName, string> = {
+  notifications: "Notifications",
+  discoverable: "Discovery",
+  location: "Allow device location for search areas",
+  messages: "Message notifications",
+  matches: "Match notifications",
+  friendsDiscovery: "Friends discovery",
+  datingDiscovery: "Dating discovery",
+};
+
+// Switches save as soon as they change. A failed save keeps the choice visible until the saved
+// preferences are reloaded.
+function SettingSwitches({
+  resource,
+  names,
+  note,
+  saved,
 }: {
-  initial: DetailedSettings;
-  disabled: boolean;
-  save: (value: DetailedSettings["settings"]) => Promise<void>;
-  category: 'discovery' | 'notifications';
+  resource: ReturnType<typeof useSettings>;
+  names: SwitchName[];
+  note: string;
+  saved: string;
 }) {
-  const [value, setValue] = useState(initial.settings);
-  const adult = canShowDating(useCurrent().account?.profile?.birthdate);
-  const labels = {
-    messages: "Message notifications",
-    plans: "Plan notifications",
-    matches: "Match notifications",
-    friendsDiscovery: "Friends discovery",
-    datingDiscovery: "Dating discovery",
-  };
+  const [notice, setNotice] = useState("");
+  const { settings } = resource;
   return (
     <form onSubmit={(event) => event.preventDefault()}>
-      <fieldset disabled={disabled}>
-        {(Object.keys(labels) as (keyof typeof labels)[]).filter(key => key !== 'datingDiscovery' || adult).filter(key => category === 'discovery' ? key === 'friendsDiscovery' || key === 'datingDiscovery' : key === 'messages' || key === 'plans' || key === 'matches').map((key) => (
-          <label className="settings-switch" key={key}>
-            <span>{labels[key]}</span>
+      <fieldset disabled={!resource.canWrite}>
+        {settings && names.map((name) => (
+          <label className="settings-switch" key={name}>
+            <span>{switchLabels[name]}</span>
             <input
-              role="switch"
               type="checkbox"
-              checked={value[key]}
+              role="switch"
+              checked={settings[name]}
               onChange={(event) => {
-                const next = { ...value, [key]: event.target.checked };
-                setValue(next);
-                void save(next);
+                setNotice("");
+                void resource.save({ [name]: event.target.checked }).then((ok) => {
+                  if (!ok) return;
+                  setNotice(saved);
+                  toast("Saved");
+                });
               }}
             />
           </label>
         ))}
-        <p className="account-note">
-          {category === 'discovery' ? 'Global discovery takes priority. Pausing a mode keeps existing chats available.' : 'Global notification preferences take priority. Saving a preference doesn’t verify delivery.'}
-        </p>
+        <p className="account-note">{note}</p>
       </fieldset>
+      {notice && <p role="status">{notice}</p>}
     </form>
+  );
+}
+function SettingPanels({ category, title }: { category: 'discovery' | 'notifications'; title: string }) {
+  const current = useCurrent(),
+    resource = useSettings(current.session.user.id);
+  const adult = canShowDating(current.account?.profile?.birthdate);
+  return (
+    <>
+      <section className="account-panel">
+        <h3>{category === 'notifications' ? 'Activity notifications' : 'Discovery & location'}</h3>
+        {category === 'notifications' && <PushNotificationsToggle />}
+        <SettingSwitches
+          resource={resource}
+          names={category === 'notifications' ? ['notifications'] : ['discoverable', 'location']}
+          note={category === 'discovery' ? '“Use my current location” asks for device permission and enables this setting when you allow access. You can also search or move the map to choose an area.' : 'Choose whether to receive activity notifications. Delivery depends on your device and notification permissions.'}
+          saved="Preferences saved."
+        />
+      </section>
+      <section className="account-panel">
+        <h3>{title} preferences</h3>
+        <ResourceState
+          loading={resource.loading && !resource.settings}
+          error={resource.error}
+          reload={resource.reload}
+          skeleton={<PageSkeleton view="settings" label="Loading saved preferences"/>}
+        />
+        {resource.settings && (
+          <SettingSwitches
+            resource={resource}
+            names={category === 'notifications' ? ['messages', 'matches'] : adult ? ['friendsDiscovery', 'datingDiscovery'] : ['friendsDiscovery']}
+            note={category === 'discovery' ? 'Global discovery takes priority. Pausing a mode keeps existing chats available.' : 'Global notification preferences take priority. Saving a preference doesn’t verify delivery.'}
+            saved="Detailed preferences saved."
+          />
+        )}
+      </section>
+    </>
   );
 }
 function Credentials() {
@@ -251,13 +234,7 @@ export function Settings() {
 }
 
 export function ProfileSettings({ section }: { section: string }) {
-  const current = useCurrent(),
-    detailed = useDetailedSettings(
-      current.session.user.id,
-      current.session.access_token,
-      current.busy,
-    ),
-    [notice, setNotice] = useState("");
+  const current = useCurrent();
   const category = settingsCategories.find(item => item[0] === section);
   if (!category) return <Navigate replace to="/profile"/>;
   return (
@@ -265,43 +242,12 @@ export function ProfileSettings({ section }: { section: string }) {
       <Link className="account-back" to="/profile?section=settings"><Icon name="Back"/>Settings</Link>
       <div className="pagehead"><h2>{category[1]}</h2></div>
       <div className="settings-detail" key={category[0]}>
-          {(category[0] === 'discovery' || category[0] === 'notifications') && <MasterSettings category={category[0]}/>}
+          {(category[0] === 'discovery' || category[0] === 'notifications') && <SettingPanels category={category[0]} title={category[1]}/>}
           {category[0] === 'privacy' && <section className="account-panel">
             <h3>Shared availability</h3>
             <p className="account-note">Manage shared-time explanations below or in Edit profile → Interests & Availability. Both places use the same setting. Weekly time windows are edited in your profile.</p>
             <MatchingSchedule token={current.session.access_token} disabled={current.busy} onSaved={() => window.dispatchEvent(new Event('pebble:matching-changed'))}/>
           </section>}
-          {(category[0] === 'discovery' || category[0] === 'notifications') && <>
-          <section className="account-panel">
-            <h3>{category[1]} preferences</h3>
-            <ResourceState
-              loading={detailed.loading && !detailed.snapshot}
-              error={detailed.error}
-              reload={() => void detailed.reload()}
-              skeleton={<PageSkeleton view="settings" label="Loading saved preferences"/>}
-            />
-            {detailed.snapshot && (
-                <DetailedForm
-                  category={category[0]}
-                key={detailed.snapshot.revision}
-                initial={detailed.snapshot}
-                disabled={!detailed.canWrite}
-                save={async (settings) => {
-                  if (
-                    await detailed.save({
-                      expectedRevision: detailed.snapshot!.revision,
-                      settings,
-                    })
-                  ) {
-                    setNotice("Detailed preferences saved.");
-                    toast("Saved");
-                  }
-                }}
-              />
-            )}
-            {notice && <p role="status">{notice}</p>}
-          </section>
-          </>}
           {category[0] === 'discovery' && <div className="account-group"><Link className="account-row" to="/matchmaking?mode=friends&preferences=true"><span><b>Friends preferences</b><small>Who you’d like to meet & search area</small></span><Icon name="ChevronRight"/></Link>{canShowDating(current.account?.profile?.birthdate) && <Link className="account-row" to="/matchmaking?mode=dating&preferences=true"><span><b>Dating preferences</b><small>Who you’d like to date & search area</small></span><Icon name="ChevronRight"/></Link>}</div>}
           {category[0] === 'account' && <Credentials/>}
           {category[0] === 'safety' && <Blocklist/>}

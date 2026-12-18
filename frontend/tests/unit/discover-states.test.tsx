@@ -4,13 +4,13 @@ import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 
 const state = vi.hoisted(() => ({
   status: { available: true, eligible: false, reason: 'discovery_off' } as Record<string, unknown>,
-  detailed: { snapshot: { settings: { friendsDiscovery: true }, masters: { discoverable: true } }, loading: false } as Record<string, unknown>,
+  saved: { settings: { friendsDiscovery: true, discoverable: true }, loading: false } as Record<string, unknown>,
   deck: {} as Record<string, unknown>,
 }))
 const deck = (over: Record<string, unknown>) => ({ cards: [], outcomes: [], loading: false, error: '', errorCode: '', searched: true, canUndo: false, reset: vi.fn(), advance: vi.fn(), undo: vi.fn(), connect: vi.fn(), ...over })
 
 vi.mock('../../src/ui/current', () => ({ useCurrent: () => ({ session: { user: { id: 'u1' }, access_token: 't' }, account: { profile: { birthdate: '2000-01-01' } }, busy: false }) }))
-vi.mock('../../src/features/account/useDetailedSettings', () => ({ useDetailedSettings: () => state.detailed }))
+vi.mock('../../src/features/account/useSettings', () => ({ useSettings: () => state.saved }))
 vi.mock('../../src/ui/matching-client', () => ({ matchingClient: () => ({ friendsStatus: async () => state.status }) }))
 vi.mock('../../src/features/matchmaking/friends-preferences-client', () => ({ friendsPreferencesClient: () => ({ read: async () => ({ preferences: { searchArea: { source: 'temporary', areaLabel: 'Campus', resolvedLocationRef: 'x' } } }) }) }))
 vi.mock('../../src/features/matchmaking/dating-live-client', () => ({ datingLiveClient: () => ({ status: async () => ({ aggregate: { eligibility: { adult: true }, profile: { enabled: false }, profileRevision: 1, searchRevision: 1 }, globalDiscovery: true, datingDiscovery: true }) }), DatingLiveError: class extends Error {} }))
@@ -31,7 +31,7 @@ const view = () => render(<QueryClientProvider client={new QueryClient()}><Memor
 
 beforeEach(() => {
   state.status = { available: true, eligible: false, reason: 'discovery_off' }
-  state.detailed = { snapshot: { settings: { friendsDiscovery: true }, masters: { discoverable: true } }, loading: false }
+  state.saved = { settings: { friendsDiscovery: true, discoverable: true }, loading: false }
   state.deck = deck({})
 })
 afterEach(cleanup)
@@ -43,7 +43,7 @@ it('does not say Friends is paused when both switches are on', async () => {
 })
 
 it('still says paused when the Friends switch is off', async () => {
-  state.detailed = { snapshot: { settings: { friendsDiscovery: false }, masters: { discoverable: true } }, loading: false }
+  state.saved = { settings: { friendsDiscovery: false, discoverable: true }, loading: false }
   view()
   expect(await screen.findByText('Friends discovery is paused.')).toBeTruthy()
 })
