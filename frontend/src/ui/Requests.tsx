@@ -3,10 +3,10 @@ import { PullToRefresh } from './PullToRefresh'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link, useNavigate } from 'react-router'
 import { connections } from '../features/connections/client'
+import { personName } from '../features/connections/person'
 import { useAction } from './hooks'
 import { useCachedLoad } from '../data/useCachedLoad'
 import { ActionButton, EmptyState, ErrorMessage, Icon, PersonPhoto, ResourceState } from './common'
-import { respondToConnectionRequest } from './request-actions'
 import { useCurrent } from './current'
 import { SafetyActions } from './Safety'
 import { SentRequests } from './SentRequests'
@@ -16,29 +16,32 @@ import { useMessagingRealtime } from '../features/messaging/useMessagingRealtime
 export function Requests() {
   const current = useCurrent(), navigate = useNavigate(), action = useAction()
   const realtime = useMessagingRealtime(current.session.user.id)
-  const people = useCachedLoad(useCallback(signal => connections.list(signal), []), ['connections'], 0)
+  const people = useCachedLoad(useCallback(async signal => {
+    const [incoming, sent] = await Promise.all([connections.incoming(signal), connections.sent(signal)])
+    return { incoming, sent }
+  }, []), ['connections', 'requests'], 0)
   const [uncertain, setUncertain] = useState(false)
   const live = useRef(true)
   useEffect(() => { live.current = true; return () => { live.current = false } }, [])
-  async function respond(id: string, accept: boolean, mode?: 'friends' | 'dating' | null) {
+  async function respond(id: string, accept: boolean) {
     if (uncertain || people.refreshing || people.error) return
     await action.run(async () => {
       setUncertain(true)
-      const result = await respondToConnectionRequest(current.session.access_token, { id, mode }, accept)
+      let conversationId: string | null = null
+      if (accept) ({ conversationId } = await connections.accept(id))
+      else await connections.decline(id)
       window.dispatchEvent(new Event('pebble:activity-changed'))
       window.dispatchEvent(new Event('pebble:matching-changed'))
       if (!live.current) return
       setUncertain(false)
       people.reload()
-      if (accept && result.status === 'connected' && result.conversationId) {
-        navigate(`/messages/chat?conversation=${encodeURIComponent(result.conversationId)}`)
-      }
+      if (conversationId) navigate(`/messages/chat?conversation=${encodeURIComponent(conversationId)}`)
     })
   }
   async function reconcile() {
     await action.run(async () => {
       // Confirm the current state with a read before allowing another mutation.
-      await connections.list()
+      await connections.incoming()
       if (!live.current) return
       setUncertain(false)
       people.reload()
@@ -46,9 +49,9 @@ export function Requests() {
     })
   }
   const sections = [
-    { mode: 'friends', title: 'Friends', icon: 'Friends', people: people.value?.incoming.filter(person => person.mode === 'friends') ?? [] },
-    { mode: 'dating', title: 'Dating', icon: 'Dating', people: people.value?.incoming.filter(person => person.mode === 'dating') ?? [] },
-    { mode: 'earlier', title: 'Earlier requests', icon: 'Activity', people: people.value?.incoming.filter(person => !person.mode) ?? [] },
+    { mode: 'friends', title: 'Friends', icon: 'Friends', people: people.value?.incoming.filter(request => request.mode === 'friends') ?? [] },
+    { mode: 'dating', title: 'Dating', icon: 'Dating', people: people.value?.incoming.filter(request => request.mode === 'dating') ?? [] },
+    { mode: 'earlier', title: 'Earlier requests', icon: 'Activity', people: people.value?.incoming.filter(request => !request.mode) ?? [] },
   ]
   return <main className="requests-page">
     <header className="requests-header">
@@ -64,15 +67,15 @@ export function Requests() {
       <summary><Icon name={section.icon} /><span>{section.title}</span><span className="request-count">{section.people.length}</span><span className="requests-chevron" aria-hidden="true">⌄</span></summary>
       {section.people.length === 0 && <p className="muted requests-group-empty">No pending {section.title.toLowerCase()} {section.mode === 'dating' ? 'likes' : 'requests'}.</p>}
       {section.mode === 'earlier' && <p className="muted requests-group-empty">The original mode wasn’t recorded for these older requests.</p>}
-      {section.people.map(person => <section className="request-entry" aria-label={`Request from ${person.display_name}`} key={person.id}>
+      {section.people.map(({ person, mode }) => <section className="request-entry" aria-label={`Request from ${personName(person)}`} key={person.id}>
       <div className="request-profile">
-        <PersonPhoto id={person.id} name={person.display_name} fallback={person.avatar_url} />
-        <div className="request-copy"><h2>{person.display_name}</h2><p>{person.mode === 'friends' ? 'Friends request' : person.mode === 'dating' ? 'Dating interest' : 'Request'}</p></div>
-        <SafetyActions id={person.id} name={person.display_name} iconOnly />
+        <PersonPhoto id={person.id} name={personName(person)} />
+        <div className="request-copy"><h2>{personName(person)}</h2><p>{mode === 'friends' ? 'Friends request' : mode === 'dating' ? 'Dating interest' : 'Request'}</p></div>
+        <SafetyActions id={person.id} name={personName(person)} iconOnly />
       </div>
       <div className="request-actions">
         {/* eslint-disable-next-line react-hooks/refs -- respond reads the mounted ref only after a click/network response, never during render. */}
-        <ActionButton disabled={action.busy || uncertain || people.refreshing} onClick={() => void respond(person.id, true, person.mode)}>{person.mode === 'dating' ? 'Like back' : 'Accept'}</ActionButton>
+        <ActionButton disabled={action.busy || uncertain || people.refreshing} onClick={() => void respond(person.id, true)}>{mode === 'dating' ? 'Like back' : 'Accept'}</ActionButton>
         <ActionButton secondary disabled={action.busy || uncertain || people.refreshing} onClick={() => void respond(person.id, false)}>Decline</ActionButton>
       </div>
     </section>)}

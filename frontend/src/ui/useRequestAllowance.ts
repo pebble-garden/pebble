@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ConnectionRequestAllowance } from '../../../shared/connections'
+import type { RequestAllowance } from '../../../shared/connections'
 import { connections } from '../features/connections/client'
 import { useQueryClient } from '@tanstack/react-query'
 
 export function useRequestAllowance() {
   const cache = useQueryClient()
-  const [value, setValue] = useState<ConnectionRequestAllowance | null>(() => cache.getQueryData(['request-allowance']) ?? null)
+  const [value, setValue] = useState<RequestAllowance | null>(() => cache.getQueryData(['request-allowance']) ?? null)
   const [error, setError] = useState(''), [checking, setChecking] = useState(true), [busy, setBusy] = useState(false), [limited, setLimited] = useState(value?.remaining === 0)
   const lock = useRef(false), live = useRef(true), generation = useRef(0)
   const read = useCallback(async () => {

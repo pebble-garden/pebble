@@ -1,25 +1,46 @@
 import { z } from 'zod'
-export const RelationshipModeSchema = z.enum(['friends', 'dating'])
-export const ConnectionRequestAllowanceSchema = z.object({
-  limit: z.literal(10),
-  used: z.number().int().nonnegative().safe(),
-  remaining: z.number().int().min(0).max(10),
-  availableAt: z.iso.datetime({ offset: true }).nullable(),
-}).strict().refine(value => value.remaining === Math.max(0, value.limit - value.used)
-  && (value.remaining === 0 ? value.availableAt !== null : value.availableAt === null))
-export type ConnectionRequestAllowance = z.infer<typeof ConnectionRequestAllowanceSchema>
+import { PersonSchema, TimestampSchema, UuidSchema, pageSchema } from './api.js'
 
+/** Where a relationship began. */
+export const RelationshipModeSchema = z.enum(['friends', 'dating'])
+
+/**
+ * How many of the day's connection requests the signed-in user has left. `availableAt` is null
+ * while requests remain, otherwise the moment the next one comes free.
+ */
+export const RequestAllowanceSchema = z.object({
+  limit: z.number().int().positive(),
+  used: z.number().int().nonnegative(),
+  remaining: z.number().int().nonnegative(),
+  availableAt: TimestampSchema.nullable(),
+})
+
+/** The connection between the signed-in user and one other person. */
 export const ConnectionStateSchema = z.object({
   status: z.enum(['none', 'sent', 'incoming', 'connected']),
-  // The direct chat, once connected.
-  conversationId: z.string().uuid().nullable(),
+  // The pair's conversation, once they are connected.
+  conversationId: UuidSchema.nullable(),
 })
-const PersonSchema = z.object({ id: z.string().uuid(), display_name: z.string(), avatar_url: z.string().nullable(), mode: RelationshipModeSchema.nullable().optional() })
-export const ConnectionRequestSchema = PersonSchema.extend({ requested_at: z.string() })
-export const ConnectionListSchema = z.object({
-  incoming: z.array(ConnectionRequestSchema),
-  sent: z.array(ConnectionRequestSchema),
-  connected: z.array(PersonSchema.extend({ conversationId: z.string().uuid().nullable() })),
+
+/** A request that waits for an answer, with the person on its other side. */
+export const ConnectionRequestSchema = z.object({
+  person: PersonSchema,
+  // Null for a request made before modes were recorded.
+  mode: RelationshipModeSchema.nullable(),
+  requestedAt: TimestampSchema,
 })
+export const ConnectionRequestPageSchema = pageSchema(ConnectionRequestSchema)
+
+/** Someone the signed-in user is connected to. */
+export const ConnectionSchema = z.object({
+  person: PersonSchema,
+  mode: RelationshipModeSchema.nullable(),
+  conversationId: UuidSchema.nullable(),
+  connectedAt: TimestampSchema,
+})
+export const ConnectionPageSchema = pageSchema(ConnectionSchema)
+
+export type RelationshipMode = z.infer<typeof RelationshipModeSchema>
+export type RequestAllowance = z.infer<typeof RequestAllowanceSchema>
 export type ConnectionState = z.infer<typeof ConnectionStateSchema>
 export type ConnectionRequest = z.infer<typeof ConnectionRequestSchema>

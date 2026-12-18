@@ -38,10 +38,22 @@ phone / browser
       │
   api  (Node 22, Hono, Drizzle)  routes, auth, realtime WebSocket, jobs
       │
-      ├── Postgres 17 + PostGIS  data, job queue, rate limits, change notifications
-      ├── Garage                 photos (S3-compatible)
+      ├── Postgres 17 + PostGIS  data, photos, job queue, rate limits, change notifications
       └── SMTP                   mail
 ```
+
+In production every homelab machine runs `web`, `api` and a copy of the database. Patroni
+keeps one copy the writer and moves that role to another machine when the writer's machine
+fails; the machines agree on it through etcd.
+
+Browsers keep their session in an HttpOnly cookie on the app's own origin. The Android app is
+the same React app in a Capacitor shell: it calls the API from another origin, allowed by name,
+with a bearer token it keeps in the WebView's storage.
+
+Live updates are best effort. The API hears about changes on one database connection of its
+own. When that connection is lost (the database restarted, or the writer's role moved) it opens
+a new one and tells every open app to read again, and an app reads again whenever its socket
+opens. The events are defined in `shared/realtime.ts`.
 
 Repo layout: `frontend/` (React app and the Capacitor Android project), `backend/`
 (the API), `shared/` (zod schemas both sides import).
@@ -52,11 +64,13 @@ Repo layout: `frontend/` (React app and the Capacitor Android project), `backend
 | --- | --- |
 | **One `compose.yaml` for dev, CI and deploy, done first** | Local dev was the most confusing part, and there has been no deploy path since Cloud Run went away. Doing it first means every feature is ported into an environment that already works. |
 | **Better Auth** instead of Supabase Auth or our own | Auth is the place where owning less code is clearly worth it: it is widely used, and 2FA or passkeys become plugins. It accepts a custom password check, so migrated bcrypt hashes keep working. Switching before any feature depends on auth is the cheapest it will ever be. |
-| **Garage for photos**, not Postgres | It is built for self-hosting across several machines, which matches the homelab. Photos stay out of the database and its backups, and S3 compatibility lets us move to R2 later. The cost is one more service to run and back up. |
+| **Photos in Postgres**, not an object store | A processed photo is at most 256 KiB and a person has at most four, so the data is small. A photo and its row change in one transaction, and there is one thing to run, replicate and back up. This reverses the earlier choice of Garage. The cost is that backups carry the photos and reading a photo uses a database connection. |
+| **The same stack on every homelab machine, with Postgres under Patroni and etcd** | The app keeps running when any one machine fails: Patroni moves the writer's role, and the machines agree on it through etcd, which needs three voters that are always on. It stays real single-writer Postgres, which PostGIS, pg-boss, advisory locks and `LISTEN/NOTIFY` require. The cost is Patroni and etcd to run and understand. |
+| **Capacitor stays as the mobile shell** (PEB-35) | It keeps one React UI for the web and for Android; Expo would have meant rewriting it. The cost is that mobile Google sign-in has to be built with Custom Tabs and a deep-link return. |
 | **Business logic in TypeScript**, not SQL functions | One place to read, test and debug. Concurrency rules become explicit transactions and locks in the service layer. |
 | **Drizzle ORM, with its schema as the single source of truth** | All code here is AI-written. One schema that generates both the types and the migrations cannot drift, unlike hand-kept types next to hand-written SQL. CI fails when the two are out of sync. |
 | **Postgres also runs jobs (pg-boss), rate limits and realtime (`LISTEN/NOTIFY`)** | No extra service to operate. The old backend kept rate limits and caches in each server's memory, so they broke with more than one instance. |
-| **nginx serves the app and proxies `/api`** | One origin, so no CORS. |
+| **nginx serves the app and proxies `/api`** | One origin for browsers, so no CORS there. Only the Android app calls from another origin. |
 | **Port each domain's server routes and frontend client together**, test-first against the contract | The app works end to end after every step, rather than everything being integrated at the end. |
 | **Follow the contract except where it records a bug** | Users should not notice the switch, but we do not copy known bugs. Each deliberate change is listed in REBUILD.md. |
 
@@ -73,11 +87,6 @@ Repo layout: `frontend/` (React app and the Capacitor Android project), `backend
 
 ## Still open
 
-- **Mobile shell: Capacitor or Expo** (PEB-35), decided with both teammates. Capacitor
-  keeps the UI but Google sign-in inside its WebView is probably broken; Expo gives native
-  sign-in at the cost of rewriting the UI. It gates only mobile Google sign-in and push.
-- **Hosting** (PEB-34, PEB-41): every homelab machine is to run the same stack, with the
-  database replicated between them by consensus. Still to choose: the database setup that
-  provides it, how a machine that was off catches up before it serves traffic, whether
-  photos stay in Garage, Docker or Podman, the offsite backup target, and the trusted proxy
-  hop count. [REBUILD.md](REBUILD.md) lists the details.
+- **iOS:** finish it or drop it. Only the Android project exists.
+- **Hosting values** (PEB-34): Docker or Podman, the offsite backup target, and the trusted
+  proxy hop count. [REBUILD.md](REBUILD.md) lists the details.

@@ -42,7 +42,7 @@ export function EventPicksBar({ conversationId, me, peerName, dating, picks, mes
     setPeek(true); setDismissed(false); setPicksDismissed(me, conversationId, false)
   }, [openSignal, me, conversationId])
   // A message of your own tucks a reopened tray away again.
-  const mineCount = messages.filter(message => message.sender_id === me).length
+  const mineCount = messages.filter(message => message.senderId === me).length
   const seenMine = useRef(mineCount)
   useEffect(() => { if (mineCount > seenMine.current) setPeek(false); seenMine.current = mineCount }, [mineCount])
 
