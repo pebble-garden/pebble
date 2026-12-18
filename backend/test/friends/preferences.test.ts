@@ -170,7 +170,8 @@ describe('PUT /api/friends/preferences', () => {
 
   it('refuses a save that leaves a field out', async () => {
     const { token } = await h.user()
-    const { goals: _goals, ...incomplete } = save()
+    const incomplete: Partial<ReturnType<typeof save>> = save()
+    delete incomplete.goals
     expect((await h.request('PUT', PATH, { token, body: incomplete })).body.error.code).toBe('invalid_request')
   })
 
