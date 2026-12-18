@@ -1,7 +1,5 @@
-import { expect, it, vi } from 'vitest'
+import { expect, it } from 'vitest'
 import { eventDate } from '../../src/features/events/client'
-
-vi.mock('../../src/supabase', () => ({ supabase: null }))
 
 it('shows both calendar dates for an event spanning multiple days', () => {
   const start = new Date(2026, 9, 24, 18), end = new Date(2026, 9, 26, 14)
