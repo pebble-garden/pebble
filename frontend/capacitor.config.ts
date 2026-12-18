@@ -6,7 +6,6 @@ const cleartext = process.env.CAP_CLEARTEXT === '1'
 
 const config: CapacitorConfig = {
   // Must be globally unique on Google Play and can never change after publishing.
-  // If you change it, change APP_SCHEME in src/platform/native.ts and the manifest too.
   appId: 'garden.pebble.android',
   appName: 'Pebble',
   // Matches build.outDir in vite.mobile.config.ts (Android and future iOS).
@@ -22,8 +21,10 @@ const config: CapacitorConfig = {
   plugins: {
     // Capacitor 8 injects --safe-area-inset-* variables, which design-system/tokens.css already reads.
     SystemBars: { insetsHandling: 'css' },
-    CapacitorHttp: { enabled: true },
-
+    // Requests are the WebView's own fetch, never CapacitorHttp. Its native client sends no Origin
+    // header and keeps the API's session cookie in a jar the page cannot clear: the API refuses a
+    // cookie-carrying write without an Origin, and a signed-out app would stay authenticated.
+    CapacitorHttp: { enabled: false },
   },
 }
 

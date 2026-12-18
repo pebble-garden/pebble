@@ -32,16 +32,12 @@ android {
             isDefault = true
             resValue "string", "app_name", "Pebble"
             resValue "string", "title_activity_main", "Pebble"
-            resValue "string", "custom_url_scheme", "com.cse416.meetpeople"
-            manifestPlaceholders = [appScheme: "com.cse416.meetpeople"]
         }
         sandbox {
             dimension "environment"
             applicationIdSuffix ".dev"
             resValue "string", "app_name", "Pebble Dev"
             resValue "string", "title_activity_main", "Pebble Dev"
-            resValue "string", "custom_url_scheme", "com.cse416.meetpeople.dev"
-            manifestPlaceholders = [appScheme: "com.cse416.meetpeople.dev"]
         }
     }
     signingConfigs {

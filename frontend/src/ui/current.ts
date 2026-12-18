@@ -1,5 +1,5 @@
 import { createContext, useContext } from "react";
-import type { Session } from "@supabase/supabase-js";
+import type { Session } from "../auth/session-store";
 import type { useUnifiedAccount } from "../auth/useUnifiedAccount";
 
 type Current = ReturnType<typeof useUnifiedAccount> & { session: Session };

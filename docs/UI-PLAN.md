@@ -16,7 +16,7 @@ Existing colors, icons, navigation and mobile layout remain the visual reference
 
 | Feature | Result |
 | --- | --- |
-| Sign-in | Email and password are visible together: one submission instead of an email lookup followed by sign-in. Google and sign-in links remain direct actions. |
+| Sign-in | Email and password are visible together: one submission instead of an email lookup followed by sign-in. Google is a direct action on the web when the API offers it. |
 | Registration and recovery | Email and the requested destination carry between forms. Editing the registration email stays in registration. Verification and password confirmation remain. |
 | Basic onboarding | One form and one Enter Pebble action; no matching-profile fields are added. |
 | Friends setup | Photo selection and interests save together. The final action explicitly starts Friends; optional filters remain collapsed. |
@@ -47,8 +47,8 @@ reference exists; Profile home does not stand in for an unconfirmed search area.
 | --- | --- |
 | Web `/`, `/welcome` | Desktop-first landing matching the supplied HTML; `/welcome` redirects to `/`. No Sign in link; Android badge opens `https://play.google.com/store/apps`; iOS is coming soon. The existing `/#install` anchor targets store badges. Profile and Garden previews are local examples with no account writes. |
 | Mobile `/`, `/welcome` | Signed-out entry opens login; signed-in entry opens Garden after account readiness |
-| `/login`, `/register` | Supabase email/password, email link and Google sign-in |
-| `/auth/callback`, `/reset-password` | Explicit grant verification and URL scrubbing |
+| `/login`, `/register` | Email and password sign-in and sign-up through the API. Google sign-in on the web when the API offers it; a failed one returns to `/login?error=…` |
+| `/auth/confirm`, `/auth/reset`, `/auth/email-change` | The pages mailed links open: account confirmation, password reset and both steps of an email change. Each takes its token out of the address bar and acts only when its button is pressed |
 | `/auth/forgot-password`, `/forgot-password` | Real recovery email request |
 | `/onboarding` | One mobile form for display name, chosen username and private birthday. A confirmed adult profile can enter Pebble. |
 | `/home`, `/community` | Integrated pixel-art Garden; account-backed inventory, placement, Random Pebble unlocks and capped earning rewards; weekly scene history stays device-local |

@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
-import { supabase } from '../../supabase'
+import { endSession } from '../../auth/session-store'
 import { ActionButton } from '../../ui/common'
 import { deleteMyAccount } from './account-deletion-client'
 import './delete-account.css'
@@ -22,8 +22,8 @@ export function DeleteAccountPanel({ close }: { close: () => void }) {
     setBusy(true); setError('')
     try {
       await deleteMyAccount()
-      // The account is gone; drop the stale local session, then leave the signed-in app.
-      await supabase?.auth.signOut({ scope: 'local' }).catch(() => undefined)
+      // The account and its sessions are gone. Forget the session here, then leave the signed-in app.
+      endSession()
       navigate('/welcome', { replace: true })
     } catch (caught) {
       if (live.current) setError(caught instanceof Error ? caught.message : 'Your account could not be deleted. Try again.')

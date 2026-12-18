@@ -24,25 +24,24 @@ PEBBLE_VERSION_CODE=1 PEBBLE_VERSION_NAME=1.0.0 node scripts/build-android-relea
 
 `frontend/android/app/build.gradle` has two product flavours built from the same code:
 
-| Flavour | Package | Name | URL scheme | Endpoints from |
-|---|---|---|---|---|
-| `production` (default) | `garden.pebble.android` | Pebble | `com.cse416.meetpeople` | `production` in `shared/targets.json` |
-| `sandbox` | `garden.pebble.android.dev` | Pebble Dev | `com.cse416.meetpeople.dev` | `sandbox` in `shared/targets.json` |
+| Flavour | Package | Name | Endpoints from |
+|---|---|---|---|
+| `production` (default) | `garden.pebble.android` | Pebble | `production` in `shared/targets.json` |
+| `sandbox` | `garden.pebble.android.dev` | Pebble Dev | `sandbox` in `shared/targets.json` |
 
 Different packages install side by side. Each environment's API URL, Supabase URL,
-publishable key, URL scheme and Maps key come from its entry in `shared/targets.json`;
+publishable key and Maps key come from its entry in `shared/targets.json`;
 no env file is involved. Build a sandbox release with:
 
 ```sh
 PEBBLE_ENVIRONMENT=sandbox PEBBLE_VERSION_CODE=1 PEBBLE_VERSION_NAME=1.0.0 node scripts/build-android-release.mjs
 ```
 
-Outputs are named `Pebble-<environment>-<version>-<code>`. The script sets `VITE_APP_SCHEME`
-to match the flavour and rejects a bundle containing the other environment's Supabase URL.
-`pnpm android --target sandbox|production` bundles the matching values and URL scheme.
+Outputs are named `Pebble-<environment>-<version>-<code>`. The script rejects a bundle
+containing the other environment's Supabase URL.
+`pnpm android --target sandbox|production` bundles the matching values.
 Android Studio Run defaults to `productionDebug`; pick `sandboxDebug` in Build Variants for
-Pebble Dev so the package matches the sandbox scheme. `frontend/android/app/google-services.json`
-holds Firebase clients for both packages.
+Pebble Dev. `frontend/android/app/google-services.json` holds Firebase clients for both packages.
 
 Increment versionCode for every published update; never overwrite a delivered
 release. The script outputs a signed APK and AAB plus checksums/source metadata in

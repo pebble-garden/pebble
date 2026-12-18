@@ -1,14 +1,19 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
-import { supabase } from "../supabase";
 import { legalPublication } from "../features/public/legal-content";
 import { safeReturnTo } from "../auth/returnTo";
-import { parseCallbackGrant } from "../auth/callback-grant";
-import { authCallbackUrl, validPassword } from "../auth/credential-policy";
+import { validPassword } from "../auth/credential-policy";
 import {
-  getLocalDevelopmentEnvironment,
-  isLocalDevelopment,
-} from "../auth/localDevelopment";
+  authErrorCode,
+  followEmailLink,
+  googleAvailable,
+  requestPasswordReset,
+  resendConfirmation,
+  resetPassword,
+  signIn,
+  signInWithGoogle,
+  signUp,
+} from "../auth/auth-client";
 import { useAction } from "./hooks";
 import { ErrorMessage } from "./common";
 import { useShakeOnError } from "./feedback";
@@ -23,6 +28,32 @@ const emailDrafts = new Map<string, string>();
 const RESEND_COOLDOWN_SECONDS = 30;
 
 type Sent = { kind: "signup" | "recovery"; email: string };
+
+// Reads a query parameter once, then takes it out of the address bar and the history entry.
+function useParamOnce(name: string) {
+  const [search, setSearch] = useSearchParams();
+  const [value] = useState(() => search.get(name) ?? "");
+  useEffect(() => {
+    if (!search.has(name)) return;
+    const rest = new URLSearchParams(search);
+    rest.delete(name);
+    setSearch(rest, { replace: true });
+  }, [name, search, setSearch]);
+  return value;
+}
+
+// A mailed link that can no longer be used: its token was used, has expired or belongs to nobody.
+const deadLink = (failure: unknown) =>
+  ["INVALID_TOKEN", "TOKEN_EXPIRED", "USER_NOT_FOUND"].includes(authErrorCode(failure));
+
+// Why a Google sign-in came back to `/login?error=<code>` without a session.
+function googleFailure(code: string) {
+  if (!code) return "";
+  if (code === "USER_BANNED") return "This account is suspended.";
+  if (code === "account_not_linked")
+    return "Google could not be connected to your Pebble account. Confirm your email or reset your password, then try again.";
+  return "Google sign-in did not finish. Try again.";
+}
 
 function CheckInbox({
   sent,
@@ -52,8 +83,8 @@ function CheckInbox({
     try {
       await onResend();
       setResent(true);
-    } catch {
-      setError("Could not resend the email. Wait a moment and try again.");
+    } catch (failure) {
+      setError(failure instanceof Error ? failure.message : "Could not resend the email. Wait a moment and try again.");
     }
   }
   return (
@@ -95,8 +126,11 @@ function CheckInbox({
 
 export function Auth({
   mode = "login",
+  resetToken = "",
 }: {
   mode?: "login" | "register" | "forgot" | "reset";
+  /** The token of the reset link that opened the "reset" form. */
+  resetToken?: string;
 }) {
   const action = useAction(),
     navigate = useNavigate(),
@@ -105,7 +139,13 @@ export function Auth({
     [password, setPassword] = useState(""),
     [confirm, setConfirm] = useState(""),
     [notice, setNotice] = useState(""),
-    [sent, setSent] = useState<Sent | null>(null);
+    [sent, setSent] = useState<Sent | null>(null),
+    [unconfirmed, setUnconfirmed] = useState(false),
+    [google, setGoogle] = useState(false),
+    [expired, setExpired] = useState(false),
+    [updated, setUpdated] = useState(false);
+  const failedGoogle = useParamOnce("error"),
+    [returned, setReturned] = useState(() => (mode === "login" ? googleFailure(failedGoogle) : ""));
   useEffect(() => { emailDrafts.set(mode, email); }, [mode, email]);
   const form = useRef<HTMLFormElement>(null);
   useShakeOnError(form, action.error);
@@ -116,6 +156,12 @@ export function Auth({
       alive.current = false;
     };
   }, []);
+  useEffect(() => {
+    if (mode !== "login") return;
+    let live = true;
+    void googleAvailable().then((offered) => { if (live) setGoogle(offered); }).catch(() => undefined);
+    return () => { live = false; };
+  }, [mode]);
   const returnTo = safeReturnTo(search.get("returnTo")) ?? "/",
     reset = mode === "reset",
     forgot = mode === "forgot",
@@ -130,20 +176,18 @@ export function Auth({
     setPassword("");
     setConfirm("");
     setNotice("");
+    setUnconfirmed(false);
+    setReturned("");
     action.clearError();
   }
   async function submit(event: FormEvent) {
     event.preventDefault();
     setNotice("");
+    setUnconfirmed(false);
+    setReturned("");
     await action.run(async () => {
-      if (!supabase)
-        throw new Error("Sign-in is unavailable. Try again later.");
       if (forgot) {
-        const result = await supabase.auth.resetPasswordForEmail(email, {
-          redirectTo: authCallbackUrl(returnTo, true),
-        });
-        if (result.error)
-          throw new Error("Could not send recovery email. Wait and try again.");
+        await requestPasswordReset(email);
         if (alive.current) setSent({ kind: "recovery", email });
         return;
       }
@@ -155,62 +199,41 @@ export function Auth({
           "Use 8–128 characters and make sure the passwords match.",
         );
       if (reset) {
-        const result = await supabase.auth.updateUser({ password });
-        if (result.error)
-          throw new Error(
-            "Could not update your password. Request a new recovery link and try again.",
-          );
+        try {
+          await resetPassword(resetToken, password);
+        } catch (failure) {
+          if (!deadLink(failure)) throw failure;
+          if (alive.current) setExpired(true);
+          return;
+        }
         if (alive.current) {
           setPassword("");
           setConfirm("");
-          setNotice("Password updated.");
-          navigate(returnTo, { replace: true });
+          setUpdated(true);
         }
       } else if (register) {
-        const result = await supabase.auth.signUp({
-          email: email || search.get("email") || "",
-          password,
-          options: { emailRedirectTo: authCallbackUrl(returnTo) },
-        });
-        if (result.error)
-          throw new Error(
-            "Could not create your account. Check your email and password, or try signing in.",
-          );
+        await signUp(email, password);
         if (alive.current) {
           setPassword("");
           setConfirm("");
-          if (result.data.session) navigate(returnTo, { replace: true });
-          else setSent({ kind: "signup", email: email || search.get("email") || "" });
+          setSent({ kind: "signup", email });
         }
       } else {
-        const result = await supabase.auth.signInWithPassword({
-          email,
-          password,
-        });
-        if (result.error)
-          throw new Error(
-            "Could not sign in. Check your email and password, and verify your email first.",
-          );
+        try {
+          await signIn(email, password);
+        } catch (failure) {
+          if (alive.current && authErrorCode(failure) === "EMAIL_NOT_VERIFIED") setUnconfirmed(true);
+          throw failure;
+        }
         if (alive.current) navigate(returnTo, { replace: true });
       }
     });
   }
   async function resend() {
-    if (!supabase || !sent) throw new Error("Sign-in is unavailable.");
-    const result =
-      sent.kind === "signup"
-        ? await supabase.auth.resend({
-            type: "signup",
-            email: sent.email,
-            options: { emailRedirectTo: authCallbackUrl(returnTo) },
-          })
-        : await supabase.auth.resetPasswordForEmail(sent.email, {
-            redirectTo: authCallbackUrl(returnTo, true),
-          });
-    if (result.error) throw result.error;
+    if (!sent) return;
+    await (sent.kind === "signup" ? resendConfirmation(sent.email) : requestPasswordReset(sent.email));
   }
-  const developer =
-    import.meta.env.DEV && isLocalDevelopment(getLocalDevelopmentEnvironment());
+  if (reset && (!resetToken || expired)) return <LinkExpired kind="reset" />;
   return (
     <div className="auth-page auth-centered">
     <main className="auth-main">
@@ -222,6 +245,8 @@ export function Auth({
         <h1 id="auth-title">
           {sent
             ? "Check your inbox"
+            : updated
+            ? "Password updated"
             : reset
             ? "Set a new password"
             : forgot
@@ -237,6 +262,13 @@ export function Auth({
             onResend={resend}
             onChangeEmail={() => setSent(null)}
           />
+        ) : updated ? (
+          <div className="auth-inbox">
+            <p role="status">Your password is updated. Sign in with the new one.</p>
+            <div className="auth-callback-actions">
+              <Link className="auth-submit" to="/login">Sign in</Link>
+            </div>
+          </div>
         ) : (<>
         {mode === 'login' && <p className="auth-introduction">Sign in or create an account to find your people.</p>}
         <form ref={form} onSubmit={(event) => void submit(event)}>
@@ -286,40 +318,31 @@ export function Auth({
               )}
             </>
           )}
-          <ErrorMessage>
-            {action.error ||
-              (!supabase ? "Sign-in is unavailable. Try again later." : "")}
-          </ErrorMessage>
+          <ErrorMessage>{action.error || returned}</ErrorMessage>
           {notice && <p role="status">{notice}</p>}
           {mode === "login" && <div className="auth-recovery-options">
-            <button
+            {unconfirmed && <button
               type="button"
               className="text-link"
-              disabled={action.busy || !supabase || !email}
+              disabled={action.busy}
               onClick={() => {
                 void action.run(async () => {
-                  const result = await supabase!.auth.signInWithOtp({
-                    email,
-                    options: {
-                      shouldCreateUser: false,
-                      emailRedirectTo: authCallbackUrl(returnTo),
-                    },
-                  });
-                  if (result.error)
-                    throw new Error("Could not send a sign-in link.");
-                  setNotice("Check your inbox for your sign-in link.");
+                  await resendConfirmation(email);
+                  if (!alive.current) return;
+                  setUnconfirmed(false);
+                  setNotice("If that address is waiting for confirmation, a new link is on its way.");
                 });
               }}
             >
-              Email me a sign-in link
-            </button>
+              Send the link again
+            </button>}
             <Link
               to={`/auth/forgot-password?${new URLSearchParams({ email, returnTo })}`}
             >
               Forgot password?
             </Link>
           </div>}
-           <button className="auth-submit" disabled={action.busy || !supabase}>
+           <button className="auth-submit" disabled={action.busy}>
             {action.busy
               ? <BusyLabel busy>Please wait…</BusyLabel>
               : reset
@@ -332,46 +355,19 @@ export function Auth({
           </button>
         </form>
         {mode === 'login' && <Link className="auth-account-link" to={`/register?${new URLSearchParams({ email, returnTo })}`}>New to Pebble? Create an account</Link>}
-        {mode === "login" && (
+        {mode === "login" && google && (
           <>
             <div className="auth-or" aria-hidden="true">or</div>
             <button
               className="auth-google"
-              disabled={action.busy || !supabase}
+              disabled={action.busy}
               onClick={() => {
-                void action.run(async () => {
-                  const result = await supabase!.auth.signInWithOAuth({
-                    provider: "google",
-                    options: { redirectTo: authCallbackUrl(returnTo) },
-                  });
-                  if (result.error)
-                    throw new Error("Google sign-in is unavailable.");
-                });
+                setReturned("");
+                void action.run(() => signInWithGoogle(returnTo));
               }}
             >
               Continue with Google
             </button>
-            {developer && (
-              <div className="auth-dev-section">
-              <p className="auth-dev-label">Local development</p>
-              <button
-                type="button"
-                className="auth-dev-button"
-                disabled={action.busy || !supabase}
-                onClick={() => {
-                  void action.run(async () => {
-                    const { signInDevelopmentUser } =
-                      await import("../auth/developmentLogin");
-                    await signInDevelopmentUser(supabase!, () => alive.current);
-                    if (alive.current) navigate(returnTo, { replace: true });
-                  });
-                }}
-              >
-                 Sign in as dev
-              </button>
-              <p className="auth-demo-note">Local development account. No hosted accounts are changed.</p>
-              </div>
-            )}
           </>
         )}
         {(register || forgot) && <Link className="auth-home-link" to={`/login?${new URLSearchParams({ email, returnTo })}`}>Back to sign in</Link>}
@@ -392,62 +388,12 @@ export function Auth({
   );
 }
 
-export function AuthCallback() {
-  const navigate = useNavigate(),
-    [incoming] = useState(() => new URL(window.location.href)),
-    [status, setStatus] = useState<
-      "pending" | "failure" | "information" | "recovery"
-    >("pending");
-  const completion = useRef<Promise<string> | null>(null);
-  const [failure] = useState(() => callbackFailure(incoming));
-  useEffect(() => {
-    let live = true;
-    window.history.replaceState(window.history.state, "", "/auth/callback");
-    completion.current ??= (async () => {
-      const parsed = parseCallbackGrant(incoming);
-      if (parsed.kind === "information") return "information";
-      if (!supabase) throw new Error("Sign-in unavailable");
-      const grant = parsed.grant;
-      const result =
-        grant.kind === "code"
-          ? await supabase.auth.exchangeCodeForSession(grant.code)
-          : grant.kind === "otp"
-            ? await supabase.auth.verifyOtp({
-                token_hash: grant.token,
-                type: grant.type,
-              })
-            : await supabase.auth.setSession({
-                access_token: grant.access,
-                refresh_token: grant.refresh,
-              });
-      if (result.error || !result.data.session) throw new Error("Invalid link");
-      const verified = await supabase.auth.getUser();
-      if (
-        verified.error ||
-        verified.data.user?.id !== result.data.session.user.id
-      )
-        throw new Error("Invalid identity");
-      const pathname = decodeURIComponent(incoming.pathname).replace(/\/+$/, '').toLowerCase();
-      return parsed.recovery || pathname === "/reset-password"
-        ? "recovery"
-        : (safeReturnTo(incoming.searchParams.get("returnTo")) ?? "/");
-    })();
-    void completion.current
-      .then((destination) => {
-        if (live) {
-          if (destination === "recovery" || destination === "information")
-            setStatus(destination);
-          else navigate(destination, { replace: true });
-        }
-      })
-      .catch(() => {
-        if (live) setStatus("failure");
-      });
-    return () => {
-      live = false;
-    };
-  }, [incoming, navigate]);
-  if (status === "recovery") return <Auth mode="reset" />;
+/** `/auth/reset?token=`: the page a password-reset mail links to. */
+export function ResetPassword() {
+  return <Auth mode="reset" resetToken={useParamOnce("token")} />;
+}
+
+function LinkScreen({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="auth-screen">
       <img
@@ -457,54 +403,132 @@ export function AuthCallback() {
         width="150"
         height="66"
       />
-      <h1>{status === "failure" ? "Link expired" : "Account verification"}</h1>
-      {status === "failure" ? (
-        <>
-          <p className="auth-callback-copy">
-            {failure.code === "otp_expired" || failure.code === "access_denied"
-              ? "This link was already used or has expired."
-              : "This link could not be verified. It may have been used already or expired."}
-          </p>
-          <div className="auth-callback-actions">
-            <Link className="auth-submit" to={`/login?${new URLSearchParams({ returnTo: failure.returnTo })}`}>
-              Sign in
-            </Link>
-            {failure.recovery ? (
-              <Link to={`/auth/forgot-password?${new URLSearchParams({ returnTo: failure.returnTo })}`}>
-                Send a new reset link
-              </Link>
-            ) : (
-              <ResendConfirmation returnTo={failure.returnTo} />
-            )}
-          </div>
-        </>
-      ) : (
-        <p role="status">
-          {status === "information"
-            ? "Check both inboxes to finish confirming your email change."
-            : "Verifying your account…"}
-        </p>
-      )}
+      <h1>{title}</h1>
+      {children}
     </main>
   );
 }
 
-// Supabase reports a used or expired link as error_code (query or hash). A
-// recovery link is only identifiable from the flow we put on its redirect URL.
-function callbackFailure(incoming: URL) {
-  const hash = new URLSearchParams(incoming.hash.slice(1)),
-    read = (key: string) => incoming.searchParams.get(key) ?? hash.get(key) ?? "",
-    code = read("error_code");
-  return {
-    code,
-    recovery:
-      read("flow") === "recovery" ||
-      incoming.pathname.replace(/\/+$/, "").toLowerCase() === "/reset-password",
-    returnTo: safeReturnTo(read("returnTo")) ?? "/",
-  };
+function LinkExpired({ kind }: { kind: "confirm" | "reset" | "email-change" }) {
+  return (
+    <LinkScreen title="Link expired">
+      <p className="auth-callback-copy">This link was already used or has expired.</p>
+      <div className="auth-callback-actions">
+        <Link className="auth-submit" to="/login">
+          Sign in
+        </Link>
+        {kind === "reset" ? (
+          <Link to="/auth/forgot-password">Send a new reset link</Link>
+        ) : kind === "confirm" ? (
+          <ResendConfirmation />
+        ) : (
+          <Link to="/profile?section=account">Start again in Settings</Link>
+        )}
+      </div>
+    </LinkScreen>
+  );
 }
 
-function ResendConfirmation({ returnTo }: { returnTo: string }) {
+// Mail scanners open the links they find, so a link page waits for this button before it calls the API.
+function LinkAction({ label, action, run }: { label: string; action: ReturnType<typeof useAction>; run: () => Promise<void> }) {
+  return (
+    <>
+      <ErrorMessage>{action.error}</ErrorMessage>
+      <div className="auth-callback-actions">
+        <button type="button" className="auth-submit" disabled={action.busy} onClick={() => void action.run(run)}>
+          {action.busy ? <BusyLabel busy>Please wait…</BusyLabel> : label}
+        </button>
+      </div>
+    </>
+  );
+}
+
+/** `/auth/confirm?token=`: the page a confirmation mail links to. */
+export function ConfirmEmail() {
+  const token = useParamOnce("token"),
+    action = useAction(),
+    navigate = useNavigate(),
+    [outcome, setOutcome] = useState<"waiting" | "confirmed" | "expired">(token ? "waiting" : "expired");
+  if (outcome === "expired") return <LinkExpired kind="confirm" />;
+  if (outcome === "confirmed")
+    return (
+      <LinkScreen title="Email confirmed">
+        <p className="auth-callback-copy" role="status">Your email is confirmed. Sign in to continue.</p>
+        <div className="auth-callback-actions">
+          <Link className="auth-submit" to="/login">
+            Sign in
+          </Link>
+        </div>
+      </LinkScreen>
+    );
+  return (
+    <LinkScreen title="Confirm your email">
+      <p className="auth-callback-copy">One more step: confirm that this address is yours to open your Pebble account.</p>
+      <LinkAction
+        label="Confirm email"
+        action={action}
+        run={async () => {
+          try {
+            // The first use of the link signs in. Used again, it confirms nothing new and starts no session.
+            if (await followEmailLink(token)) navigate("/", { replace: true });
+            else setOutcome("confirmed");
+          } catch (failure) {
+            if (!deadLink(failure)) throw failure;
+            setOutcome("expired");
+          }
+        }}
+      />
+    </LinkScreen>
+  );
+}
+
+/** `/auth/email-change?token=&step=current|new`: the page both mails of an email change link to. */
+export function ConfirmEmailChange() {
+  const [search] = useSearchParams(),
+    step = search.get("step"),
+    token = useParamOnce("token"),
+    action = useAction(),
+    [outcome, setOutcome] = useState<"waiting" | "done" | "expired">(
+      token && (step === "current" || step === "new") ? "waiting" : "expired",
+    );
+  if (outcome === "expired") return <LinkExpired kind="email-change" />;
+  if (outcome === "done")
+    return step === "current" ? (
+      <LinkScreen title="Check your new inbox">
+        <p className="auth-callback-copy" role="status">We sent a link to your new address. Open it there to finish the change.</p>
+        <Link to="/">Back to Pebble</Link>
+      </LinkScreen>
+    ) : (
+      <LinkScreen title="Email changed">
+        <p className="auth-callback-copy" role="status">This is now your Pebble email. Use it the next time you sign in.</p>
+        <Link to="/">Back to Pebble</Link>
+      </LinkScreen>
+    );
+  return (
+    <LinkScreen title="Confirm your email change">
+      <p className="auth-callback-copy">
+        {step === "current"
+          ? "Approve the change from your current address. We then send a link to the new one."
+          : "Confirm that this address is yours to make it your Pebble email."}
+      </p>
+      <LinkAction
+        label="Confirm email change"
+        action={action}
+        run={async () => {
+          try {
+            await followEmailLink(token);
+            setOutcome("done");
+          } catch (failure) {
+            if (!deadLink(failure)) throw failure;
+            setOutcome("expired");
+          }
+        }}
+      />
+    </LinkScreen>
+  );
+}
+
+function ResendConfirmation() {
   const action = useAction(),
     [email, setEmail] = useState(""),
     [sent, setSent] = useState(false);
@@ -516,14 +540,7 @@ function ResendConfirmation({ returnTo }: { returnTo: string }) {
       onSubmit={(event) => {
         event.preventDefault();
         void action.run(async () => {
-          if (!supabase) throw new Error("Sign-in is unavailable. Try again later.");
-          const result = await supabase.auth.resend({
-            type: "signup",
-            email,
-            options: { emailRedirectTo: authCallbackUrl(returnTo) },
-          });
-          if (result.error)
-            throw new Error("Could not send a new link. Wait and try again.");
+          await resendConfirmation(email);
           setSent(true);
         });
       }}
@@ -543,7 +560,7 @@ function ResendConfirmation({ returnTo }: { returnTo: string }) {
         disabled={action.busy}
       />
       <ErrorMessage>{action.error}</ErrorMessage>
-      <button className="btn" disabled={action.busy || !supabase}>
+      <button className="btn" disabled={action.busy}>
         {action.busy ? <BusyLabel busy>Please wait…</BusyLabel> : "Resend confirmation"}
       </button>
     </form>

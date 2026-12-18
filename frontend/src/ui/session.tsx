@@ -1,16 +1,32 @@
 import { CurrentContext } from "./current";
 import { useState, type ReactNode } from "react";
-import type { Session } from "@supabase/supabase-js";
 import { Navigate, Outlet, useLocation } from "react-router";
 import { hasBasicProfile } from "../../../shared/account";
 import { AccountContext } from "../auth/account-context";
 import { useUnifiedAccount } from "../auth/useUnifiedAccount";
 import { safeReturnTo } from "../auth/returnTo";
-import { supabase } from "../supabase";
-import { ActionButton, Brand, Modal, ResourceState } from "./common";
+import type { Session } from "../auth/session-store";
+import { signOutOfApp } from "../auth/signOut";
+import { ActionButton, Brand, ErrorMessage, Modal, ResourceState } from "./common";
+import { useAction } from "./hooks";
 import { BootLoading } from './loading/BootLoading';
 import { meetsMinimumAge } from './age-visibility';
 import { DeleteAccountPanel } from '../features/account/DeleteAccountPanel';
+
+// Signing out clears the session, and Private then sends the browser to the sign-in screen.
+function SignOutButton() {
+  const action = useAction();
+  return <>
+    <ErrorMessage>{action.error}</ErrorMessage>
+    <ActionButton
+      secondary
+      disabled={action.busy}
+      onClick={() => { void action.run(signOutOfApp); }}
+    >
+      Sign out
+    </ActionButton>
+  </>;
+}
 
 // Existing auth-screen layout: admission failure retains support and deletion.
 function AdultAdmission() {
@@ -19,7 +35,7 @@ function AdultAdmission() {
     <p>Your saved birthdate does not meet the age requirement. Contact support if it is incorrect.</p>
     <a href="mailto:pebblesupport.help@gmail.com">Contact support</a>
     <ActionButton secondary onClick={() => setDeleting(true)}>Delete account</ActionButton>
-    <ActionButton secondary onClick={() => { void supabase?.auth.signOut({ scope: 'local' }); }}>Sign out</ActionButton>
+    <SignOutButton />
     {deleting && <Modal variant="sheet" title="Delete account" close={() => setDeleting(false)}><DeleteAccountPanel close={() => setDeleting(false)} /></Modal>}
   </main>;
 }
@@ -58,14 +74,7 @@ function AccountLoader({
           error={account.error}
           reload={account.reload}
         />
-        <ActionButton
-          secondary
-          onClick={() => {
-            void supabase?.auth.signOut({ scope: "local" });
-          }}
-        >
-          Sign out
-        </ActionButton>
+        <SignOutButton />
       </main>
     );
    if (account.account.profile?.birthdate && !meetsMinimumAge(account.account.profile.birthdate)) return <AdultAdmission />;

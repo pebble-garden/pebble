@@ -1,11 +1,11 @@
 import { PasswordField } from "./PasswordField";
 import { canShowDating } from './age-visibility'
-import { useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, Navigate, useSearchParams } from "react-router";
 import type { Account } from "../../../shared/account";
 import type { DetailedSettings } from "../../../shared/detailed-settings";
-import { supabase } from "../supabase";
-import { authCallbackUrl, validPassword } from "../auth/credential-policy";
+import { changeEmail, changePassword, signInMethods } from "../auth/auth-client";
+import { validPassword } from "../auth/credential-policy";
 import { useDetailedSettings } from "../features/account/useDetailedSettings";
 import { PushNotificationsToggle } from "../features/account/PushNotificationsToggle";
 import { useAction } from "./hooks";
@@ -128,38 +128,38 @@ function Credentials() {
   const current = useCurrent(),
     action = useAction(),
     [email, setEmail] = useState(""),
+    [currentPassword, setCurrentPassword] = useState(""),
     [password, setPassword] = useState(""),
     [confirmation, setConfirmation] = useState(""),
-    [nonce, setNonce] = useState(""),
     [notice, setNotice] = useState(""),
-    [reauth, setReauth] = useState(false);
-  const methods = useMemo(
-    () => [
-      ...new Set(
-        current.session.user.identities?.map((item) => item.provider) ?? [],
-      ),
-    ],
-    [current.session.user.identities],
-  );
+    [methods, setMethods] = useState<string[] | null>(null),
+    [unavailable, setUnavailable] = useState(false);
+  const address = current.session.user.email;
+  useEffect(() => {
+    let live = true;
+    void signInMethods().then(
+      (found) => { if (live) setMethods(found); },
+      () => { if (live) setUnavailable(true); },
+    );
+    return () => { live = false; };
+  }, []);
+  // An account that only signs in with Google has no password to confirm a change with.
+  const passwordless = methods !== null && !methods.includes("credential");
   return (
     <section className="account-group credential-settings">
-      <details className="account-row-details"><summary className="account-row"><span><b>Email</b><small>{current.session.user.email || "Your account email"}</small></span><Icon name="ChevronRight"/></summary>
+      <details className="account-row-details"><summary className="account-row"><span><b>Email</b><small>{address || "Your account email"}</small></span><Icon name="ChevronRight"/></summary>
       <form
         onSubmit={(event) => {
           event.preventDefault();
+          setNotice("");
           void action.run(async () => {
-            if (!supabase) return;
-            const result = await supabase.auth.updateUser(
-              { email: email.trim() },
-              { emailRedirectTo: authCallbackUrl("/settings") },
-            );
-            if (result.error)
-              throw new Error(
-                "Email change could not be confirmed. Try again after checking your inboxes.",
-              );
+            const next = email.trim();
+            if (next.toLowerCase() === address.toLowerCase())
+              throw new Error("That is already your email.");
+            await changeEmail(next);
             setEmail("");
             setNotice(
-              "Check your old and new inboxes to confirm the email change.",
+              "Check your current inbox to approve the change. We then send a link to the new address.",
             );
           });
         }}
@@ -179,42 +179,39 @@ function Credentials() {
         </fieldset>
       </form>
       </details>
-      <div className="account-row"><span><b>Sign-in methods</b><small>{methods.join(", ") || "Provider information unavailable"}</small></span></div>
+      <div className="account-row"><span><b>Sign-in methods</b><small>{methods === null ? (unavailable ? "Provider information unavailable" : "Loading…") : methods.map((method) => (method === "credential" ? "password" : method)).join(", ") || "Provider information unavailable"}</small></span></div>
       <details className="account-row-details"><summary className="account-row"><span><b>Change password</b><small>Confirm your identity before changing it.</small></span><Icon name="ChevronRight"/></summary>
+      {passwordless ? (
+        <p className="account-note">
+          This account signs in with Google and has no password yet. To set one,{" "}
+          <Link to={`/auth/forgot-password?${new URLSearchParams({ email: address })}`}>send yourself a reset link</Link>.
+        </p>
+      ) : (
       <form
         onSubmit={(event) => {
           event.preventDefault();
+          setNotice("");
           void action.run(async () => {
-            if (!supabase) return;
             if (!validPassword(password) || password !== confirmation)
               throw new Error(
                 "Use 8–128 characters and make sure both passwords match.",
               );
-            const result = await supabase.auth.updateUser({
-              password,
-              ...(reauth ? { nonce } : {}),
-            });
-            if (result.error) {
-              if (
-                [
-                  "reauthentication_needed",
-                  "reauthentication_not_valid",
-                ].includes(result.error.code ?? "")
-              )
-                setReauth(true);
-              throw new Error(
-                "Password change could not be confirmed. Check the verification code or request a new one.",
-              );
-            }
+            await changePassword(currentPassword, password);
+            setCurrentPassword("");
             setPassword("");
             setConfirmation("");
-            setNonce("");
-            setReauth(false);
-            setNotice("Password updated.");
+            setNotice("Password updated. Your other devices are signed out.");
           });
         }}
       >
         <fieldset disabled={action.busy}>
+          <PasswordField
+              label="Current password"
+              autoComplete="current-password"
+              value={currentPassword}
+              onChange={(event) => setCurrentPassword(event.target.value)}
+              required
+            />
           <PasswordField
               label="New password"
               autoComplete="new-password"
@@ -231,35 +228,10 @@ function Credentials() {
               onChange={(event) => setConfirmation(event.target.value)}
               required
             />
-          {reauth && (
-            <>
-              <label>
-                Verification code
-                <input
-                  autoComplete="one-time-code"
-                  required
-                  value={nonce}
-                  onChange={(event) => setNonce(event.target.value)}
-                />
-              </label>
-              <ActionButton
-                secondary
-                onClick={() => {
-                  void action.run(async () => {
-                    const result = await supabase!.auth.reauthenticate();
-                    if (result.error)
-                      throw new Error("Could not send a verification code.");
-                    setNotice("Check your inbox for the verification code.");
-                  });
-                }}
-              >
-                Send verification code
-              </ActionButton>
-            </>
-          )}
           <button className="btn light">Update password</button>
         </fieldset>
       </form>
+      )}
       </details>
       <ErrorMessage>{action.error}</ErrorMessage>
       {notice && <p role="status">{notice}</p>}

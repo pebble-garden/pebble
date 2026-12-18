@@ -1,9 +1,11 @@
-import { supabase } from '../supabase'
 import { unregisterPushToken } from '../platform/push'
+import { signOut } from './auth-client'
 
-// Cleanup needs the current session, but must never prevent an explicit local sign-out.
-export async function signOutLocally() {
-  if (!supabase) throw new Error('Sign-out unavailable')
+/**
+ * Sign-out for the signed-in app. This device's notifications are stopped first, while the
+ * session can still authorize it; that gets three seconds and never prevents the sign-out.
+ */
+export async function signOutOfApp() {
   const controller = new AbortController()
   let timer: ReturnType<typeof setTimeout> | undefined
   try {
@@ -16,6 +18,5 @@ export async function signOutLocally() {
   } finally {
     clearTimeout(timer)
   }
-  const { error } = await supabase.auth.signOut({ scope: 'local' })
-  if (error) throw error
+  await signOut()
 }
