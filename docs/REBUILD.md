@@ -17,16 +17,16 @@ work goes on top of clutter.
 | --- | --- |
 | Supabase | Removed entirely: Auth, Realtime, PostgREST, edge functions, pg_cron, Vault. |
 | Auth | **Better Auth**, replacing the hand-written auth scaffolded in `0932a38`. Email/password (sign-up, confirmation, reset, email change) and Google. Migrated bcrypt hashes keep working through a custom password verify. |
-| Photos | **Garage** (S3-compatible object storage), behind a small storage interface. Not stored in Postgres. |
+| Photos | Stored in **Postgres**, as bytes in a table of the photos module, so a photo and its row change in one transaction and there is one thing to run, replicate and back up. Decided 2026-12-17; it reverses the earlier choice of Garage, and the object store is removed with the photos port. |
 | Database | Postgres 17 + PostGIS. Business logic in TypeScript services, not SQL functions. |
 | ORM | **Drizzle** (was Kysely). All code here is AI-written, so one schema file is the source of truth for tables, types and migrations, instead of hand-kept types next to hand-written migrations. |
 | Local dev, CI, deploy | `compose.yaml` for dev and CI. Production runs the two images it builds, from one Compose stack per machine role in `deploy/` (PEB-34, [DEPLOY.md](DEPLOY.md)). |
-| Hosting | A VPS runs Pangolin in front of the homelab machines. Every machine runs the same stack, with the database replicated between them by consensus. **Open** (PEB-41): the database setup that provides this; see the open questions. |
-| Mobile shell | **Open** (PEB-35): Capacitor vs Expo, decided with both teammates. Blocks only mobile Google sign-in and push, nothing else. |
+| Hosting | A VPS runs Pangolin in front of the homelab machines. Every homelab machine runs the same stack, database included: Postgres replicated under **Patroni with etcd**, with three always-on voters (the two servers and one more always-on machine). Decided 2026-12-17 (PEB-41). The stacks in `deploy/` are being reworked for it. |
+| Mobile shell | **Capacitor stays** (PEB-35, decided 2026-12-17). No Expo migration. Mobile Google sign-in is built on Capacitor, with Custom Tabs and a deep-link return; push stays on FCM. |
 | API shape | Clean, uniform API. The frontend's API clients are rewritten to match; UI stays. |
 | Compatibility | Behavior follows the contract docs **except** where they record a bug; each deliberate change is listed under *Behavior changes* below. |
 | Dropped | Unused routes (legacy queue, `POST /api/connections/:id`, `/api/dining`, listing-compatibility, always-503 conversation routes, unused search-location routes), Active Friends, the event-group queue, Ticketmaster and dining ingestion, `dating_matches`. |
-| Data | Production users and data are migrated: bcrypt hashes, Google identities, ids, garden ledger, photos byte-for-byte (into Garage), search areas with their expiry, and connections that a block ended. [DATA-MIGRATION.md](DATA-MIGRATION.md) maps every old table to its new one. |
+| Data | Production users and data are migrated: bcrypt hashes, Google identities, ids, garden ledger, photos byte-for-byte, search areas with their expiry, and connections that a block ended. [DATA-MIGRATION.md](DATA-MIGRATION.md) maps every old table to its new one. |
 
 ## Stack
 
@@ -44,8 +44,8 @@ work goes on top of clutter.
   with its tables in the same schema.
   Mail via SMTP (nodemailer, already in `backend/src/mail/`). Features read the signed-in
   user only through the auth middleware, so they don't depend on Better Auth directly.
-- **Storage:** Garage, accessed through an S3 client behind a storage interface. One
-  node in dev; replicas on the always-on machines in production (not the desktops).
+- **Photos:** bytes in Postgres, in a table of the photos module, served through the API
+  under the rules for who may see them. No object store.
 - **Realtime:** WebSocket at `/api/realtime`, authenticated with the Better Auth session,
   fed by Postgres `LISTEN/NOTIFY` after commit. Same `changed` / `typing` semantics.
 - **Jobs:** pg-boss (Postgres-backed queue and cron) for push dispatch, SB Engaged
@@ -93,16 +93,19 @@ checks pass.
    `.github/workflows/ci.yml` runs the checks and builds both images. A first deploy half is
    written: the stacks, rollout script and offsite backups in `deploy/`, the release and
    deploy jobs in CI, and the runbook [DEPLOY.md](DEPLOY.md). It has been rehearsed on one
-   machine only, and it assumes one database server and nodes that are always on. Both
-   assumptions are wrong for the intended hosting (see the open questions), so the database
-   stack and the rollout are to be reworked once the database setup is chosen.
+   machine only, and it was built for one database server, a Garage cluster and nodes that
+   are always on. It is being reworked for the hosting decided on 2026-12-17: the same stack
+   on every machine with the database under Patroni and etcd, no Garage, and releases that a
+   machine which was off picks up by itself.
 5. **Better Auth (PEB-36).** Done: Better Auth replaces the hand-written `backend/src/auth/`,
    with email/password and web Google, behind the same auth middleware and mail templates
    (see [backend/README.md](../backend/README.md#auth)), and the frontend signs in, keeps its
    session and calls the API through it (`frontend/src/auth/`). Not yet run on a device: the
-   Android app's bearer-token path. Mobile Google sign-in waits for PEB-35.
-6. **Garage storage (PEB-36).** Done: Garage is in Compose and photos go through the storage
-   interface in `backend/src/storage/`.
+   Android app's bearer-token path. Still to build: mobile Google sign-in, on Capacitor
+   (PEB-35 is decided).
+6. **Photo storage (PEB-36).** Garage and a storage interface were added first. On 2026-12-17
+   photos moved into Postgres, so the object store is removed again together with the photos
+   port (step 7.1).
 7. **Port the domains (PEB-36),** test-first against `docs/contract/`. The shared foundation
    is done: every kept table, the rules more than one domain applies
    (`backend/src/rules/`), locks, revisions, idempotent requests, queued jobs and an empty
@@ -118,35 +121,23 @@ checks pass.
 
    Then remove `@supabase/supabase-js`, the `supabase/` folder, and the `access_token` field
    the frontend's session still carries for clients that are not ported yet.
-8. **Get off GCP (PEB-37).** Maps (MapLibre + Photon) can happen any time; push
-   needs PEB-35.
+8. **Get off GCP (PEB-37).** Maps (MapLibre + Photon) are part of the locations port. Push
+   needs a Firebase project the team owns.
 9. **Remove class and demo leftovers (PEB-38).**
 10. **Frontend dead code and structure (PEB-39).**
 11. **Production data migration and cutover (PEB-40).** Needs a read-only dump of the
     **live** schema first (production was installed from the legacy bigint bundle,
     not only from migrations).
 
-In parallel: **decide the mobile shell (PEB-35)** with both teammates. It gates only
-mobile Google sign-in (step 5) and push (steps 7.6 and 8).
-
 ## Open questions
 
-- **Mobile shell** (PEB-35): Capacitor or Expo. Better Auth has an Expo plugin; on
-  Capacitor it would use the bearer plugin plus Custom Tabs and a deep-link return.
-- **Hosting** (PEB-34, PEB-41): every homelab machine is to run the same stack, with the
-  database replicated between them by consensus. Still to decide:
-  - The database setup. Postgres has no consensus mode of its own. Postgres under Patroni
-    with etcd keeps PostGIS, pg-boss and `LISTEN/NOTIFY`, which this backend relies on, and
-    needs three voting machines that are always on.
-  - How a machine that was off catches up to the current release before it serves traffic.
-    The rollout in `deploy/` pushes over SSH and stops when a machine cannot be reached.
-  - Whether photos stay in Garage or move into the replicated database.
-  - Docker or Podman on every machine, the offsite backup target (Backblaze B2 or
-    Cloudflare R2), and the trusted proxy hop count for Pangolin → Newt → nginx. Each of
-    these is one value, listed at the top of [DEPLOY.md](DEPLOY.md).
+- **iOS:** finish it or drop it. Only the Android project exists.
+- **Hosting values** (PEB-34): Docker or Podman on every machine, the offsite backup target
+  (Backblaze B2 or Cloudflare R2), and the trusted proxy hop count for Pangolin → Newt →
+  nginx. Each is one value, listed at the top of [DEPLOY.md](DEPLOY.md).
 
-  `deploy/` holds the earlier design until then: one database server, and nodes that are
-  always on.
+  `deploy/` holds the earlier design until its rework is merged: one database server, a
+  Garage cluster, and nodes that are always on.
 
 ## Behavior changes from the old backend
 
