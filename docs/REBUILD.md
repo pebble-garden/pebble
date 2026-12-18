@@ -119,8 +119,10 @@ checks pass.
    5. Connections, messaging (with realtime)
    6. Events, event picks, push, SB Engaged ingestion
 
-   Then remove `@supabase/supabase-js`, the `supabase/` folder, and the `access_token` field
-   the frontend's session still carries for clients that are not ported yet.
+   All six are ported and merged, and the frontend no longer has `@supabase/supabase-js`, the
+   `supabase/` folder or the session's `access_token`. Every screen was walked in a browser
+   against the new API with made-up users on 2026-12-18 (web and mobile entries; not yet the
+   Android app).
 8. **Get off GCP (PEB-37).** Maps (MapLibre + Photon) are part of the locations port. Push
    needs a Firebase project the team owns.
 9. **Remove class and demo leftovers (PEB-38).**
@@ -407,3 +409,8 @@ Integration across the domains:
 - **Friends and Dating claim their search area through the locations module**, which answers 400
   `search_area_unavailable` for an area that is not the user's, was chosen for the other mode or
   is no longer usable, and holds it so the purge cannot delete it before the save commits.
+
+- **Delete account is in Settings**, under Account & security, as the legal copy says. It used to
+  be reachable only from the under-18 screen.
+- **Weekly free times** are edited in Profile → Interests and in the availability dialog, and save
+  with their own button on `PUT /api/schedule/windows`, apart from the profile save.
