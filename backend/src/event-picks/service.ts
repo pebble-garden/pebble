@@ -1,35 +1,17 @@
-import { and, asc, eq, or, sql, type SQL } from 'drizzle-orm'
-import { conversations } from '../conversations/schema.js'
+import { and, asc, eq, sql, type SQL } from 'drizzle-orm'
+import { conversationPeer } from '../conversations/service.js'
 import { datingProfiles } from '../dating/schema.js'
 import type { Queryable } from '../db/index.js'
 import { events } from '../events/schema.js'
 import { eventColumns, takingPlace } from '../events/service.js'
 import { friendsPreferences } from '../friends/schema.js'
-import { notFound } from '../http/errors.js'
 import { profileInterests } from '../profile/schema.js'
-import { contactAllowed } from '../rules/connections.js'
 import { milesBetween } from '../rules/distance.js'
 import { hasSearchArea, searchPoint, type DiscoveryMode } from '../rules/location.js'
 import { EVENT_PICKS_VERSION, rankEventPicks } from './scoring.js'
 
 /** How many events a ranking reads at most: the soonest ones. */
 const POOL_SIZE = 200
-
-/**
- * The other person of a chat the viewer is in. 404 when there is no such chat for the viewer or
- * the two may not reach each other, without saying which.
- */
-async function peerOf(db: Queryable, viewerId: string, conversationId: string) {
-  const [chat] = await db
-    .select({
-      peerId: sql<string>`case when ${conversations.userA} = ${viewerId}::uuid then ${conversations.userB} else ${conversations.userA} end`,
-      open: contactAllowed(conversations.userA, conversations.userB),
-    })
-    .from(conversations)
-    .where(and(eq(conversations.id, conversationId), or(eq(conversations.userA, viewerId), eq(conversations.userB, viewerId))))
-  if (!chat?.open) throw notFound('not_found', 'This conversation is unavailable.')
-  return chat.peerId
-}
 
 interface Area {
   mode: DiscoveryMode
@@ -69,9 +51,10 @@ const inside = (distance: SQL<number | null>, area: Area | null) => (area ? sql`
  * each with the interest that suggests it. Events are those taking place and starting within two
  * weeks; one with a known place must lie inside the search area of each person who has one.
  * The answer carries an event's public fields only: no distance, radius or interest list.
+ * 404 unless the chat is the viewer's and the two are in contact, as for everything in a chat.
  */
 export async function pickEvents(db: Queryable, viewerId: string, conversationId: string) {
-  const peerId = await peerOf(db, viewerId, conversationId)
+  const peerId = await conversationPeer(db, viewerId, conversationId)
   const [viewerArea, peerArea, viewerInterests, peerInterests] = await Promise.all([
     areaOf(db, viewerId), areaOf(db, peerId), interestsOf(db, viewerId), interestsOf(db, peerId),
   ])

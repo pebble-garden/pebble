@@ -13,7 +13,7 @@ const h = createHarness()
 const f = createFixtures(h)
 
 const inHours = (hours: number) => new Date(Date.now() + hours * 60 * 60 * 1000)
-const UNAVAILABLE = { error: { code: 'not_found', message: 'This conversation is unavailable.' } }
+const UNAVAILABLE = { error: { code: 'not_found', message: 'This conversation or connection is unavailable.' } }
 
 let nextExternalId = 0
 /** A concert two days ahead, with no place, unless told otherwise. */
