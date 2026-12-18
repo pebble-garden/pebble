@@ -1,6 +1,5 @@
 import { z } from 'zod'
 import { RequestIdSchema, TimestampSchema, UuidSchema } from './api.js'
-import { FriendsLabelSchema } from './friends-search-preferences.js'
 
 // The contract of `/api/locations`: the area a user searches around in Friends or in Dating, and
 // the lookups the area picker uses to name one.
@@ -74,8 +73,3 @@ export type Point = z.infer<typeof PointSchema>
 export type GeocodedPlace = z.infer<typeof GeocodedPlaceSchema>
 export type CreateSearchLocation = z.infer<typeof CreateSearchLocationSchema>
 export type SearchLocation = z.infer<typeof SearchLocationSchema>
-
-const id = z.uuid().transform(value => value.toLowerCase())
-export const SearchLocationReceiptSchema = z.object({ id, mode: SearchModeSchema, source: z.enum(['home', 'temporary']), areaLabel: FriendsLabelSchema,
-  method: z.enum(['geocoded-area', 'device-reported', 'selected-area']), expiresAt: z.iso.datetime({ offset: true }), usable: z.boolean() }).strict()
-export type SearchLocationReceipt = z.infer<typeof SearchLocationReceiptSchema>
