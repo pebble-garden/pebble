@@ -10,15 +10,15 @@ const nothing = z.null()
 // asserting "opening a screen sends no writes" would have to account for.
 const automated = () => typeof navigator !== 'undefined' && navigator.webdriver === true
 
-// Records time in the app. A beat is only sent while the page is visible and
-// the user is signed in; the server credits at most 65 seconds per beat.
-export function useUsageHeartbeat(accessToken: string | undefined) {
+// Records the signed-in user's time in the app. A beat is only sent while the page is
+// visible; the API credits at most 65 seconds per beat.
+export function useUsageHeartbeat(userId: string) {
   useEffect(() => {
-    if (!accessToken || automated()) return
+    if (automated()) return
     let timer: ReturnType<typeof setInterval> | undefined
     const beat = () => {
       if (document.visibilityState !== 'visible') return
-      void authorizedRequest('/api/usage/heartbeat', nothing, { method: 'POST' }).catch(() => undefined)
+      void authorizedRequest('/api/usage/heartbeat', nothing, { method: 'POST', expectedUserId: userId }).catch(() => undefined)
     }
     const sync = () => {
       clearInterval(timer)
@@ -28,7 +28,7 @@ export function useUsageHeartbeat(accessToken: string | undefined) {
     sync()
     document.addEventListener('visibilitychange', sync)
     return () => { clearInterval(timer); document.removeEventListener('visibilitychange', sync) }
-  }, [accessToken])
+  }, [userId])
 }
 
 // Counts one profile opened by the signed-in user. Fire-and-forget.

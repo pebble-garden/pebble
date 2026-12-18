@@ -1,26 +1,10 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
-import { z } from 'zod'
+import { MAX_PAGE_SIZE, type Page } from '../../../shared/api'
+import { MyUsageSchema, UsageSummarySchema, UsageUsersSchema, type MyUsage, type UsageSummary, type UsageUser } from '../../../shared/usage'
 import { authErrorCode, signIn, signOut } from '../auth/auth-client'
 import { ApiRequestError, authorizedRequest } from '../auth/authorizedRequest'
 import { useSession } from '../auth/useSession'
 import './dashboard.css'
-
-const Count = z.number().int().nonnegative()
-const SummarySchema = z.object({
-  generatedAt: z.string(),
-  totalUsers: Count, onlineNow: Count, activeToday: Count, active7d: Count, active30d: Count,
-  minutesTotal: Count, profileOpensTotal: Count, messagesTotal: Count, messages24h: Count, messages7d: Count,
-  series: z.array(z.object({ day: z.string(), activeUsers: Count, minutes: Count, profileOpens: Count })),
-})
-const UserSchema = z.object({
-  id: z.string(), username: z.string(), displayName: z.string(), avatarUrl: z.string().nullable(),
-  joinedAt: z.string(), lastSeen: z.string().nullable(), online: z.boolean(),
-  minutesUsed: Count, daysActive: Count, profileOpens: Count, messagesSent: Count, messagesReceived: Count,
-  hasUploadedPhoto: z.boolean(),
-})
-const UsersSchema = z.object({ users: z.array(UserSchema) })
-type Summary = z.infer<typeof SummarySchema>
-type User = z.infer<typeof UserSchema>
 
 const number = new Intl.NumberFormat('en-US')
 function duration(minutes: number) {
@@ -56,43 +40,36 @@ function Bars<T extends { day: string }>({ series, pick, label }: { series: T[];
   </figure>
 }
 
-function Avatar({ user }: { user: User }) {
-  const [blob, setBlob] = useState<string | null>(null)
+function Avatar({ user }: { user: UsageUser }) {
+  const [photo, setPhoto] = useState<string | null>(null)
   useEffect(() => {
-    if (!user.hasUploadedPhoto) return
+    if (!user.hasPhoto) return
     let url: string | null = null
     const controller = new AbortController()
-    authorizedRequest(`/api/usage/admin/photo/${user.id}`, 'blob', { signal: controller.signal })
-      .then(file => { url = URL.createObjectURL(file); setBlob(url) })
+    authorizedRequest(`/api/usage/admin/users/${user.id}/photo`, 'blob', { signal: controller.signal })
+      .then(file => { url = URL.createObjectURL(file); setPhoto(url) })
       .catch(() => undefined)
     return () => { controller.abort(); if (url) URL.revokeObjectURL(url) }
-  }, [user.id, user.hasUploadedPhoto])
-  const src = blob ?? user.avatarUrl
+  }, [user.id, user.hasPhoto])
   const initials = user.displayName.trim().slice(0, 1).toUpperCase() || '?'
-  return <span className="dash-avatar">{src ? <img src={src} alt="" referrerPolicy="no-referrer" loading="lazy" /> : <span aria-hidden="true">{initials}</span>}{user.online && <i title="Online now" />}</span>
+  return <span className="dash-avatar">{photo ? <img src={photo} alt="" loading="lazy" /> : <span aria-hidden="true">{initials}</span>}{user.online && <i title="Online now" />}</span>
 }
 
-type SortKey = 'lastSeen' | 'displayName' | 'minutesUsed' | 'daysActive' | 'messagesSent' | 'messagesReceived' | 'profileOpens'
+type SortKey = 'lastSeenAt' | 'displayName' | 'minutesUsed' | 'daysActive' | 'messagesSent' | 'messagesReceived' | 'profileOpens'
 const columns: { key: SortKey; label: string; numeric?: boolean }[] = [
-  { key: 'displayName', label: 'Person' }, { key: 'lastSeen', label: 'Last seen' },
+  { key: 'displayName', label: 'Person' }, { key: 'lastSeenAt', label: 'Last seen' },
   { key: 'minutesUsed', label: 'Time used', numeric: true }, { key: 'daysActive', label: 'Days active', numeric: true },
   { key: 'messagesSent', label: 'Sent', numeric: true }, { key: 'messagesReceived', label: 'Received', numeric: true },
   { key: 'profileOpens', label: 'Profile opens', numeric: true },
 ]
 
-const MySchema = z.object({
-  minutesUsed: Count, daysActive: Count, profileOpens: Count, messagesSent: Count, messagesReceived: Count,
-  lastSeen: z.string().nullable(),
-  series: z.array(z.object({ day: z.string(), minutes: Count, profileOpens: Count })),
-})
-
 // Only ever the signed-in person's own numbers: the server reads the ID from their session.
 function MyStats() {
-  const [mine, setMine] = useState<z.infer<typeof MySchema> | null>(null)
+  const [mine, setMine] = useState<MyUsage | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     let live = true
-    const load = () => authorizedRequest('/api/usage/me', MySchema)
+    const load = () => authorizedRequest('/api/usage', MyUsageSchema)
       .then(data => { if (live) { setMine(data); setFailed(false) } })
       .catch(error => { console.error('Dashboard my stats failed', error); if (live) setFailed(true) })
     void load()
@@ -112,7 +89,7 @@ function MyStats() {
         <Stat label="Messages sent" value={mine.messagesSent} />
         <Stat label="Messages received" value={mine.messagesReceived} />
         <Stat label="Profiles opened" value={mine.profileOpens} />
-        <Stat label="Last active" value={0} text={ago(mine.lastSeen)} />
+        <Stat label="Last active" value={0} text={ago(mine.lastSeenAt)} />
       </div>
       <div className="dash-charts">
         <Bars series={mine.series} pick={day => day.minutes} label="Your minutes per day" />
@@ -144,22 +121,41 @@ function AdminSignIn() {
   </form>
 }
 
+// Everyone who has a profile. The API hands them out a page at a time; the table sorts and searches all of them.
+async function readUsers() {
+  const users: UsageUser[] = []
+  let cursor: string | null = null
+  do {
+    const query = new URLSearchParams({ limit: String(MAX_PAGE_SIZE), ...(cursor ? { cursor } : {}) })
+    const page: Page<UsageUser> = await authorizedRequest(`/api/usage/admin/users?${query}`, UsageUsersSchema)
+    users.push(...page.items)
+    cursor = page.nextCursor
+  } while (cursor)
+  return users
+}
+
 function AdminUsers() {
-  const [users, setUsers] = useState<User[] | null>(null)
+  const [users, setUsers] = useState<UsageUser[] | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'denied' | 'error'>('loading')
   const [query, setQuery] = useState('')
-  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'lastSeen', desc: true })
+  const [sort, setSort] = useState<{ key: SortKey; desc: boolean }>({ key: 'lastSeenAt', desc: true })
   const [attempt, setAttempt] = useState(0)
   useEffect(() => {
     let live = true
-    const load = () => authorizedRequest('/api/usage/admin/users', UsersSchema)
-      .then(data => { if (live) { setUsers(data.users); setState('ready') } })
+    const load = () => readUsers()
+      .then(data => { if (live) { setUsers(data); setState('ready') } })
       .catch(error => {
+        // Who is no admin now is none for as long as this page is open: it stops asking.
+        if (error instanceof ApiRequestError && error.code === 'not_admin') {
+          clearInterval(timer)
+          if (live) setState('denied')
+          return
+        }
         console.error('Dashboard users failed', error)
-        if (live) setState(error instanceof ApiRequestError && (error.status === 401 || error.status === 403) ? 'denied' : 'error')
+        if (live) setState('error')
       })
-    void load()
     const timer = setInterval(() => { if (document.visibilityState === 'visible') void load() }, 30_000)
+    void load()
     return () => { live = false; clearInterval(timer) }
   }, [attempt])
 
@@ -189,12 +185,12 @@ function AdminUsers() {
     <div className="dash-table-wrap">
       <table className="dash-table">
         <thead><tr>{columns.map(column => <th key={column.key} className={column.numeric ? 'num' : undefined} aria-sort={sort.key === column.key ? (sort.desc ? 'descending' : 'ascending') : 'none'}>
-          <button type="button" onClick={() => setSort(current => ({ key: column.key, desc: current.key === column.key ? !current.desc : column.numeric === true || column.key === 'lastSeen' }))}>
+          <button type="button" onClick={() => setSort(current => ({ key: column.key, desc: current.key === column.key ? !current.desc : column.numeric === true || column.key === 'lastSeenAt' }))}>
             {column.label}{sort.key === column.key ? (sort.desc ? ' ↓' : ' ↑') : ''}
           </button></th>)}</tr></thead>
         <tbody>{rows.map(user => <tr key={user.id}>
           <td><div className="dash-person"><Avatar user={user} /><div><b>{user.displayName}</b><small>@{user.username}</small></div></div></td>
-          <td>{user.online ? <span className="dash-online">Online now</span> : ago(user.lastSeen)}</td>
+          <td>{user.online ? <span className="dash-online">Online now</span> : ago(user.lastSeenAt)}</td>
           <td className="num">{duration(user.minutesUsed)}</td>
           <td className="num">{number.format(user.daysActive)}</td>
           <td className="num">{number.format(user.messagesSent)}</td>
@@ -209,7 +205,7 @@ function AdminUsers() {
 
 export default function Dashboard() {
   const { session, ready } = useSession()
-  const [summary, setSummary] = useState<Summary | null>(null)
+  const [summary, setSummary] = useState<UsageSummary | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
     document.title = 'Pebble · Dashboard'
@@ -220,7 +216,7 @@ export default function Dashboard() {
   }, [])
   useEffect(() => {
     let live = true
-    const load = () => authorizedRequest('/api/usage/summary', SummarySchema)
+    const load = () => authorizedRequest('/api/usage/summary', UsageSummarySchema)
       .then(data => { if (live) { setSummary(data); setFailed(false) } })
       .catch(() => { if (live) setFailed(true) })
     void load()

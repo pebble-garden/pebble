@@ -1,28 +1,12 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { useLayoutEffect } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { emptyDetailedSettings } from '../../../shared/detailed-settings'
-import { useDetailedSettings } from '../../src/features/account/useDetailedSettings'
 import { useDatingPreferences } from '../../src/features/matchmaking/useDatingPreferences'
 import { useFriendsPreferences } from '../../src/features/matchmaking/useFriendsPreferences'
-import { detailedSettingsFixture } from './detailed-settings-fixture'
 import { datingUiFixture } from './dating-ui-fixture'
 import { friendsPreferencesFixture } from './friends-preferences-fixture'
 
 const resources = [
-  {
-    name: 'detailed settings',
-    setup() {
-      const fixture = detailedSettingsFixture()
-      return {
-        fixture,
-        useResource(owner: string, token: string, busy: boolean) {
-          const resource = useDetailedSettings(owner, token, busy)
-          return { canWrite: resource.canWrite, save: () => resource.save({ expectedRevision: 0, settings: { ...emptyDetailedSettings(), messages: true } }) }
-        },
-      }
-    },
-  },
   {
     name: 'Dating preferences',
     setup() {

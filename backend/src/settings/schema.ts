@@ -16,7 +16,6 @@ export const settings = pgTable('settings', {
   location: boolean('location').notNull().default(false),
   // Notification categories.
   messages: boolean('messages').notNull().default(false),
-  plans: boolean('plans').notNull().default(false),
   matches: boolean('matches').notNull().default(false),
   // Per-mode discovery switches.
   friendsDiscovery: boolean('friends_discovery').notNull().default(true),

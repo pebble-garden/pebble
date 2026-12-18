@@ -250,6 +250,7 @@ any change in front of nginx, such as putting Cloudflare before Pangolin.
 | `S3_REGION`, `S3_BUCKET` | `garage`, `pebble` |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | `garage key create pebble-api` |
 | `PHOTON_URL` | Optional: the base URL of a [Photon](https://github.com/komoot/photon) geocoder, which the area picker's place search asks. Unset: the public `https://photon.komoot.io`, free under a fair-use policy and without a guarantee. The nodes call it over HTTPS |
+| `DASHBOARD_ADMIN_USER_IDS` | The `users.id` of each person who may see everyone's activity on `/dashboard`, separated by commas. Empty: nobody |
 
 ### Database server: `deploy/db/.env`
 

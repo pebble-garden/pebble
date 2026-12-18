@@ -1,4 +1,4 @@
-import { useRef, type ReactNode } from 'react'
+import { useRef } from 'react'
 import { useLocation, useNavigate } from 'react-router'
 import { getLocalDevelopmentEnvironment, isLocalDevelopment } from '../auth/localDevelopment'
 
@@ -10,7 +10,7 @@ const legalViews = [
   { group: 'Legal', pages: [['Privacy', '/privacy'], ['Terms', '/terms'], ['Cookies', '/cookies']] },
 ]
 
-export default function DevelopmentNavigator({ product = 'mobile', children }: { product?: 'web' | 'mobile'; children?: ReactNode }) {
+export default function DevelopmentNavigator({ product = 'mobile' }: { product?: 'web' | 'mobile' }) {
   const views = [...(product === 'web' ? [{ group: 'Web', pages: [['Landing page', '/'], ['Guest events', '/explore']] }] : mobileViews), ...legalViews]
   const navigate = useNavigate()
   const { pathname } = useLocation()
@@ -47,7 +47,6 @@ export default function DevelopmentNavigator({ product = 'mobile', children }: {
             </optgroup>)}
           </select>
           {product === 'mobile' && <small className="devhint">Private views require sign-in. This navigator does not bypass account setup.</small>}
-          {children}
           <div className="devquick">
             {views[0].pages.map(([label, path]) => <button key={path} type="button" onClick={() => jump(path)}>{label}</button>)}
           </div>

@@ -12,7 +12,7 @@ import type { DiscoveryPerson } from './useDiscoveryDeck'
 import { useAction, useLoad } from './hooks'
 import { ActionButton, ErrorMessage, Icon, Modal, ResourceState } from './common'
 import { useCurrent } from './current'
-import { useDetailedSettings } from '../features/account/useDetailedSettings'
+import { useSettings } from '../features/account/useSettings'
 import { DatingPreferencesPanel, FriendsPreferencesPanel } from './Preferences'
 import { SafetyActions } from './Safety'
 import { matchingClient } from './matching-client'
@@ -265,16 +265,16 @@ function Feed({token,mode,enabled,visible,revision,allowance,refreshStatus,openF
 function Friends({token,revision,allowance,visible,openFilters}:{token:string;revision:string;allowance:RequestAllowanceControl;visible:boolean;openFilters:()=>void}){
  const [setup,setSetup]=useState(false),current=useCurrent()
  const status=useLoad(useCallback(signal=>{void revision;return matchingClient(token).friendsStatus(signal)},[token,revision]))
- const detailed=useDetailedSettings(current.session.user.id,token,current.busy),settings=detailed.snapshot
+ const saved=useSettings(current.session.user.id),settings=saved.settings
  // The status RPC reports discovery_off for a missing photo/interest/setup too; only trust it when a switch is really off.
- const switchOff=!!settings&&(settings.settings.friendsDiscovery===false||settings.masters?.discoverable===false)
+ const switchOff=!!settings&&(!settings.friendsDiscovery||!settings.discoverable)
  const reason=status.value?.reason==='discovery_off'&&settings&&!switchOff?'profile':status.value?.reason
  const guidance=reason==='age'?{title:'Friends discovery is for ages 18–99.',text:'Your saved birthdate is outside the supported age range.',label:'Review birthdate',to:'/profile?section=basics'}
   :reason==='discovery_off'?{title:'Friends discovery is paused.',text:'Turn on Friends discovery when you’re ready.',label:'Discovery settings',to:'/profile?section=discovery'}
   :reason==='location'?{title:'Confirm your Friends search area.',text:'Your saved search area has expired or changed.',label:'Review Friends setup'}
   :{title:'Set up Friends matchmaking.',text:'Add a photo and an interest, then confirm where you’d like to meet people.',label:'Set up Friends'}
   return <><ResourceState loading={status.loading} error={status.error} reload={status.reload} skeleton={<PageSkeleton view="discover" label="Checking Friends setup"/>}/>
-  {status.value&&!status.value.eligible&&!(status.value.reason==='discovery_off'&&detailed.loading&&!settings)&&<section className="friends-waiting"><Icon name="Friends"/><h2>{guidance.title}</h2><p>{guidance.text}</p>{guidance.to?<Link className="btn light" to={guidance.to}>{guidance.label}</Link>:<ActionButton onClick={()=>setSetup(true)}>{guidance.label}</ActionButton>}</section>}
+  {status.value&&!status.value.eligible&&!(status.value.reason==='discovery_off'&&saved.loading&&!settings)&&<section className="friends-waiting"><Icon name="Friends"/><h2>{guidance.title}</h2><p>{guidance.text}</p>{guidance.to?<Link className="btn light" to={guidance.to}>{guidance.label}</Link>:<ActionButton onClick={()=>setSetup(true)}>{guidance.label}</ActionButton>}</section>}
  <Feed visible={visible} allowance={allowance} token={token} openFilters={openFilters} mode="Friends" enabled={status.value?.eligible===true} revision={revision} refreshStatus={status.reload}/>
  {setup&&<MatchingSetup mode="friends" close={()=>{setSetup(false);status.reload()}} done={()=>{setSetup(false);status.reload()}}/>}</>
 }

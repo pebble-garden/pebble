@@ -444,7 +444,7 @@ describe('a notification that still has a point is sent', () => {
 
   it('to a user who saved settings and left notifications on, whatever the categories say', async () => {
     const { to, token } = await unreadChat()
-    await f.saveSettings(to, { notifications: true, messages: false, plans: false, matches: false })
+    await f.saveSettings(to, { notifications: true, messages: false, matches: false })
     await expectSent(token)
   })
 

@@ -226,7 +226,7 @@ One row per user who has a row in `public.account_settings` or `public.detailed_
 | Column | Source |
 | --- | --- |
 | `notifications`, `availability`, `discoverable`, `location` | The same keys of `account_settings.settings`, when it is exactly those four booleans |
-| `messages`, `plans`, `matches` | The same keys of `detailed_settings.settings`; the column default when the user has no row there |
+| `messages`, `matches` | The same keys of `detailed_settings.settings`; the column default when the user has no row there |
 | `friends_discovery`, `dating_discovery` | `detailed_settings.settings.friendsDiscovery`, `.datingDiscovery`; the column default when there is no row |
 | `revision` | `detailed_settings.revision`; 1 when the user has no row there |
 | `updated_at` | `account_settings.updated_at` |
@@ -241,7 +241,8 @@ keeps them hidden until they choose otherwise:
 - a user whose `profiles.is_active` is false: `discoverable` false.
 
 Dropped: `account_settings.preferences` (`intents`, `usual`, `distance`, `group`), which only
-the legacy discoverability rule read, and `account_settings.completed`, which nothing read.
+the legacy discoverability rule read, `account_settings.completed`, which nothing read, and
+`detailed_settings.settings.plans`, the notification switch of event groups, which went with them.
 
 ### `garden_wallets` and `garden_ledger`
 

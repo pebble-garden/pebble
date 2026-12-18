@@ -27,6 +27,8 @@ const schema = z.object({
   PHOTON_URL: z.string().optional().transform(value => value || 'https://photon.komoot.io').pipe(z.url()),
   // The key file of a Firebase service account, as JSON. Without it no push notification is sent.
   FCM_SERVICE_ACCOUNT_JSON: z.string().optional(),
+  // The users who may see everyone's activity on the usage dashboard. Unset: nobody.
+  DASHBOARD_ADMIN_USER_IDS: list.pipe(z.array(z.uuid().toLowerCase())),
 })
 
 export type Env = z.infer<typeof schema>

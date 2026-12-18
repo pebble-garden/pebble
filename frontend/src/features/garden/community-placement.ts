@@ -14,6 +14,11 @@ export const defaultPlacements: Record<MovableId, [number, number, number]> = {
   amethyst: [650, 550, 92], 'rose-quartz': [750, 600, 92], aquamarine: [650, 700, 92], pyrite: [800, 700, 92],
   garnet: [475, 651, 92], sapphire: [793, 777, 92], emerald: [788, 491, 92], citrine: [626, 827, 92],
 }
+/** Where an item stands: where its owner put it, or else its place in the artwork. */
+export function placeOf(positions: Positions, id: MovableId): Position {
+  const [x, y] = defaultPlacements[id]
+  return positions[id] ?? (id === 'pebble' ? { x: 724, y: 610 } : { x, y })
+}
 // The cave is an open shelter. Sort at its back wall so occupants stay visible
 // and receive pointer hits before the floor underneath them.
 export function gardenItemDepth(id: MovableId, y: number) {
