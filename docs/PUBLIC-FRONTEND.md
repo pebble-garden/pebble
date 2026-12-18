@@ -59,13 +59,6 @@ app Community, mutate state, or imply real account activity. It pauses offscreen
 The page's motion control pauses both scenes. Reduced motion stops animation and
 shows a completed Community illustration. No animation timers or React frame loops.
 
-An optional Vite asset glob detects `frontend/src/assets/public/community-demo.mp4`.
-When available, it replaces the illustration with a muted inline looping video;
-reduced motion, manual pause and offscreen visibility all stop playback. Video
-errors return to the illustration; blocked autoplay offers a play button.
-See `frontend/src/assets/public/README.md` for export specifications and exact replacement
-steps. No real recording is supplied yet.
-
 Visual review captures: `output/marketing-motion-review/` includes mobile,
 1280px, 1440px and 2560px layouts, individual pouch landing/personality frames,
 and reduced motion. The focused motion check is `e2e/marketing-motion.spec.ts`.

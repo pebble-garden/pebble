@@ -7,7 +7,7 @@
 :root .auth-form-wrap h1 { margin-bottom: 10px; text-align: center; font-size: 28px; font-weight: 800; }
 :root .auth-form-wrap .auth-introduction { margin: 0 0 6px; text-align: center; font-size: 15px; }
 :root .auth-form-wrap h1 + form { margin-top: 18px; }
-:root .auth-form-wrap :is(.auth-submit, .auth-google, .auth-dev-button) { min-height: 52px; border-radius: var(--pill); font-size: 15px; font-weight: 700; }
+:root .auth-form-wrap :is(.auth-submit, .auth-google) { min-height: 52px; border-radius: var(--pill); font-size: 15px; font-weight: 700; }
 :root .auth-form-wrap .auth-google { background: var(--surface); box-shadow: var(--shadow-card); border: 0; }
 :root .auth-account-link { font-size: 14px; font-weight: 600; color: var(--green); }
 :root main.onboarding > h1 { font-size: 30px; font-weight: 800; }
