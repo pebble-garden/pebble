@@ -388,3 +388,22 @@ Account, profile and photos ([contract/account-profile.md](contract/account-prof
   same transaction as the rest, since there is no object to clean up afterwards.
 - **Account settings and the weekly availability** are no longer edited from the profile:
   settings live on `/api/settings`, and free times on `/api/schedule`.
+
+Integration across the domains:
+
+- **One audience for a name, a profile and photos** ([contract/matchmaking-safety.md](contract/matchmaking-safety.md)
+  §2.1; [contract/account-profile.md](contract/account-profile.md) §3.6): the person
+  themself, their contacts, the other side of a waiting request while both are discoverable,
+  and anyone Friends or Dating may show them to right now. A block either way hides all of it.
+  Discovery cards carry the person's name, and `GET /api/profiles/:userId` answers for them.
+- **Card interests** list the ranked ones first and then the rest in the order they were added
+  (was byte order).
+- **Message bodies and photo captions** refuse a NUL or half a surrogate pair, and count length
+  in characters, so an emoji counts once ([contract/social-events.md](contract/social-events.md)
+  §1.4 M4). Every stored text uses the one rule in `shared/text.ts`.
+- **A request whose own account is deleted while it runs** answers 401 instead of 500.
+- **A ban always has an end** ([contract/platform-auth.md](contract/platform-auth.md) §7.6): the
+  database refuses `banned_until = 'infinity'`, so the API and the rules agree on who is banned.
+- **Friends and Dating claim their search area through the locations module**, which answers 400
+  `search_area_unavailable` for an area that is not the user's, was chosen for the other mode or
+  is no longer usable, and holds it so the purge cannot delete it before the save commits.
