@@ -9,6 +9,8 @@ vi.mock('../../src/auth/auth-client', async importOriginal => ({ ...await import
 vi.mock('../../src/ui/current', () => ({ useCurrent: () => ({ account: null, busy: false, session: { user: { id: 'owner', email: 'owner@example.test' } } }) }))
 
 beforeEach(() => {
+  HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
+  HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
   auth.signInMethods.mockReset().mockResolvedValue(['credential'])
   auth.changeEmail.mockReset().mockResolvedValue(undefined)
   auth.changePassword.mockReset().mockResolvedValue(undefined)
@@ -91,4 +93,13 @@ it('sends an account that only signs in with Google to the reset link', async ()
   expect(screen.queryByLabelText('Current password')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Update password', hidden: true })).toBeNull()
   expect(screen.getByText('google')).toBeTruthy()
+})
+
+it('opens the account deletion confirmation from Account & security', async () => {
+  open()
+  fireEvent.click(screen.getByRole('button', { name: /^Delete account/ }))
+  expect(await screen.findByRole('dialog', { name: 'Delete account' })).toBeTruthy()
+  expect((screen.getByRole('button', { name: 'Delete my account' }) as HTMLButtonElement).disabled).toBe(true)
+  press('Keep my account')
+  await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Delete account' })).toBeNull())
 })
