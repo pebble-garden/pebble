@@ -337,3 +337,20 @@ Events, event picks and push ([contract/social-events.md](contract/social-events
   has a point when it is sent (a block, notifications off, a ban, a withdrawn request, a message
   already read) is dropped. `dating_match` notifications are gone.
 - **The push setting** says "messages, connection requests and accepted requests".
+
+Settings, the Garden and usage ([contract/account-profile.md](contract/account-profile.md)):
+
+- **Settings** (S1, S2) are one document of eight switches, `{ revision, settings }`, without
+  `masters` or `effective`; a stale save answers 409 `revision_conflict`. The `plans` setting
+  is dropped (it belonged to event groups).
+- **The Garden** (G1, G2, §3.7) runs one command at a time at `/api/garden/commands`, under
+  the user's lock and idempotent by request id. Its limit is 120 a minute per user (was per
+  address, before sign-in). Refusals are 409 with their own codes (`insufficient_balance`,
+  `item_unavailable`, `reward_unavailable`, `nothing_to_undo`, `balance_limit`), and 403
+  `garden_unavailable` before onboarding or under 18. `revision` is `expectedRevision` and `id`
+  is `itemId`; `community`, `earnedChapters`, `freshStart`, `weekDays` and `profileEligible`
+  are gone. Social rewards count messages from when the two connected. Test funds are gone.
+- **Usage** (U4 to U6): your own activity is `GET /api/usage` (`lastSeen` is `lastSeenAt`). The
+  admin list is paged by id and the dashboard sorts it; `avatarUrl` is gone and
+  `hasUploadedPhoto` is `hasPhoto`. The admin photo is the stored photo, not a 96×96
+  thumbnail, and is not cached. Admins are listed in `DASHBOARD_ADMIN_USER_IDS`.
