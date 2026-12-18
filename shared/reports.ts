@@ -41,6 +41,4 @@ export const ReportReceiptSchema = z.object({
 /** What a 429 `report_limit` carries in `details`: when the reporter may send another report. */
 export const ReportLimitDetailsSchema = z.object({ availableAt: TimestampSchema })
 
-export type ReportReason = z.infer<typeof ReportReasonSchema>
 export type SubmitReport = z.infer<typeof SubmitReportSchema>
-export type ReportReceipt = z.infer<typeof ReportReceiptSchema>

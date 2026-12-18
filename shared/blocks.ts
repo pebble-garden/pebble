@@ -5,7 +5,7 @@ import { pageSchema, TimestampSchema, UuidSchema } from './api.js'
 // them, so no answer can tell a blocked person that they were blocked.
 
 /** One person the signed-in user has blocked. */
-export const BlockSchema = z.object({
+const BlockSchema = z.object({
   // The person who is blocked.
   userId: UuidSchema,
   blockedAt: TimestampSchema,
@@ -25,5 +25,3 @@ export const BlockStateSchema = z.object({
 })
 
 export type Block = z.infer<typeof BlockSchema>
-export type BlockList = z.infer<typeof BlockListSchema>
-export type BlockState = z.infer<typeof BlockStateSchema>
