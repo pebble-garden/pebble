@@ -103,9 +103,40 @@ export async function findUser(db: Queryable, id: string) {
 - **Realtime:** `realtime.publish(tx, userIds, event)` inside the transaction that made the
   change; it is delivered only if that transaction commits.
 
-### Tests
+## Auth
+
+[Better Auth](https://better-auth.com) serves every route under `/api/auth`: email and password
+with a required confirmation, password reset, email change, Google sign-in and sessions.
+`src/auth/auth.ts` is all of its configuration and `src/auth/routes.ts` mounts it behind our
+rate limits. Its four tables (`users`, `sessions`, `accounts`, `verifications`) are declared in
+`src/auth/schema.ts` and migrated like every other table; it never changes the database itself.
+
+- **In a feature,** put `requireUser` (`src/auth/middleware.ts`) in front of the route and read
+  `c.var.user`, which is `{ id, sessionId }`. Without a live session the request ends with the
+  standard 401. A feature needs nothing else from auth except the `users` table for its foreign
+  keys and `deleteUser` (`src/auth/store.ts`) to remove an account.
+- **A session** is a row in `sessions`. The web app carries it as an HttpOnly cookie, because
+  the API is served from the app's origin. The native app calls from another origin, so it
+  keeps the token from the `set-auth-token` response header and sends it as
+  `Authorization: Bearer`. A session lasts 30 days from the last time the client fetched it
+  from `/api/auth/get-session`; `requireUser` and the realtime socket read it without
+  extending it.
+- **Because a cookie is enough to authenticate,** `src/app.ts` refuses any write whose `Origin`
+  header is not the app's or one of `CORS_ORIGINS`. Keep state changes out of `GET` routes.
+- **A ban** is a time in `users.banned_until`. Until then the user cannot sign in, and the
+  sessions they have stop working everywhere, sockets included.
+- **Mail links** point at pages of the web app, which then call the API (see `appLink` in
+  `auth.ts`). No address gets more than five auth mails an hour.
+- **The property names** in `src/auth/schema.ts` are Better Auth's field names. Column names,
+  indexes and constraints are ours to change; a renamed property breaks its queries. After
+  upgrading Better Auth, run the tests: it checks on the first request that the schema has the
+  fields it needs.
+
+## Tests
 
 `pnpm test:backend` creates one database per checkout on the Postgres in `TEST_DATABASE_ADMIN_URL`
 (default `postgres://pebble:pebble@127.0.0.1:54329/pebble`), applies the migrations, and truncates
 every table in the schema before each test. `createHarness()` in `test/harness.ts` gives a test
-file its app, database handle, captured mail and signed-in users.
+file its app, database handle, captured mail and signed-in users: `await h.user()` returns
+`{ id, email, token }` for a confirmed user, and `h.request(method, path, { token, body })` calls
+the API as that user.
