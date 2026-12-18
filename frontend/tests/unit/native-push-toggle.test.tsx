@@ -1,30 +1,29 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { sessionState, setSession } from '../../src/auth/session-store'
 import { PushNotificationsToggle } from '../../src/features/account/PushNotificationsToggle'
 import { disablePush, setPushEnabled } from '../../src/platform/push'
 
 const mocks = vi.hoisted(() => ({
   request: vi.fn(), unregister: vi.fn(), register: vi.fn(), addListener: vi.fn(), remove: vi.fn(), permission: vi.fn(), channel: vi.fn(),
-  subscribers: new Set<(event: string, session: unknown) => void>(),
+  userId: 'fixture-user',
 }))
+const account = (id: string) => ({ user: { id, email: `${id}@example.test` }, access_token: id })
 vi.mock('../../src/platform/native', () => ({ isNative: () => true }))
-vi.mock('../../src/auth/authorizedRequest', () => ({ authorizedRequest: mocks.request }))
+// `request` sees the push calls alone: the question of who is signed in is answered apart from it.
+vi.mock('../../src/auth/authorizedRequest', async importOriginal => ({
+  ...await importOriginal<typeof import('../../src/auth/authorizedRequest')>(),
+  authorizedRequest: async (url: string, ...rest: unknown[]) => (url === '/api/auth/get-session' ? account(mocks.userId) : mocks.request(url, ...rest) as unknown),
+}))
 vi.mock('@capacitor/push-notifications', () => ({ PushNotifications: {
   unregister: mocks.unregister, register: mocks.register, addListener: mocks.addListener,
   checkPermissions: mocks.permission, createChannel: mocks.channel,
 } }))
-vi.mock('../../src/supabase', () => ({ supabase: { auth: {
-  onAuthStateChange(callback: (event: string, session: unknown) => void) {
-    let live = true
-    mocks.subscribers.add(callback)
-    queueMicrotask(() => { if (live) callback('INITIAL_SESSION', { user: { id: 'fixture-user' } }) })
-    return { data: { subscription: { unsubscribe() { live = false; mocks.subscribers.delete(callback) } } } }
-  },
-} } }))
 
 beforeEach(() => {
   localStorage.clear()
   callbacks.clear()
+  mocks.userId = 'fixture-user'
   mocks.request.mockReset().mockResolvedValue(null)
   mocks.unregister.mockReset().mockResolvedValue(undefined)
   mocks.remove.mockReset().mockResolvedValue(undefined)
@@ -35,7 +34,7 @@ beforeEach(() => {
   localStorage.setItem('pebble.push.enabled.fixture-user', '1')
   localStorage.setItem('pebble.push.token', 'fixture-token')
 })
-afterEach(() => { cleanup(); setPushEnabled('fixture-user', false); setPushEnabled('other-user', false); localStorage.clear(); vi.useRealTimers() })
+afterEach(() => { cleanup(); setPushEnabled('fixture-user', false); setPushEnabled('other-user', false); setSession(null); localStorage.clear(); vi.useRealTimers() })
 
 const callbacks = new Map<string, (value: never) => void>()
 async function flush() { for (let i = 0; i < 20; i++) await Promise.resolve() }
@@ -50,11 +49,14 @@ async function openToggle() {
   return { view, toggle: screen.getByRole('switch') as HTMLInputElement }
 }
 function switchAccount(userId: string) {
-  mocks.subscribers.forEach(callback => callback('SIGNED_IN', { user: { id: userId } }))
+  mocks.userId = userId
+  setSession(account(userId))
 }
 
-it('shows the stored opt-in after the normal asynchronous session event', async () => {
+it('shows the stored opt-in once the API has said who is signed in', async () => {
   render(<PushNotificationsToggle />)
+  expect(sessionState().session).toBeNull()
+  expect(screen.queryByRole('switch')).toBeNull()
   const toggle = await screen.findByRole('switch', { name: 'Notifications on this phone' })
   await waitFor(() => expect((toggle as HTMLInputElement).checked).toBe(true))
 })

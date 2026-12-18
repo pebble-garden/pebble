@@ -37,6 +37,8 @@ main.onboarding { max-width:480px;min-height:100dvh;margin:0 auto;padding:40px 2
   font-size: 13px;
 }
 .auth-recovery-options > button { color: var(--muted); }
+/* A lone link keeps the right-hand place it has beside a button. */
+.auth-recovery-options > a:only-child { margin-left: auto; }
 .auth-recovery-options + .auth-submit { margin-top: 8px; }
 .password-input-control { position: relative; }
 .password-field .password-input-control > input { padding-right: 52px; }

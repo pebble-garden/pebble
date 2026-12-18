@@ -12,7 +12,7 @@ function Location() {
 beforeEach(() => { vi.stubEnv('DEV', false); vi.stubEnv('VITE_DEV_TOOLS', 'false') })
 afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals() })
 
-it.each(['/', '/login', '/messages', '/auth/callback'])('web %s stays public and links out to the mobile app without an auth form', async path => {
+it.each(['/', '/login', '/messages', '/auth/confirm'])('web %s stays public and links out to the mobile app without an auth form', async path => {
   render(<MemoryRouter initialEntries={[path]}><Web /><Location /></MemoryRouter>)
   expect(await screen.findByRole('heading', { name: /Meet new friends/ })).toBeTruthy()
   expect(screen.getByRole('link', { name: 'Open Google Play for Android' }).getAttribute('href')).toBe('https://play.google.com/store/apps')
@@ -58,9 +58,13 @@ it('web event browsing reads only the public registry', async () => {
   expect(fetch.mock.calls.every(([url]) => url.startsWith('/api/events'))).toBe(true)
 })
 
-it('signed-out mobile opens directly at login', async () => {
+it('signed-out mobile asks the API who is signed in, then opens directly at login', async () => {
+  const fetch = vi.fn(async (url: string) => Response.json(url === '/api/auth/providers' ? { google: false } : null))
+  vi.stubGlobal('fetch', fetch)
   render(<MemoryRouter><Mobile /><Location /></MemoryRouter>)
+  expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull()
   expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy()
+  expect(fetch).toHaveBeenCalledWith('/api/auth/get-session', expect.objectContaining({ method: 'GET', credentials: 'same-origin' }))
   expect(screen.getByLabelText('Current URL').textContent).toBe('/login')
   expect(screen.queryByRole('heading', { name: /Meet new friends/ })).toBeNull()
 })

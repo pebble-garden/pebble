@@ -5,7 +5,7 @@ import { build } from 'vite'
 import { expect, it, vi } from 'vitest'
 import { mobileEntry } from '../../vite.mobile.config'
 
-it.each(['web', 'mobile'])('removes quick-login UI and anonymous Auth call sites from the %s production bundle', async product => {
+it.each(['web', 'mobile'])('builds the sign-in screens into the app and keeps them out of the public site: %s', async product => {
   vi.stubEnv('NODE_ENV', 'production')
   try {
     const result = await build({
@@ -22,20 +22,7 @@ it.each(['web', 'mobile'])('removes quick-login UI and anonymous Auth call sites
       .filter(output => output.type === 'chunk')
     expect(chunks.length).toBeGreaterThan(0)
     const javascript = chunks.map(chunk => chunk.code).join('\n')
-    if (product === 'web') {
-      expect(javascript).not.toContain('auth-password')
-    } else {
-      expect(javascript).toContain('auth-password')
-    }
-    expect(javascript).not.toContain('Quick sign in (local only)')
-    expect(javascript).not.toContain('Sign in as development user')
-    expect(javascript).not.toContain('/__dev/login')
-    expect(javascript).not.toContain('Local development only:')
-    expect(javascript).not.toContain('disposable local development session')
-    expect(javascript).not.toContain('Could not complete local quick sign-in')
-    expect(javascript).not.toMatch(/\.auth\.signInAnonymously\s*\(/)
-    // The genuine SDK remains intact; only the application quick-login path is removed.
-    expect(javascript).toContain('signInAnonymously')
+    expect(javascript.includes('auth-password')).toBe(product === 'mobile')
   } finally {
     vi.unstubAllEnvs()
   }

@@ -1,14 +1,17 @@
 import { act, cleanup, render } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { rememberSessionToken, setSession, type Session } from '../../src/auth/session-store'
 import PushBridge from '../../src/platform/PushBridge'
-import { refreshPushToken, setPushEnabled, unregisterPushToken } from '../../src/platform/push'
+import { refreshPushToken, setPushEnabled } from '../../src/platform/push'
 
-const mocks = vi.hoisted(() => ({
-  getSession: vi.fn(), nativeFetch: vi.fn(), addListener: vi.fn(), register: vi.fn(), unregister: vi.fn(), remove: vi.fn(), userId: 'account-a',
-}))
-vi.mock('../../src/supabase', () => ({ supabase: { auth: { getSession: mocks.getSession } } }))
-vi.mock('../../src/auth/useSession', () => ({ useSession: () => ({ session: { user: { id: mocks.userId } } }) }))
+const mocks = vi.hoisted(() => ({ nativeFetch: vi.fn(), addListener: vi.fn(), register: vi.fn(), unregister: vi.fn(), remove: vi.fn() }))
+// The hook without its own request to the API: the store alone says who is signed in.
+vi.mock('../../src/auth/useSession', async () => {
+  const { useSyncExternalStore } = await import('react')
+  const { sessionState, subscribeSession } = await import('../../src/auth/session-store')
+  return { useSession: () => useSyncExternalStore(subscribeSession, sessionState) }
+})
 vi.mock('../../src/platform/native', () => ({ isNative: () => true, apiUrl: (path: string) => `https://api.fixture.invalid${path}` }))
 vi.mock('@capacitor/push-notifications', () => ({ PushNotifications: {
   addListener: mocks.addListener, register: mocks.register, unregister: mocks.unregister,
@@ -16,24 +19,19 @@ vi.mock('@capacitor/push-notifications', () => ({ PushNotifications: {
 } }))
 
 const callbacks = new Map<string, (value: never) => void>()
+const account = (id: string): Session => ({ user: { id, email: `${id}@example.test` }, access_token: id })
+const deliverToken = () => callbacks.get('registration')?.({ value: 'fixture-account-a-token' } as never)
 async function flush() { for (let i = 0; i < 30; i++) await Promise.resolve() }
-function pendingSession() {
-  let resolve!: (value: unknown) => void
-  mocks.getSession.mockReturnValue(new Promise(done => { resolve = done }))
-  return (userId: string) => resolve({ data: { session: { access_token: `fixture-bearer-${userId}`, user: { id: userId } } } })
-}
 beforeEach(() => {
   vi.useFakeTimers()
   localStorage.clear()
   callbacks.clear()
-  mocks.userId = 'account-a'
-  mocks.getSession.mockReset()
+  rememberSessionToken('fixture-session-token')
+  setSession(account('account-a'))
   mocks.remove.mockReset().mockResolvedValue(undefined)
   mocks.unregister.mockReset().mockResolvedValue(undefined)
   mocks.addListener.mockReset().mockImplementation(async (kind, callback) => { callbacks.set(kind, callback); return { remove: mocks.remove } })
-  mocks.register.mockReset().mockImplementation(async () => { callbacks.get('registration')?.({ value: 'fixture-account-a-token' } as never) })
-  // Deliberately no signal checks/listeners: models the installed CapacitorHttp
-  // mutation wrapper's nativePromise dispatch, not browser fetch's abort behavior.
+  mocks.register.mockReset().mockImplementation(async () => { deliverToken() })
   mocks.nativeFetch.mockReset().mockImplementation(async () => new Response('null', { headers: { 'Content-Type': 'application/json' } }))
   vi.stubGlobal('fetch', mocks.nativeFetch)
 })
@@ -41,64 +39,49 @@ afterEach(() => {
   cleanup()
   setPushEnabled('account-a', false)
   setPushEnabled('account-b', false)
+  setSession(null)
   localStorage.clear()
   vi.unstubAllGlobals()
   vi.useRealTimers()
 })
 
-it('real push/bridge/session-lookup continuation cannot dispatch the old token using the switched account', async () => {
-  const release = pendingSession()
+it('the bridge cannot send a token that arrives after another account has signed in', async () => {
+  mocks.register.mockResolvedValue(undefined)
   setPushEnabled('account-a', true)
-  const view = render(<MemoryRouter><PushBridge /></MemoryRouter>)
+  render(<MemoryRouter><PushBridge /></MemoryRouter>)
   await act(flush)
   expect(mocks.register).toHaveBeenCalledTimes(1)
-  expect(mocks.getSession).toHaveBeenCalledTimes(1)
   expect(mocks.nativeFetch).not.toHaveBeenCalled()
-  mocks.userId = 'account-b'
-  view.rerender(<MemoryRouter><PushBridge /></MemoryRouter>)
-  await act(async () => { release('account-b'); await flush() })
+  await act(async () => { setSession(account('account-b')); await flush() })
+  await act(async () => { deliverToken(); await flush() })
   expect(mocks.nativeFetch).not.toHaveBeenCalled()
   expect(localStorage.getItem('pebble.push.token')).toBeNull()
 })
 
-it('real push POST refuses a different SDK session even before the bridge receives its session-change event', async () => {
-  const release = pendingSession()
+it('a push POST for one account is refused once another is signed in, even before the bridge reacts', async () => {
+  mocks.register.mockResolvedValue(undefined)
   setPushEnabled('account-a', true)
   const pending = refreshPushToken('account-a').catch(() => undefined)
   await flush()
-  expect(mocks.getSession).toHaveBeenCalledTimes(1)
-  release('account-b')
+  expect(mocks.register).toHaveBeenCalledTimes(1)
+  setSession(account('account-b'))
+  deliverToken()
   await pending
   expect(mocks.nativeFetch).not.toHaveBeenCalled()
   expect(localStorage.getItem('pebble.push.token')).toBeNull()
 })
 
-it('real push cleanup cannot dispatch DELETE after its deadline while SDK lookup is pending', async () => {
-  const release = pendingSession()
-  localStorage.setItem('pebble.push.token', 'fixture-account-a-token')
-  const pending = unregisterPushToken().catch(() => undefined)
-  await flush()
-  expect(mocks.getSession).toHaveBeenCalledTimes(1)
-  await vi.advanceTimersByTimeAsync(3000)
-  await pending
-  release('account-b')
-  await flush()
-  expect(mocks.nativeFetch).not.toHaveBeenCalled()
-  expect(localStorage.getItem('pebble.push.token')).toBeNull()
-})
-
-it('real push refresh still dispatches once for the expected account', async () => {
-  mocks.getSession.mockResolvedValue({ data: { session: { access_token: 'fixture-bearer-account-a', user: { id: 'account-a' } } } })
+it('push refresh dispatches once for the expected account, under the device’s session token', async () => {
   setPushEnabled('account-a', true)
   await refreshPushToken('account-a')
   expect(mocks.nativeFetch).toHaveBeenCalledExactlyOnceWith('https://api.fixture.invalid/api/push/devices', expect.objectContaining({
-    method: 'POST', headers: expect.objectContaining({ Authorization: 'Bearer fixture-bearer-account-a' }),
+    method: 'POST', credentials: 'omit', headers: expect.objectContaining({ Authorization: 'Bearer fixture-session-token' }),
   }))
   expect(localStorage.getItem('pebble.push.token')).toBe('fixture-account-a-token')
 })
 
-it('cancellation after native dispatch cannot roll it back, but prevents stale local token storage', async () => {
-  mocks.getSession.mockResolvedValue({ data: { session: { access_token: 'fixture-bearer-account-a', user: { id: 'account-a' } } } })
+it('cancellation after dispatch cannot roll the request back, but prevents stale local token storage', async () => {
+  // The stand-in ignores the signal: a request that has left the device cannot be recalled.
   let release!: (response: Response) => void
   mocks.nativeFetch.mockReturnValue(new Promise<Response>(resolve => { release = resolve }))
   setPushEnabled('account-a', true)
@@ -110,6 +93,6 @@ it('cancellation after native dispatch cannot roll it back, but prevents stale l
   await pending
   release(new Response('null', { headers: { 'Content-Type': 'application/json' } }))
   await flush()
-  expect(mocks.nativeFetch).toHaveBeenCalledTimes(1) // Accepted native work was not undone or retried.
+  expect(mocks.nativeFetch).toHaveBeenCalledTimes(1) // Accepted work was not undone or retried.
   expect(localStorage.getItem('pebble.push.token')).toBeNull()
 })

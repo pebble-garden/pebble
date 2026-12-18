@@ -16,11 +16,11 @@ import { useCachedLoad } from "../data/useCachedLoad";
 import { MessagingActivitySchema } from "../../../shared/messaging";
 import { messagingRequest } from "../features/messaging/client";
 import { useSession } from "../auth/useSession";
-import { signOutLocally } from "../auth/signOut";
+import { signOutOfApp } from "../auth/signOut";
 import NativeBridge from "../platform/NativeBridge";
 import { SessionQueryProvider } from "../data/SessionQueryProvider";
 import { Private } from "../ui/session";
-import { Auth, AuthCallback } from "../ui/Auth";
+import { Auth, ConfirmEmail, ConfirmEmailChange, ResetPassword } from "../ui/Auth";
 import { Discover } from "../ui/Discover";
 import { Profile } from "../ui/Profile";
 import { Onboarding } from "../ui/Onboarding";
@@ -162,9 +162,7 @@ function Logout() {
         disabled={action.busy}
         onClick={() => {
           void action.run(async () => {
-            try { await signOutLocally(); } catch {
-              throw new Error("Could not sign out. Try again.");
-            }
+            await signOutOfApp();
             navigate("/login", { replace: true });
           });
         }}
@@ -199,8 +197,9 @@ export default function App() {
         {!session && <Route path="/" element={<Navigate replace to="/login" />} />}
         <Route path="/login" element={<Auth />} />
         <Route path="/register" element={<Auth mode="register" />} />
-        <Route path="/auth/callback" element={<AuthCallback />} />
-        <Route path="/reset-password" element={<AuthCallback />} />
+        <Route path="/auth/confirm" element={<ConfirmEmail />} />
+        <Route path="/auth/reset" element={<ResetPassword />} />
+        <Route path="/auth/email-change" element={<ConfirmEmailChange />} />
         <Route path="/auth/forgot-password" element={<Auth mode="forgot" />} />
         <Route path="/forgot-password" element={<Auth mode="forgot" />} />
         <Route path="/logout" element={<Logout />} />

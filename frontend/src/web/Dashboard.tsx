@@ -1,9 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import { z } from 'zod'
+import { authErrorCode, signIn, signOut } from '../auth/auth-client'
 import { ApiRequestError, authorizedRequest } from '../auth/authorizedRequest'
 import { useSession } from '../auth/useSession'
-import { apiUrl } from '../platform/native'
-import { supabase } from '../supabase'
 import './dashboard.css'
 
 const Count = z.number().int().nonnegative()
@@ -57,18 +56,17 @@ function Bars<T extends { day: string }>({ series, pick, label }: { series: T[];
   </figure>
 }
 
-function Avatar({ user, token }: { user: User; token: string }) {
+function Avatar({ user }: { user: User }) {
   const [blob, setBlob] = useState<string | null>(null)
   useEffect(() => {
     if (!user.hasUploadedPhoto) return
     let url: string | null = null
     const controller = new AbortController()
-    fetch(apiUrl(`/api/usage/admin/photo/${user.id}`), { headers: { Authorization: `Bearer ${token}` }, signal: controller.signal })
-      .then(response => response.ok ? response.blob() : null)
-      .then(file => { if (file) { url = URL.createObjectURL(file); setBlob(url) } })
+    authorizedRequest(`/api/usage/admin/photo/${user.id}`, 'blob', { signal: controller.signal })
+      .then(file => { url = URL.createObjectURL(file); setBlob(url) })
       .catch(() => undefined)
     return () => { controller.abort(); if (url) URL.revokeObjectURL(url) }
-  }, [user.id, user.hasUploadedPhoto, token])
+  }, [user.id, user.hasUploadedPhoto])
   const src = blob ?? user.avatarUrl
   const initials = user.displayName.trim().slice(0, 1).toUpperCase() || '?'
   return <span className="dash-avatar">{src ? <img src={src} alt="" referrerPolicy="no-referrer" loading="lazy" /> : <span aria-hidden="true">{initials}</span>}{user.online && <i title="Online now" />}</span>
@@ -88,8 +86,8 @@ const MySchema = z.object({
   series: z.array(z.object({ day: z.string(), minutes: Count, profileOpens: Count })),
 })
 
-// Only ever the signed-in person's own numbers: the server reads the ID from their token.
-function MyStats({ token }: { token: string }) {
+// Only ever the signed-in person's own numbers: the server reads the ID from their session.
+function MyStats() {
   const [mine, setMine] = useState<z.infer<typeof MySchema> | null>(null)
   const [failed, setFailed] = useState(false)
   useEffect(() => {
@@ -100,11 +98,11 @@ function MyStats({ token }: { token: string }) {
     void load()
     const timer = setInterval(() => { if (document.visibilityState === 'visible') void load() }, 30_000)
     return () => { live = false; clearInterval(timer) }
-  }, [token])
+  }, [])
   return <section className="dash-mine" aria-label="Your activity">
     <div className="dash-mine-head">
       <h2>Your activity</h2>
-      <button type="button" onClick={() => void supabase?.auth.signOut({ scope: 'local' })}>Sign out</button>
+      <button type="button" onClick={() => void signOut().catch(() => undefined)}>Sign out</button>
     </div>
     {failed && !mine && <div className="dash-note" role="alert"><p>Your activity could not be loaded right now.</p></div>}
     {mine && <>
@@ -128,10 +126,12 @@ function AdminSignIn() {
   const [email, setEmail] = useState(''), [password, setPassword] = useState(''), [error, setError] = useState(''), [busy, setBusy] = useState(false)
   async function submit(event: FormEvent) {
     event.preventDefault()
-    if (!supabase) return
     setBusy(true); setError('')
-    const result = await supabase.auth.signInWithPassword({ email: email.trim(), password })
-    if (result.error) setError('Those details did not work.')
+    try {
+      await signIn(email.trim(), password)
+    } catch (failure) {
+      setError(failure instanceof Error && authErrorCode(failure) !== 'INVALID_EMAIL_OR_PASSWORD' ? failure.message : 'Those details did not work.')
+    }
     setBusy(false)
   }
   return <form className="dash-signin" onSubmit={submit}>
@@ -140,11 +140,11 @@ function AdminSignIn() {
     <label>Email<input type="email" autoComplete="username" value={email} onChange={event => setEmail(event.target.value)} required /></label>
     <label>Password<input type="password" autoComplete="current-password" value={password} onChange={event => setPassword(event.target.value)} required /></label>
     {error && <p className="dash-error" role="alert">{error}</p>}
-    <button type="submit" disabled={busy || !supabase}>{busy ? 'Signing in…' : 'Sign in'}</button>
+    <button type="submit" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
   </form>
 }
 
-function AdminUsers({ token }: { token: string }) {
+function AdminUsers() {
   const [users, setUsers] = useState<User[] | null>(null)
   const [state, setState] = useState<'loading' | 'ready' | 'denied' | 'error'>('loading')
   const [query, setQuery] = useState('')
@@ -161,7 +161,7 @@ function AdminUsers({ token }: { token: string }) {
     void load()
     const timer = setInterval(() => { if (document.visibilityState === 'visible') void load() }, 30_000)
     return () => { live = false; clearInterval(timer) }
-  }, [token, attempt])
+  }, [attempt])
 
   const rows = useMemo(() => {
     const needle = query.trim().toLowerCase()
@@ -193,7 +193,7 @@ function AdminUsers({ token }: { token: string }) {
             {column.label}{sort.key === column.key ? (sort.desc ? ' ↓' : ' ↑') : ''}
           </button></th>)}</tr></thead>
         <tbody>{rows.map(user => <tr key={user.id}>
-          <td><div className="dash-person"><Avatar user={user} token={token} /><div><b>{user.displayName}</b><small>@{user.username}</small></div></div></td>
+          <td><div className="dash-person"><Avatar user={user} /><div><b>{user.displayName}</b><small>@{user.username}</small></div></div></td>
           <td>{user.online ? <span className="dash-online">Online now</span> : ago(user.lastSeen)}</td>
           <td className="num">{duration(user.minutesUsed)}</td>
           <td className="num">{number.format(user.daysActive)}</td>
@@ -250,8 +250,8 @@ export default function Dashboard() {
     </>}
     {!ready && <p className="dash-muted">Checking sign-in…</p>}
     {ready && !session && <section className="dash-admin" aria-label="Sign in"><AdminSignIn /></section>}
-    {session && <MyStats key={session.user.id} token={session.access_token} />}
-    {session && <section className="dash-admin" aria-label="People"><h2>People</h2><AdminUsers key={session.user.id} token={session.access_token} /></section>}
+    {session && <MyStats key={session.user.id} />}
+    {session && <section className="dash-admin" aria-label="People"><h2>People</h2><AdminUsers key={session.user.id} /></section>}
     <footer>Public figures are totals only. You can see your own activity when signed in; names, photos and per-person activity are visible to approved admins.</footer>
   </main>
 }
