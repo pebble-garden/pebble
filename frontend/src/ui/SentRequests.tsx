@@ -1,28 +1,30 @@
 import { useState } from 'react'
 import { connections } from '../features/connections/client'
+import { personName } from '../features/connections/person'
 import type { ConnectionRequest } from '../../../shared/connections'
 import { ActionButton, ErrorMessage, PersonPhoto } from './common'
 import { toast } from './feedback'
 import './sent-requests.css'
 
-const requestKey = (person: ConnectionRequest) => `${person.id}/${person.requested_at}`
+// A request sent again after a cancel is a new one with its own key, so it shows.
+const requestKey = (request: ConnectionRequest) => `${request.person.id}/${request.requestedAt}`
 
 // Pending requests you sent. Cancelling hides the row at once and restores it if the server refuses.
 export function SentRequests({ sent, disabled, changed }: { sent: ConnectionRequest[]; disabled?: boolean; changed: () => void }) {
   const [hidden, setHidden] = useState<string[]>([])
   const [confirming, setConfirming] = useState<string | null>(null)
   const [error, setError] = useState('')
-  const rows = sent.filter(person => !hidden.includes(requestKey(person)))
-  async function cancel(person: ConnectionRequest) {
+  const rows = sent.filter(request => !hidden.includes(requestKey(request)))
+  async function cancel(request: ConnectionRequest) {
     setError('')
     setConfirming(null)
-    setHidden(ids => [...ids, requestKey(person)])
+    setHidden(keys => [...keys, requestKey(request)])
     try {
-      await connections.cancelSent(person.id, person.requested_at)
+      await connections.cancel(request.person.id)
       toast('Request cancelled')
     } catch (failure) {
-      setHidden(ids => ids.filter(key => key !== requestKey(person)))
-      setError(`Couldn’t cancel your request to ${person.display_name}. ${failure instanceof Error ? failure.message : 'Try again.'}`)
+      setHidden(keys => keys.filter(key => key !== requestKey(request)))
+      setError(`Couldn’t cancel your request to ${personName(request.person)}. ${failure instanceof Error ? failure.message : 'Try again.'}`)
     }
     changed()
   }
@@ -30,18 +32,18 @@ export function SentRequests({ sent, disabled, changed }: { sent: ConnectionRequ
   return <section className="requests-sent" aria-label="Sent requests">
     <h2 className="requests-sent-title">Sent <span className="request-count">{rows.length}</span></h2>
     <ErrorMessage>{error}</ErrorMessage>
-    {rows.map(person => <div className="request-entry" key={person.id} role="group" aria-label={`Request to ${person.display_name}`}>
+    {rows.map(request => <div className="request-entry" key={request.person.id} role="group" aria-label={`Request to ${personName(request.person)}`}>
       <div className="request-profile">
-        <PersonPhoto id={person.id} name={person.display_name} fallback={person.avatar_url} />
-        <div className="request-copy"><h3>{person.display_name}</h3><p>{person.mode === 'dating' ? 'Dating interest sent' : 'Request sent'}</p></div>
+        <PersonPhoto id={request.person.id} name={personName(request.person)} />
+        <div className="request-copy"><h3>{personName(request.person)}</h3><p>{request.mode === 'dating' ? 'Dating interest sent' : 'Request sent'}</p></div>
       </div>
       <div className="request-actions">
-        {confirming === requestKey(person)
+        {confirming === requestKey(request)
           ? <>
-            <ActionButton disabled={disabled} onClick={() => void cancel(person)}>Cancel request</ActionButton>
+            <ActionButton disabled={disabled} onClick={() => void cancel(request)}>Cancel request</ActionButton>
             <ActionButton secondary onClick={() => setConfirming(null)}>Keep</ActionButton>
           </>
-          : <ActionButton secondary disabled={disabled} onClick={() => setConfirming(requestKey(person))}>Cancel</ActionButton>}
+          : <ActionButton secondary disabled={disabled} onClick={() => setConfirming(requestKey(request))}>Cancel</ActionButton>}
       </div>
     </div>)}
   </section>

@@ -364,7 +364,7 @@ function Chat({ id, changed, connectionLabel='', draftKey, typing }: { id: strin
         <p>Remove your connection with {others[0].display_name}? This does not block the account or erase saved messages.</p>
         <ErrorMessage>{action.error}</ErrorMessage>
         <ActionButton disabled={action.busy} onClick={() => { void action.run(async () => {
-          await connections.remove(others[0].id);
+          await connections.disconnect(others[0].id);
           if (!live.current) return;
           setRemoveOpen(false); history.reload(); changed(); window.dispatchEvent(new Event('pebble:activity-changed'));
         }); }}>Remove connection</ActionButton>
