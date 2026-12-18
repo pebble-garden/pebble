@@ -11,7 +11,6 @@
 .messaging-page .live-message.mine>time { text-align:right; }
 .messaging-page .chat-options>summary { background:transparent;border:0; }
 .messaging-page .live-composer { padding:12px;flex:none; }
-.messaging-page .live-composer textarea { min-height:44px;border:0;border-radius:24px;padding:12px 18px;background:var(--cream);font-size:16px;line-height:20px; }
 .live-chat>p.sr-only { margin:0; }
 .event-detail .event-detail-header h1 { font-family:inherit;font-size:24px;font-weight:700;letter-spacing:-.8px; }
 @media(max-width:800px) {

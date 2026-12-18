@@ -89,7 +89,7 @@
 }
 .card-garden-item canvas { image-rendering: pixelated; }
 .dating-interest.is-top { border-color: #9d503d; background: #fbefea; color: #8a3f2c; font-weight: 700; }
-.dating-interest .ui-icon { width: 14px; height: 14px; }
+.dating-interest .ui-icon { width: 15px; height: 15px; flex: none; }
 .account-edit-fields .audience-select {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px;
   margin: -4px 0 16px 30px; font-size: 13px; font-weight: 600; color: var(--muted);
@@ -112,11 +112,11 @@
 .prompt-edit-card textarea { min-height: 64px; margin: 0; resize: vertical; }
 .prompt-edit-meta { display: flex; justify-content: space-between; gap: 10px; color: var(--muted); font-size: 12px; }
 .prompt-edit-meta .prompt-hint { color: #8a3f2c; }
-.prompt-edit-actions { display: flex; align-items: center; gap: 6px; }
+.prompt-edit-actions { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 .prompt-edit-actions .round { width: 40px; height: 40px; min-height: 40px; display: grid; place-items: center; padding: 0; border: 1px solid #e7dfd5; background: #fffdf9; }
 .prompt-edit-actions .round:disabled { opacity: 0.35; }
 .prompt-edit-actions .account-edit-text { margin-left: auto; min-height: 40px; }
-.prompt-add { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; }
+.prompt-add { display: grid; gap: 8px; align-items: center; grid-template-columns: 1fr; }
 .prompt-add select, .prompt-add .btn { margin: 0; min-width: 0; }
 .prompt-cards { display: grid; gap: 10px; }
 .prompt-card {
@@ -126,7 +126,6 @@
 .prompt-card + .prompt-card { animation-delay: 60ms; }
 .prompt-card figcaption { color: #8a6f5c; font-size: 13px; font-weight: 700; }
 .prompt-card blockquote { margin: 6px 0 0; color: #302b28; font-size: 17px; font-weight: 600; line-height: 1.4; overflow-wrap: anywhere; }
-.prompt-add { grid-template-columns: 1fr; }
 .prompt-add .btn { justify-self: start; }
 .own-preview > .discover-modes { justify-self: start; }
 
@@ -134,7 +133,6 @@
 .prompts-editor-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .prompt-counts { display: inline-flex; gap: 10px; color: var(--muted); font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; }
 .prompt-edit-question { font-size: 14px; }
-.prompt-edit-actions { flex-wrap: wrap; justify-content: space-between; gap: 8px; }
 .prompt-modes { display: inline-flex; gap: 6px; }
 .prompt-modes button {
   display: inline-flex; align-items: center; gap: 6px; min-height: 40px; padding: 0 12px;
@@ -163,7 +161,7 @@
 .prompt-modes button[aria-pressed="true"]:disabled { opacity: 1; }
 
 /* Errors sit in the save bar so they are never below the fold; an empty prompt is outlined. */
-.profile-save-bar { flex-wrap: wrap; }
+.profile-save-bar { flex-wrap: wrap; position: sticky; bottom: 14px; display: flex; justify-content: flex-end; gap: 10px; padding: 14px 0 0; background: linear-gradient(transparent, var(--cream) 10px); margin-top: 18px; z-index: 5; transition: transform 220ms var(--ease-out), box-shadow 220ms ease; }
 .profile-save-bar .account-error { flex-basis: 100%; margin: 0; text-align: left; }
 .prompt-edit-card textarea[aria-invalid="true"] { border-color: #a04032; }
 

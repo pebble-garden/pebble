@@ -37,8 +37,11 @@
   padding: 12px;
   background: var(--cream);
   border-radius: 14px;
+  display: grid;
+  grid-template-columns: 84px 1fr;
+  gap: 12px;
+  align-items: end;
 }
-.photo-gallery-selection { display: grid; grid-template-columns: 84px 1fr; gap: 12px; align-items: end; }
 .photo-gallery-selection img { border-radius: 12px; aspect-ratio: 4 / 5; }
 .matching-photo-gallery-action { margin-top: 10px; }
 .discovery-photo-status {
@@ -190,7 +193,10 @@ button.gallery-thumbnail:focus-visible {
   background: #fffdf9e6; color: #302b28; font-size: 13px; font-weight: 600; line-height: 1.35;
   box-shadow: 0 4px 14px #30251f26; overflow-wrap: anywhere;
   animation: rise-in 260ms var(--ease-out);
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
 }
 .photo-caption.below-progress { top: 26px; }
 /* Captions stay at most two short lines so the photo stays visible. */
-.photo-caption { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }

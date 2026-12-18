@@ -1,9 +1,9 @@
 /* Account overview and saved-profile preview from the finalized prototype. */
 .live-profile .pagehead>.row { gap:8px; }
-.live-profile .pagehead .round { display:grid;place-items:center;background:#eee6db;text-decoration:none; }
+.live-profile .pagehead .round {background:#eee6db;text-decoration:none;display:grid;place-items:center; }
 .live-profile .profile-summary>.account-edit-text { margin-left:auto; }
 .account-group>a.account-row { display:flex;text-decoration:none; }
-.settings-profile-summary { display:flex;align-items:center;gap:16px;margin:26px 0 34px; }
+.settings-profile-summary { display:flex;align-items:center;gap:16px;margin:26px 0 34px; padding: 5px 0 15px; }
 .settings-profile-summary p { font-size:13px;color:var(--muted);margin:5px 0 0; }
 .settings-profile-summary .avatar { width:52px;height:52px; }
 .credential-settings>details { border-bottom:1px solid var(--line); }

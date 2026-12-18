@@ -1,4 +1,4 @@
-.garden-workspace{position:relative;isolation:isolate;min-height:560px;height:calc(100dvh - 86px);overflow:hidden;background:radial-gradient(ellipse at 50% 42%,#fffdf9 0,#f4eee5 62%,#eee5da 100%);border-radius:24px;color:#302b28}
+.garden-workspace{isolation:isolate;height:calc(100dvh - 86px);border-radius:24px;color:#302b28;position: relative;overflow: hidden;flex: 1;min-height: 0;touch-action: none;background: radial-gradient(#d9d3c4 1px, transparent 1px);background-size: 20px 20px;user-select: none}
 .garden-heading{position:absolute;z-index:2;top:24px;left:28px;right:28px;display:flex;align-items:center;justify-content:space-between;gap:12px;pointer-events:none}
 .garden-heading p{font-size:12px;color:#85796e;margin:0 0 6px}.garden-heading h1{font-size:26px!important;letter-spacing:-1px;margin:0!important}.garden-heading button{pointer-events:auto}
 .garden-balance{display:flex;gap:10px;align-items:center;border:1px solid #e7dfd5;border-radius:24px;background:#fffdf9;padding:9px 16px;color:#302b28;cursor:pointer;font-size:18px}.garden-balance img{width:32px;height:32px}

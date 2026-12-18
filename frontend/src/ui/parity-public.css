@@ -1,6 +1,6 @@
 /* Keep the prototype's public composition with real authentication links. */
 .auth-introduction { color:var(--muted);font-size:13px;line-height:1.6;margin:-10px 0 24px; }
-.auth-account-link { display:block;text-align:center;font-size:13px;margin:18px 0;text-underline-offset:4px; }
+.auth-account-link {text-align:center;text-underline-offset:4px;display: flex;justify-content: center;align-items: baseline;gap: 6px;font-size: 12px;color: #81705f;margin: 16px 0 0; }
 body:has(main.onboarding) { background:#f1e6da; }
 main.onboarding { max-width:480px;min-height:100dvh;margin:0 auto;padding:40px 24px;background:#f1e6da; }
 .onboarding>a:first-child { display:flex;justify-content:center;margin-bottom:30px; }

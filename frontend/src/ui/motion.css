@@ -2,12 +2,6 @@
    Loaded last so it can refine earlier component styles. The global
    prefers-reduced-motion rule in wiring.css disables all of it. */
 
-:root {
-  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
-  --ease-in: cubic-bezier(0.4, 0, 1, 1);
-  --press-scale: 0.97;
-}
-
 /* Touch feedback: everything tappable responds immediately. */
 .btn,
 button.round,
@@ -226,10 +220,6 @@ dialog.account-modal.is-closing::backdrop {
 }
 
 /* Events: date chips, staggered cards and the card-to-cover image morph. */
-.event-directory .event-card {
-  position: relative;
-  transition: transform 140ms var(--ease-out), background-color 0.18s ease, box-shadow 0.18s ease;
-}
 .event-date-chip {
   position: absolute;
   top: 10px;
@@ -313,22 +303,6 @@ dialog.account-modal.is-closing::backdrop {
 }
 
 /* Discover: a clear area chip, labelled tools and decision feedback. */
-.discovery-page .area-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  min-height: 36px;
-  padding: 6px 12px;
-  border: 1px solid #e7dfd5;
-  border-radius: 999px;
-  background: #fffdf9;
-  color: #302b28;
-  font-size: 13px;
-  font-weight: 600;
-  white-space: nowrap;
-  max-width: 55vw;
-  transition: transform 140ms var(--ease-out), background-color 160ms ease;
-}
 .discovery-page .area-link > span:not(.area-chevron) {
   overflow: hidden;
   text-overflow: ellipsis;
@@ -417,9 +391,6 @@ dialog.account-modal.is-closing::backdrop {
   color: #4f7a3a;
   transform: rotate(-12deg);
 }
-.friends-waiting > .ui-icon {
-  animation: pop-in 520ms var(--ease-out) both, gentle-float 3.6s ease-in-out 700ms infinite;
-}
 .friends-waiting > h2,
 .friends-waiting > p,
 .friends-waiting > .btn {
@@ -428,13 +399,7 @@ dialog.account-modal.is-closing::backdrop {
 .friends-waiting > p { animation-delay: 80ms; }
 .friends-waiting > .btn { animation-delay: 140ms; }
 @media (max-width: 800px) {
-  .discovery-profile .dating-card {
-    padding-bottom: 132px;
-  }
-}
-@media (max-width: 800px) {
   /* Keep fixed controls above a card while it flies out. */
-  .discovery-profile .dating-card .dating-actions { z-index: 6; }
 }
 
 /* Messages: requests row, swipeable conversations, chat motion. */
@@ -536,9 +501,6 @@ dialog.account-modal.is-closing::backdrop {
 @keyframes message-in-right {
   from { opacity: 0; transform: translate(10px, 8px) scale(0.98); }
 }
-.messaging-page .message-send {
-  transition: transform 160ms var(--ease-out), background-color 160ms ease, opacity 160ms ease;
-}
 .messaging-page .message-send:disabled {
   transform: scale(0.9);
 }
@@ -553,10 +515,6 @@ dialog.account-modal.is-closing::backdrop {
 }
 @keyframes menu-in {
   from { opacity: 0; transform: translateY(-6px) scale(0.96); }
-}
-.chat-options-menu {
-  gap: 6px;
-  padding: 8px;
 }
 .chat-options-menu > .btn,
 .chat-options-menu > .text-link {
@@ -714,9 +672,6 @@ dialog.account-modal.is-closing::backdrop {
 @keyframes chip-select {
   40% { transform: scale(1.08); }
 }
-.profile-save-bar {
-  transition: transform 220ms var(--ease-out), box-shadow 220ms ease;
-}
 .profile-save-bar .profile-save-status {
   align-self: center;
   margin-right: auto;
@@ -786,7 +741,7 @@ dialog.account-modal.is-closing::backdrop {
 }
 .account-group > .account-row-details > summary.account-row b {
   display: block;
-  margin-bottom: 6px;
+  margin-bottom: 2px;
 }
 @media (max-width: 650px) {
   .account-group > .account-row-details > summary.account-row {
@@ -802,9 +757,6 @@ dialog.account-modal.is-closing::backdrop {
 }
 .account-group > .account-row-details {
   border-bottom: 0;
-}
-.account-group > .account-row-details > summary.account-row b {
-  margin-bottom: 2px;
 }
 
 /* Find a group: one heading, clear size and slider numbers. */
@@ -938,22 +890,11 @@ select:not([multiple]) {
 @media (max-width: 800px) {
   /* Tab labels are the one exception to the 12px minimum: five labels must
      still fit a 320px bar when Android text size is doubled. */
-  .app-navigation > a:not(:first-child) {
-    font-size: 11px;
-    gap: 3px;
-  }
-  .app-navigation .ui-icon {
-    width: 22px;
-    height: 22px;
-  }
 }
 
 /* Screen transitions move the content area by offset; clip the brief overflow. */
 .shell > main {
   position: relative;
-}
-.shell {
-  overflow-x: clip;
 }
 
 /* Inert copy of a just-closed dialog that plays the exit motion. */

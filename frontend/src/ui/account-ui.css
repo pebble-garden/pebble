@@ -1,7 +1,6 @@
 /* Profile and Settings: warm surfaces, focused editors, and touch-sized rows. */
 .language-picker { margin-top: 16px; }
 .live-profile .profile-draft textarea { resize: none; }
-.availability-error { grid-column: 1 / -1; margin: 0; }
 .language-picker > label { display: block; margin-bottom: 8px; }
 .language-chips { display: flex; flex-wrap: wrap; gap: 8px; list-style: none; margin: 0 0 10px; padding: 0; }
 .language-chips li { display: inline-flex; align-items: center; max-width: 100%; padding-left: 14px; border: 1px solid var(--line); border-radius: 24px; background: #f4ece1; font-size: 14px; }
@@ -14,9 +13,9 @@
 .language-options button[aria-selected=true] { background: #f1e7da; }
 .language-picker .account-note { margin-top: 9px; }
 .account-page {
-  max-width: 760px;
-  margin: 0 auto;
   color: var(--ink);
+  max-width: 1120px;
+  margin: auto;
 }
 .account-page .pagehead {
   align-items: center;
@@ -162,6 +161,7 @@
   padding: 0 0 15px;
   min-height: 44px;
   font-size: 13px;
+  text-decoration:none;
 }
 .account-back .ui-icon {
   width: 18px;
@@ -221,9 +221,6 @@
   font-size: 13px;
   color: #8f5139;
   font-weight: 600;
-}
-.settings-profile-summary {
-  padding: 5px 0 15px;
 }
 .settings-profile-summary b {
   font-size: 17px;
@@ -399,17 +396,6 @@
   gap: 12px;
   margin-top: 16px;
 }
-.profile-save-bar {
-  position: sticky;
-  bottom: 14px;
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 14px 0 0;
-  background: linear-gradient(transparent, var(--cream) 10px);
-  margin-top: 18px;
-  z-index: 5;
-}
 .profile-save-bar .btn {
   min-height: 48px;
   min-width: 105px;
@@ -418,14 +404,19 @@
   min-width: 160px;
 }
 .account-modal {
-  padding: 25px;
-  max-width: 540px;
-  width: calc(100% - 30px);
-  max-height: calc(100dvh - 32px);
   border-radius: 22px;
   overflow-y: auto;
   overscroll-behavior: contain;
   background: #faf7f2;
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(650px, calc(100vw - 28px));
+  height: fit-content;
+  max-width: min(650px, calc(100vw - 28px));
+  max-height: 90dvh;
+  overflow: auto;
+  padding: 24px;
 }
 .account-modal::backdrop {
   background: #30251f70;
@@ -674,6 +665,7 @@
 .account-edit-fields select,
 .account-edit-fields textarea {
   min-width: 0;
+  font-weight: 400;
 }
 .account-page [hidden],
 .account-modal [hidden] {

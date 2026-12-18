@@ -3,8 +3,6 @@
 .app-navigation .sub>a.active { background:transparent;color:var(--green); }
 .shell>main.mobile-dating-main { padding-top:30px; }
 .profile-summary>.account-edit-text { margin-left:auto;flex:none; }
-.live-profile .pagehead .round { display:grid;place-items:center; }
-.account-back { text-decoration:none; }
 @media(min-width:801px) {
  .app-navigation>.sub { margin-top:30px;padding-top:25px; }
 }

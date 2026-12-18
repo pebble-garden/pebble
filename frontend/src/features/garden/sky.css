@@ -4,9 +4,9 @@
 .integrated-sky-garden .garden-heading{top:31px;left:36px;right:32px;z-index:3}
 .integrated-sky-garden .garden-wordmark{width:144px;height:auto;margin:0!important;line-height:0;font-size:0!important}
 .garden-wordmark img{display:block;width:100%;height:auto}
-.integrated-sky-garden .garden-balance{padding:6px 13px 6px 9px;gap:7px;font-size:14px;border:1px solid #fffdf5;background:#fffdf0db;border-radius:24px;color:#333d32;box-shadow:0 5px 15px #57684b0c}
+.integrated-sky-garden .garden-balance{padding:6px 13px 6px 9px;gap:7px;font-size:14px;border:1px solid #fffdf5;background:#fffdf0db;border-radius:24px;color:#333d32;box-shadow:0 5px 15px #57684b0c;position:relative;overflow:visible}
 .integrated-sky-garden .garden-balance img{width:28px;height:28px}
-.integrated-sky-garden .garden-balance strong{font-weight:600}
+.integrated-sky-garden .garden-balance strong{font-weight:600;font-variant-numeric:tabular-nums}
 .integrated-sky-garden .garden-storage-notice{position:absolute;z-index:3;top:104px;left:20px;right:20px;max-width:410px;margin:0;padding:12px 16px;border:1px solid #e7e7d9;border-radius:14px;background:#fffdf5;color:#9d503d;font-size:12px;line-height:1.5}
 .integrated-sky-garden .garden-bottom{left:33px;right:auto;bottom:29px;z-index:2}
 .integrated-sky-garden .garden-activity{display:flex;align-items:center;gap:12px;background:#fffdf0df;padding:13px 19px;border:1px solid #fffdf5;border-radius:19px;box-shadow:0 5px 20px #5363460c;text-align:left;color:#333d32}
@@ -14,21 +14,20 @@
 .integrated-sky-garden .garden-activity span{font-size:12px;line-height:1.5;font-weight:600}
 .integrated-sky-garden .garden-activity small{font-size: 12px;color:#7c876d;margin-top:3px}
 .garden-inventory-dock{position:absolute;bottom:0;right:24px;width:410px;max-width:calc(100% - 48px);z-index:3;border:1px solid #fefdf7;border-bottom:0;border-radius:23px 23px 0 0;background:#fffdf4f5;box-shadow:0 -5px 24px #40513709;overflow:hidden}
-.garden-inventory-dock .garden-build{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:9px;min-height:64px;width:100%;padding:10px 18px 12px;touch-action:none;color:#526349;background:transparent;border:0;cursor:pointer}
+.garden-inventory-dock .garden-build{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:64px;width:100%;padding:10px 18px 12px;touch-action:none;color:#526349;background:transparent;border:0;cursor:pointer;gap:5px}
 .garden-inventory-handle{display:block;width:34px;height:4px;border-radius:8px;background:#bdc7b2;flex:none}
 .garden-inventory-dock svg{width:21px;height:21px}
 .integrated-sky-garden .garden-selection{bottom:88px;border-color:#fffdf5;background:#fffdf5;color:#526349}
 .garden-friend-islands{position:absolute;inset:0;pointer-events:none;z-index:2}
 .garden-friend-island{position:absolute;padding:0;border:0;background:transparent;box-shadow:none;pointer-events:auto;cursor:pointer;border-radius:24px;transform:translate(-50%,-50%);min-width:44px;min-height:44px}
 .garden-friend-island.island-0{left:17%;top:22%;width:90px;height:71px}.garden-friend-island.island-1{left:81%;top:29%;width:76px;height:60px}.garden-friend-island.island-2{left:54%;top:15%;width:62px;height:49px}
-.integrated-sky-garden .garden-drawer{width:410px;max-width:calc(100% - 48px);height:min(840px,calc(100dvh - 48px));max-height:calc(100dvh - 48px);margin:auto 24px 0 auto;border-radius:25px 25px 0 0;border:1px solid #fffdf5;background:#fffdf5;color:#333d32;padding:13px 0 0;box-shadow:0 18px 80px #31422e25}
+.integrated-sky-garden .garden-drawer{width:410px;max-width:calc(100% - 48px);height:min(840px,calc(100dvh - 48px));max-height:calc(100dvh - 48px);margin:auto 24px 0 auto;border-radius:25px 25px 0 0;border:1px solid #fffdf5;background:#fffdf5;color:#333d32;padding:13px 0 0;box-shadow:0 18px 80px #31422e25;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .integrated-sky-garden .garden-drawer::backdrop{background:#31422e25;backdrop-filter:none}
 .integrated-sky-garden .garden-drawer header{padding:0 22px 10px;border:0;flex:none}
 .integrated-sky-garden .garden-drawer h2{font-size:24px;font-weight:700;margin:0;letter-spacing:-.6px}
 .integrated-sky-garden .garden-drawer header button{color:#526349}
 .garden-build-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:0 22px 13px;flex:none;font-size: 12px;color:#8a917f}
 .garden-build-meta>span{display:flex;align-items:center;gap:8px;font-size:12px}.garden-build-meta img{width:30px;height:30px}.garden-build-meta button{color:#9d503d;font-size: 12px;min-height:44px;background:none;border:0;cursor:pointer}
-.integrated-sky-garden .garden-drawer{overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin}
 .integrated-sky-garden .garden-drawer-body{padding:0 22px 22px;flex:none;overflow:visible}
 .integrated-sky-garden .garden-drawer h3{font-family:inherit;font-size:14px;font-weight:600;color:#68785d}
 .integrated-sky-garden .garden-shop-item{gap:12px;padding:16px 0;border-color:#e7e7d9}
@@ -78,10 +77,6 @@
 .garden-week p{font-size: 12px;color:#8a927c;margin:6px 0 0;text-align:center}
 @media(max-width:360px){.integrated-sky-garden .garden-build-footer .garden-tools button{flex-direction:column;gap:3px;font-size: 12px}.garden-week{width:286px}}
 /* Build tray label and earning feedback. */
-.garden-inventory-dock .garden-build{gap:5px}
 .garden-build-label{font-size:12px;font-weight:700;letter-spacing:.02em;color:#526349;line-height:1}
-.integrated-sky-garden .garden-balance{position:relative;overflow:visible}
-.integrated-sky-garden .garden-balance strong{font-variant-numeric:tabular-nums}
 .count-gain{position:absolute;right:8px;top:-8px;padding:2px 7px;border-radius:999px;background:#4f7a3a;color:#fffdf5;font-size:12px;font-weight:700;pointer-events:none;animation:count-gain 1.2s var(--ease-out) forwards}
 @keyframes count-gain{0%{opacity:0;transform:translateY(6px) scale(.8)}15%{opacity:1;transform:translateY(0) scale(1.05)}70%{opacity:1;transform:translateY(-10px)}100%{opacity:0;transform:translateY(-18px)}}
-.garden-reward-dot{animation:soft-pulse 2.2s ease-in-out infinite}
