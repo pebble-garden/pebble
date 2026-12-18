@@ -354,3 +354,17 @@ Settings, the Garden and usage ([contract/account-profile.md](contract/account-p
   admin list is paged by id and the dashboard sorts it; `avatarUrl` is gone and
   `hasUploadedPhoto` is `hasPhoto`. The admin photo is the stored photo, not a 96×96
   thumbnail, and is not cached. Admins are listed in `DASHBOARD_ADMIN_USER_IDS`.
+
+Friends, Dating and the schedule ([contract/matchmaking-safety.md](contract/matchmaking-safety.md)):
+
+- **The routes** are `/api/friends`, `/api/dating` and `/api/schedule`: preferences, status,
+  recommendations and requests per mode, and the schedule's time zone, sharing choice and weekly
+  free times. Scoring is ported unchanged; candidates are chosen in one SQL statement from the
+  shared rules, and a card shows a shared free time only as a weekday and a part of the day.
+- **Dating has one revision** (§1.6, §2.14) for its details and its search, instead of two, and
+  switching Dating on or off checks it (§1.7). The search area is a plain id; the old
+  `searchArea.source` and `resolvedLocationRef` fields are gone.
+- **The schedule's own save writes the time zone** (§1.5). The account save no longer does.
+- **Overlapping free times on one day are refused**, and an unknown time zone is refused.
+- **Any refused request to connect from a card** shows "request not sent". Only the daily limit
+  used to.
