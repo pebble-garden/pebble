@@ -7,7 +7,7 @@ import { connections } from '../src/connections/schema.js'
 import { conversations, messages } from '../src/conversations/schema.js'
 import { mayViewPhotos, mayViewProfile } from '../src/rules/audience.js'
 import { isBlocked } from '../src/rules/blocks.js'
-import { acceptConnection, connectionState, isContactAllowed, requestConnection } from '../src/rules/connections.js'
+import { acceptConnection, connectionState, isContactAllowed, requestAllowance, requestConnection } from '../src/rules/connections.js'
 import { isDatingPairAllowed } from '../src/rules/dating.js'
 import { isFriendsPairAllowed } from '../src/rules/friends.js'
 import { createFixtures, type TestUser } from './fixtures.js'
@@ -68,7 +68,7 @@ describe('PUT /api/blocks/:userId', () => {
     expect(told()).toEqual([bothTold(a, b)])
   })
 
-  it('ends a request that was waiting, whoever sent it', async () => {
+  it('ends a request that was waiting, whoever sent it, and the sender does not get the request back', async () => {
     const [a, sender, receiver] = [await f.friend(), await f.friend(), await f.friend()]
     await f.request(sender, a)
     await f.request(a, receiver)
@@ -76,6 +76,8 @@ describe('PUT /api/blocks/:userId', () => {
     await block(a, receiver)
     expect(await connectionState(h.db, sender.id, a.id)).toEqual(NONE)
     expect(await connectionState(h.db, receiver.id, a.id)).toEqual(NONE)
+    expect((await requestAllowance(h.db, sender.id)).used).toBe(1)
+    expect((await requestAllowance(h.db, a.id)).used).toBe(1)
   })
 
   it('changes nothing and tells nobody when the person is already blocked', async () => {
