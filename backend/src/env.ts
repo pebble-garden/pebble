@@ -22,6 +22,8 @@ const schema = z.object({
   S3_BUCKET: z.string().min(1),
   S3_ACCESS_KEY_ID: z.string().min(1),
   S3_SECRET_ACCESS_KEY: z.string().min(1),
+  // The key file of a Firebase service account, as JSON. Without it no push notification is sent.
+  FCM_SERVICE_ACCOUNT_JSON: z.string().optional(),
 })
 
 export type Env = z.infer<typeof schema>
