@@ -1,88 +1,73 @@
 import { sql } from 'drizzle-orm'
-import { check, customType, index, jsonb, pgTable, primaryKey, text, timestamp, uuid } from 'drizzle-orm/pg-core'
+import { boolean, check, index, pgTable, text, timestamp, uniqueIndex, uuid } from 'drizzle-orm/pg-core'
 
-const citext = customType<{ data: string }>({ dataType: () => 'citext' })
-const bytea = customType<{ data: Buffer }>({ dataType: () => 'bytea' })
+// Better Auth's tables. It reads and writes them through its Drizzle adapter, which addresses
+// each column by the property name used here, so the property names are Better Auth's field
+// names and must not be renamed. Column names and everything else are ours.
+
 const timestamptz = (name: string) => timestamp(name, { withTimezone: true })
+const id = () => uuid('id').primaryKey().defaultRandom()
+const userId = () => uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' })
 
 export const users = pgTable('users', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  email: citext('email').notNull().unique(),
-  emailConfirmedAt: timestamptz('email_confirmed_at'),
-  // argon2id ($argon2id$…) for new passwords; bcrypt ($2…) for accounts migrated from Supabase.
-  // Null for accounts that only sign in with Google.
-  passwordHash: text('password_hash'),
+  id: id(),
+  // Better Auth requires a name. Pebble keeps names in profiles, so it is empty unless Google gave one.
+  name: text('name').notNull().default(''),
+  email: text('email').notNull().unique(),
+  emailVerified: boolean('email_verified').notNull().default(false),
+  image: text('image'),
+  // A time in the future blocks signing in and every existing session.
   bannedUntil: timestamptz('banned_until'),
   createdAt: timestamptz('created_at').notNull().defaultNow(),
   updatedAt: timestamptz('updated_at').notNull().defaultNow(),
 }, table => [
-  check('users_email_length', sql`char_length(${table.email}::text) between 3 and 254`),
-])
-
-export const identities = pgTable('identities', {
-  provider: text('provider', { enum: ['google'] }).notNull(),
-  providerUserId: text('provider_user_id').notNull(),
-  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  email: citext('email'),
-  createdAt: timestamptz('created_at').notNull().defaultNow(),
-}, table => [
-  primaryKey({ columns: [table.provider, table.providerUserId] }),
-  check('identities_provider', sql`${table.provider} in ('google')`),
-  index('identities_user').on(table.userId),
+  // Better Auth looks addresses up in lower case, so one stored in any other case could never sign in.
+  check('users_email_lowercase', sql`${table.email} = lower(${table.email})`),
 ])
 
 export const sessions = pgTable('sessions', {
-  id: uuid('id').primaryKey().defaultRandom(),
-  userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-  createdAt: timestamptz('created_at').notNull().defaultNow(),
-  // Last time the user proved who they are (password, emailed link or code, Google).
-  // Sensitive changes such as a new password require this to be recent.
-  authenticatedAt: timestamptz('authenticated_at').notNull().defaultNow(),
-  lastRefreshedAt: timestamptz('last_refreshed_at').notNull().defaultNow(),
+  id: id(),
+  userId: userId(),
+  token: text('token').notNull().unique(),
   expiresAt: timestamptz('expires_at').notNull(),
-  revokedAt: timestamptz('revoked_at'),
+  ipAddress: text('ip_address'),
   userAgent: text('user_agent'),
-}, table => [
-  index('sessions_user').on(table.userId).where(sql`${table.revokedAt} is null`),
-])
-
-// Refresh tokens rotate on every use. A used token may be replayed for a short grace period
-// (concurrent tabs) and yields a fresh token; replay after that revokes the whole session.
-export const refreshTokens = pgTable('refresh_tokens', {
-  tokenHash: bytea('token_hash').primaryKey(),
-  sessionId: uuid('session_id').notNull().references(() => sessions.id, { onDelete: 'cascade' }),
   createdAt: timestamptz('created_at').notNull().defaultNow(),
-  usedAt: timestamptz('used_at'),
+  updatedAt: timestamptz('updated_at').notNull().defaultNow(),
 }, table => [
-  index('refresh_tokens_session').on(table.sessionId),
+  index('sessions_user_id_index').on(table.userId),
 ])
 
-export const authCodePurposes = [
-  'confirm_email', 'reset_password', 'reauthenticate', 'email_change_old', 'email_change_new', 'oauth_exchange', 'oauth_state',
-] as const
-export type AuthCodePurpose = (typeof authCodePurposes)[number]
-
-// Single-use secrets sent by email or handed to the app after Google sign-in. Only hashes are stored.
-export const authCodes = pgTable('auth_codes', {
-  tokenHash: bytea('token_hash').primaryKey(),
-  purpose: text('purpose', { enum: authCodePurposes }).notNull(),
-  userId: uuid('user_id').references(() => users.id, { onDelete: 'cascade' }),
-  data: jsonb('data').$type<Record<string, unknown>>().notNull().default({}),
-  expiresAt: timestamptz('expires_at').notNull(),
-  usedAt: timestamptz('used_at'),
+// One row per way of signing in. `providerId` is 'credential' for a password (the hash is in
+// `password` and `accountId` repeats the user id) or 'google' (`accountId` is the Google subject).
+export const accounts = pgTable('accounts', {
+  id: id(),
+  userId: userId(),
+  providerId: text('provider_id').notNull(),
+  accountId: text('account_id').notNull(),
+  // argon2id for passwords set here; bcrypt for accounts migrated from Supabase.
+  password: text('password'),
+  accessToken: text('access_token'),
+  refreshToken: text('refresh_token'),
+  idToken: text('id_token'),
+  accessTokenExpiresAt: timestamptz('access_token_expires_at'),
+  refreshTokenExpiresAt: timestamptz('refresh_token_expires_at'),
+  scope: text('scope'),
   createdAt: timestamptz('created_at').notNull().defaultNow(),
+  updatedAt: timestamptz('updated_at').notNull().defaultNow(),
 }, table => [
-  check('auth_codes_purpose', sql.raw(`purpose in (${authCodePurposes.map(purpose => `'${purpose}'`).join(', ')})`)),
-  index('auth_codes_user_purpose').on(table.userId, table.purpose).where(sql`${table.usedAt} is null`),
-  index('auth_codes_expiry').on(table.expiresAt),
+  index('accounts_user_id_index').on(table.userId),
+  uniqueIndex('accounts_provider_account_index').on(table.providerId, table.accountId),
 ])
 
-// An email change completes only after both the old and the new address confirm it.
-export const emailChanges = pgTable('email_changes', {
-  userId: uuid('user_id').primaryKey().references(() => users.id, { onDelete: 'cascade' }),
-  newEmail: citext('new_email').notNull(),
-  oldConfirmedAt: timestamptz('old_confirmed_at'),
-  newConfirmedAt: timestamptz('new_confirmed_at'),
+// Short-lived secrets: password-reset tokens and Google sign-in state. `identifier` is a hash.
+export const verifications = pgTable('verifications', {
+  id: id(),
+  identifier: text('identifier').notNull(),
+  value: text('value').notNull(),
   expiresAt: timestamptz('expires_at').notNull(),
   createdAt: timestamptz('created_at').notNull().defaultNow(),
-})
+  updatedAt: timestamptz('updated_at').notNull().defaultNow(),
+}, table => [
+  index('verifications_identifier_index').on(table.identifier),
+])

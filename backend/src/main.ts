@@ -1,10 +1,12 @@
 import type { Server } from 'node:http'
 import { serve } from '@hono/node-server'
 import { createApp } from './app.js'
-import { pruneAuth } from './auth/service.js'
+import { createAuth } from './auth/auth.js'
+import { pruneAuth } from './auth/store.js'
 import { createDb } from './db/index.js'
 import { migrate } from './db/migrate.js'
 import { loadEnv } from './env.js'
+import { allowedOrigins } from './http/origins.js'
 import { pruneRateLimits } from './http/rate-limit.js'
 import { startJobs } from './jobs/runner.js'
 import { consoleMailer, smtpMailer } from './mail/mailer.js'
@@ -14,8 +16,9 @@ const env = loadEnv()
 await migrate(env.DATABASE_URL, line => console.log(`[migrate] ${line}`))
 const { db, pool } = createDb(env.DATABASE_URL)
 const mailer = env.SMTP_URL ? smtpMailer(env.SMTP_URL, env.MAIL_FROM) : consoleMailer()
-const realtime = await createRealtimeHub({ db, databaseUrl: env.DATABASE_URL, jwtSecret: env.AUTH_JWT_SECRET })
-const app = createApp({ env, db, mailer, realtime })
+const auth = createAuth({ env, db, mailer })
+const realtime = await createRealtimeHub({ db, databaseUrl: env.DATABASE_URL, auth, origins: allowedOrigins(env) })
+const app = createApp({ env, db, mailer, realtime, auth })
 
 const jobs = await startJobs(env.DATABASE_URL, [
   { name: 'auth-prune', cron: '17 * * * *', run: () => pruneAuth(db) },

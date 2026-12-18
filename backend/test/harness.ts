@@ -1,8 +1,9 @@
+import { makeSignature } from 'better-auth/crypto'
 import { getTableName, isTable, sql } from 'drizzle-orm'
 import { afterAll, beforeEach } from 'vitest'
 import { createApp } from '../src/app.js'
+import { createAuth } from '../src/auth/auth.js'
 import { users } from '../src/auth/schema.js'
-import { startSession } from '../src/auth/service.js'
 import { createDb } from '../src/db/index.js'
 import * as schema from '../src/db/schema.js'
 import { loadEnv } from '../src/env.js'
@@ -14,9 +15,8 @@ export const testEnv = (overrides: Record<string, string> = {}) => loadEnv({
   NODE_ENV: 'test',
   DATABASE_URL: testDatabaseUrl(),
   APP_URL: 'http://app.test',
-  API_URL: 'http://api.test',
   CORS_ORIGINS: 'http://app.test,https://localhost',
-  AUTH_JWT_SECRET: 'test-secret-test-secret-test-secret-0123456789',
+  AUTH_SECRET: 'test-secret-test-secret-test-secret-0123456789',
   ...overrides,
 })
 
@@ -27,7 +27,8 @@ export function createHarness(envOverrides: Record<string, string> = {}) {
   const env = testEnv(envOverrides)
   const { db, pool } = createDb(env.DATABASE_URL, 4)
   const mailer = captureMailer()
-  const app = createApp({ env, db, mailer, realtime: notifyOnly })
+  const auth = createAuth({ env, db, mailer })
+  const app = createApp({ env, db, mailer, realtime: notifyOnly, auth })
 
   beforeEach(async () => {
     mailer.clear()
@@ -47,17 +48,18 @@ export function createHarness(envOverrides: Record<string, string> = {}) {
   /** A confirmed, signed-in user created directly in the database. Pass `token` to `request`. */
   async function user(options: { email?: string } = {}) {
     const email = options.email ?? `user-${crypto.randomUUID().slice(0, 8)}@example.edu`
-    const [row] = await db.insert(users).values({ email, emailConfirmedAt: new Date() }).returning({ id: users.id })
-    const session = await startSession({ env, db, mailer }, db, row!.id, undefined)
-    return { id: row!.id, email, token: session.accessToken }
+    const [row] = await db.insert(users).values({ email, emailVerified: true }).returning({ id: users.id })
+    const session = await (await auth.$context).internalAdapter.createSession(row!.id)
+    // The bearer token a client would have received: the session token and its signature.
+    return { id: row!.id, email, token: `${session.token}.${await makeSignature(session.token, env.AUTH_SECRET)}` }
   }
 
-  return { env, db, mailer, app, request, user }
+  return { env, db, mailer, auth, app, request, user }
 }
 
-/** Pulls the `token` query parameter out of the last link mailed to `to`. */
+/** Pulls the `token` query parameter out of a mailed link. */
 export function tokenFromMail(text: string | undefined) {
-  const match = /[?&]token=([A-Za-z0-9_-]+)/.exec(text ?? '')
+  const match = /[?&]token=([A-Za-z0-9._-]+)/.exec(text ?? '')
   if (!match) throw new Error(`no token link in mail: ${text}`)
   return match[1]!
 }
