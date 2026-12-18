@@ -24,7 +24,7 @@ are already reproduced and approved by the user. You run in your own git worktre
 ## Never
 
 - Reset or write to the shared local database, start a dev server, or run the full Playwright suite (ports are shared with other agents; the verifier runs it).
-- Change migrations, `supabase/seed.sql` or `frontend/src/types/database.ts`. If a fix needs a database change, stop and report it to the lead instead.
+- Change the Drizzle schema or `backend/migrations/`. If a fix needs a database change, stop and report it to the lead instead.
 - Touch files outside the scope of your findings to make tests pass.
 
 ## When done
