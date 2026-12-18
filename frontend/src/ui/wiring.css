@@ -1,8 +1,6 @@
 /* The alternate Pebble design is now the app shell. Service forms share its tokens. */
 :root {
   font-family: "DM Sans", "Segoe UI", sans-serif;
-  --pt-ink: var(--ink);
-  --pt-line: var(--line);
 }
 body {
   min-width: 320px;

@@ -5,7 +5,6 @@
   --line: #e1e5d9;
   --muted: #788279;
   --purple: #e8e1fa;
-  --lime: #d9edb5;
 }
 * {
   box-sizing: border-box;
@@ -602,7 +601,6 @@ dialog::backdrop {
   --line: #e3e6ee;
   --muted: #747b8a;
   --purple: #e8edff;
-  --lime: #dce5ff;
 }
 body {
   font-family: "DM Sans", sans-serif;
@@ -826,7 +824,6 @@ button:disabled {
   --line: #e7dfd5;
   --muted: #85796e;
   --purple: #f1e1d4;
-  --lime: #e7dfc7;
 }
 body {
   background: var(--cream);
@@ -1852,59 +1849,6 @@ button.dating-interest:focus-visible {
   inset: 0;
   z-index: 2;
 }
-@keyframes canopy-breeze {
-  0%,
-  100% {
-    transform: rotate(0deg) skewX(0deg);
-  }
-  23% {
-    transform: rotate(0.6deg) skewX(0.2deg);
-  }
-  48% {
-    transform: rotate(0.1deg) skewX(0.05deg);
-  }
-  76% {
-    transform: rotate(-0.45deg) skewX(-0.15deg);
-  }
-}
-@keyframes rooted-foliage-breeze {
-  0%,
-  100% {
-    transform: skewX(0deg);
-  }
-  30% {
-    transform: skewX(1deg);
-  }
-  72% {
-    transform: skewX(-0.7deg);
-  }
-}
-@keyframes gentle-pebble-breath {
-  0%,
-  100% {
-    transform: scale(1, 1);
-  }
-  48% {
-    transform: scale(1.012, 1.03);
-  }
-}
-@keyframes gentle-river-flow {
-  from {
-    transform: translate(0, 0);
-  }
-  to {
-    transform: translate(25px, 36px);
-  }
-}
-@keyframes river-shimmer {
-  0%,
-  100% {
-    filter: brightness(1);
-  }
-  50% {
-    filter: brightness(1.035);
-  }
-}
 
 /* Surface flow and rooted canopy bending are rendered from the original pixels. */
 
@@ -1943,16 +1887,6 @@ main.sky-garden-main {
 /* Pull-up inventory: a small grip above navigation, with an anchored catalog drawer. */
 #sky-sheet-host.is-closing {
   pointer-events: none;
-}
-@keyframes sky-inventory-rise {
-  from {
-    transform: translateY(100%);
-    opacity: 0.7;
-  }
-  to {
-    transform: translateY(0);
-    opacity: 1;
-  }
 }
 
 /* Events directory: filters disclosed on demand and photo-first cards. */
