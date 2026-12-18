@@ -109,13 +109,17 @@ database_changes() {
 
 # Starts what compose.yaml describes, all but the keeper, and waits until nginx answers
 # /api/ready: the path from nginx through the API to the database's leader works.
+#
+# An API that loses its database connection while it starts, as when the leader moves at that
+# moment, exits and is started again by its restart policy. One that keeps exiting does not work.
 start() {
-  local services
+  local services restarts
   mapfile -t services < <(docker compose config --services | grep -vx keeper)
   docker compose up -d --remove-orphans "${services[@]}" || return
-  docker compose up -d --wait --wait-timeout 120 api web || return
-  for _ in {1..60}; do
-    docker compose exec -T web wget -q -O /dev/null http://127.0.0.1:8081/api/ready && return
+  for _ in {1..90}; do
+    docker compose exec -T web wget -q -O /dev/null http://127.0.0.1:8081/api/ready 2> /dev/null && return
+    restarts=$(docker inspect -f '{{.RestartCount}}' "$(docker compose ps -a -q api)") || return 1
+    ((restarts < 3)) || return 1
     sleep 2
   done
   return 1
@@ -126,6 +130,13 @@ start() {
 # restarts here in place.
 hand_off_leadership() {
   log "this machine leads: handing the leader's role to another machine first"
+  # Only the synchronous copy may take it over. A server that has just updated its own Postgres
+  # becomes that copy again a few seconds after it streams.
+  for _ in {1..60}; do
+    curl -sf --max-time 3 "$(patroni_url)/cluster" |
+      jq -e '.members[] | select(.role == "sync_standby" and .state == "streaming")' > /dev/null && break
+    sleep 2
+  done
   if ! curl -sf --max-time 60 -u "pebble:$DB_PASSWORD" -H 'Content-Type: application/json' \
     -d "{\"leader\": \"$NODE_NAME\"}" "$(patroni_url)/switchover" > /dev/null; then
     log "no other machine can lead right now: the database restarts here in place"
@@ -266,7 +277,12 @@ turn() {
     return
   fi
   if [[ $desired == "$running" ]]; then
-    rm -f "$state/woke"
+    # A machine that stopped serving because it was behind serves again, also when what it ran
+    # became current by a release being taken back.
+    if [[ -f $state/woke ]]; then
+      docker compose start api web
+      rm "$state/woke"
+    fi
     say "runs $running, the current release"
     mend
     return
@@ -288,16 +304,16 @@ run() {
   trap 'exit 0' TERM INT
   # A machine that has just started counts as one that woke: it may have missed releases.
   touch "$state/woke"
-  last=$(date +%s)
   while true; do
-    # The clock jumps forward over a suspend, so a turn that comes long after the one before it
-    # means this machine was asleep.
-    now=$(date +%s)
-    ((now - last <= AWAKE_SECONDS)) || touch "$state/woke"
-    last=$now
     "$0" turn || log "this turn failed; the next one tries again"
+    last=$(date +%s)
     sleep "$TURN_SECONDS" &
     wait $!
+    # The clock jumps forward over a suspend, so a pause between turns far longer than the
+    # few seconds asked for means this machine was asleep. (A turn itself may take minutes,
+    # waiting for its turn to update.)
+    now=$(date +%s)
+    ((now - last <= AWAKE_SECONDS)) || touch "$state/woke"
   done
 }
 

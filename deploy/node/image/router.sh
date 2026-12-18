@@ -30,6 +30,10 @@ listen leader
   option httpchk GET /primary
   http-check expect status 200
   default-server inter 2s fall 2 rise 2 on-marked-down shutdown-sessions
+  # HAProxy counts every server as up until its checks say otherwise, and only one server leads.
+  # While more than one counts as up, as in the first seconds after a start, a connection could
+  # reach a replica, so none is accepted.
+  tcp-request connection reject if { nbsrv(leader) gt 1 }
 EOF
   for address in $(voter_addresses); do
     echo "  server $address $address:5432 check port 8008"
