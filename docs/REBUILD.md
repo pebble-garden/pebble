@@ -439,3 +439,11 @@ Integration across the domains:
   be reachable only from the under-18 screen.
 - **Weekly free times** are edited in Profile → Interests and in the availability dialog, and save
   with their own button on `PUT /api/schedule/windows`, apart from the profile save.
+- **The blocked-accounts list names each person** ([contract/matchmaking-safety.md](contract/matchmaking-safety.md)
+  X1): `GET /api/blocks` carries the blocked person's display name, which the old answer left
+  null. Only the blocker sees it.
+- **While the database cannot be reached** a request answers 503 `database_unavailable` within
+  about 5 seconds, instead of a 500 after the driver gives up.
+- **Both sites send security headers** from nginx (`nosniff`, `X-Frame-Options: DENY`, a
+  referrer policy, a permissions policy, HSTS) and hide nginx's version. There is no
+  Content-Security-Policy yet.
