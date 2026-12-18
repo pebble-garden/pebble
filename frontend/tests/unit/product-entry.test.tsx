@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router'
-import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import Web from '../../src/web/App'
 import Mobile from '../../src/mobile/App'
 
@@ -8,8 +8,7 @@ import Mobile from '../../src/mobile/App'
 function Location() {
   return <output aria-label="Current URL">{useLocation().pathname}</output>
 }
-beforeEach(() => { vi.stubEnv('DEV', false); vi.stubEnv('VITE_DEV_TOOLS', 'false') })
-afterEach(() => { cleanup(); vi.unstubAllEnvs(); vi.unstubAllGlobals() })
+afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 it.each(['/', '/login', '/messages', '/auth/confirm'])('web %s stays public and links out to the mobile app without an auth form', async path => {
   render(<MemoryRouter initialEntries={[path]}><Web /><Location /></MemoryRouter>)
