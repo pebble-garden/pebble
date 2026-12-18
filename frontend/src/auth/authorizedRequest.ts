@@ -8,12 +8,14 @@ import { endSession, rememberSessionToken, sessionState, sessionToken } from './
  * - `status`: the HTTP status, or 0 when the request got no answer.
  * - `code`: the API's code for the failure. Every route can answer `unauthenticated` (401),
  *   `origin_not_allowed` (403), `not_found` (404), `payload_too_large` (413), `rate_limited` (429)
- *   and `internal_error` (500); a route's own codes are in its handler. Routes under `/api/auth`
+ *   and `internal_error` (500). A route that checks its input answers `invalid_json` or
+ *   `invalid_request` (400). A route's own codes are in its handler. Routes under `/api/auth`
  *   answer Better Auth's upper-case codes instead (`INVALID_EMAIL_OR_PASSWORD`, `RATE_LIMITED`, …).
  *   Three codes are made here: `network` (no answer), `invalid_response` (an answer that is not in
  *   the API's format or does not fit the schema) and `session_changed` (see `expectedUserId`).
  * - `message`: the API's message. On feature routes it is written to be shown to the user.
- * - `details`: what the API attached to the failure, if anything.
+ * - `details`: what the API attached to the failure, if anything. For a body or query that failed
+ *   the route's check (`invalid_request`) it lists the fields: `{ path, message }[]`.
  * - `retryAfterSeconds`: how long to wait, from `Retry-After`. A 429 always has it.
  */
 export class ApiRequestError extends Error {
