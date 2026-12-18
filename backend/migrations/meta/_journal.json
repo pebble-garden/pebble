@@ -36,6 +36,13 @@
       "when": 1797572895048,
       "tag": "0004_photos_bytes_in_postgres",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797574298211,
+      "tag": "0005_users_banned_until_finite",
+      "breakpoints": true
     }
   ]
 }
