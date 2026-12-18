@@ -20,7 +20,7 @@ vi.mock('@capacitor/push-notifications', () => ({ PushNotifications: { unregiste
 vi.mock('../../src/platform/native', () => ({ isNative: () => mocks.native }))
 vi.mock('../../src/platform/NativeBridge', () => ({ default: () => null }))
 vi.mock('../../src/platform/PushBridge', () => ({ default: () => null }))
-vi.mock('../../src/ui/Auth', () => ({ Auth: () => <h1>Login</h1>, ConfirmEmail: () => null, ConfirmEmailChange: () => null, ResetPassword: () => null }))
+vi.mock('../../src/auth/Auth', () => ({ Auth: () => <h1>Login</h1>, ConfirmEmail: () => null, ConfirmEmailChange: () => null, ResetPassword: () => null }))
 
 function Location() { return <output aria-label="Current URL">{useLocation().pathname}</output> }
 function openLogout() {
@@ -36,8 +36,6 @@ function deferred() {
 }
 beforeEach(() => {
   vi.useFakeTimers()
-  vi.stubEnv('DEV', false)
-  vi.stubEnv('VITE_DEV_TOOLS', 'false')
   mocks.native = true
   mocks.request.mockReset().mockResolvedValue(null)
   mocks.unregister.mockReset().mockResolvedValue(undefined)
@@ -48,7 +46,7 @@ beforeEach(() => {
   rememberSessionToken('fixture-session-token')
   setSession({ user })
 })
-afterEach(() => { cleanup(); vi.useRealTimers(); vi.unstubAllEnvs(); setSession(null); localStorage.clear() })
+afterEach(() => { cleanup(); vi.useRealTimers(); setSession(null); localStorage.clear() })
 
 it('active mobile logout cleans up server and native push before the session ends, retaining account opt-in', async () => {
   const deletion = deferred(), native = deferred()

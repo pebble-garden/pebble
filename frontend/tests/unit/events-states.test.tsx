@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, Route, Routes } from 'react-router'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { afterEach, expect, it, vi } from 'vitest'
-import { EventDetail, Events } from '../../src/ui/Events'
+import { EventDetail, Events } from '../../src/features/events/Events'
 
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 

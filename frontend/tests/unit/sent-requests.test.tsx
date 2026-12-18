@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { SentRequests } from '../../src/ui/SentRequests'
+import { SentRequests } from '../../src/features/connections/SentRequests'
 
 const cancel = vi.hoisted(() => vi.fn())
 vi.mock('../../src/features/connections/client', () => ({ connections: { cancel } }))

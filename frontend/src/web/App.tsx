@@ -1,18 +1,13 @@
 import { lazy, Suspense } from 'react'
 import { Navigate, Route, Routes } from 'react-router'
 import { SessionQueryProvider } from '../data/SessionQueryProvider'
-import { Events, EventDetail } from '../ui/Events'
-import { Legal } from '../ui/Public'
+import { Events, EventDetail } from '../features/events/Events'
+import { Legal } from '../features/public/Legal'
 import { Landing } from './Landing'
 const Dashboard = lazy(() => import('./Dashboard'))
 
-const DevelopmentNavigator = import.meta.env.DEV || import.meta.env.VITE_DEV_TOOLS === 'true'
-  ? lazy(() => import('../ui/DevelopmentNavigator'))
-  : null
-
 export default function Web() {
   return <SessionQueryProvider scope="public">
-    {DevelopmentNavigator && <Suspense fallback={null}><DevelopmentNavigator product="web" /></Suspense>}
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/welcome" element={<Navigate replace to="/" />} />

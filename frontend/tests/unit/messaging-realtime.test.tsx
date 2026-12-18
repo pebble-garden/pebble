@@ -6,7 +6,7 @@ import type { Person } from '../../../shared/api'
 import type { Message, SendMessage } from '../../../shared/messaging'
 import { ApiRequestError } from '../../src/auth/authorizedRequest'
 import { SessionQueryProvider } from '../../src/data/SessionQueryProvider'
-import { Messages } from '../../src/ui/Messages'
+import { Messages } from '../../src/features/messaging/Messages'
 
 const me = '00000000-0000-4000-8000-00000000000a', them = '00000000-0000-4000-8000-00000000000b', other = '00000000-0000-4000-8000-00000000000d'
 const chat = '00000000-0000-4000-8000-00000000000c', chatPath = `/messages/chat?conversation=${chat}`
@@ -19,8 +19,8 @@ vi.mock('../../src/features/messaging/client', () => ({ messaging: api }))
 vi.mock('../../src/features/connections/client', () => ({ connections }))
 vi.mock('../../src/auth/realtime-socket', () => ({ openRealtimeSocket: realtime.open }))
 vi.mock('../../src/features/events/picks', async importOriginal => ({ ...(await importOriginal<object>()), eventPicksRequest: async () => ({ picks: [] }) }))
-vi.mock('../../src/ui/current', () => ({ useCurrent: () => ({ session: { user: { id: identity.id } } }) }))
-vi.mock('../../src/ui/Safety', () => ({ SafetyActions: () => null }))
+vi.mock('../../src/auth/current', () => ({ useCurrent: () => ({ session: { user: { id: identity.id } } }) }))
+vi.mock('../../src/features/account/Safety', () => ({ SafetyActions: () => null }))
 vi.mock('../../src/ui/common', async importOriginal => {
   const original = await importOriginal<typeof import('../../src/ui/common')>()
   return { ...original, PersonPhoto: () => null }

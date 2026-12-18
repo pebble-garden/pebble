@@ -1,0 +1,249 @@
+main.onboarding { max-width:480px;min-height:100dvh;margin:0 auto;padding:40px 24px;background:#f1e6da; }
+.shell {
+  display: grid;
+  grid-template-columns: 215px 1fr;
+  min-height: 100dvh;
+  overflow-x: clip;
+}
+main {
+  padding: 36px 4%;
+  max-width: 1450px;
+  width: 100%;
+  margin: auto;
+}
+@media (min-width: 1400px) {
+  main {
+    padding: 40px 5%;
+  }
+}
+@media (max-width: 1000px) {
+  .shell { grid-template-columns: 190px minmax(0, 1fr);
+  }
+}
+@media (max-width: 650px) {
+  .shell {
+    display: block;
+  }
+  main {
+    padding: 26px 20px 100px;
+  }
+}
+.shell main:has(.discoverhead) {
+  max-width: 1200px;
+}
+.shell main:has(.messaging-page) {
+  max-width: 1350px;
+}
+@media (max-width: 650px) {
+  main:has(.messaging-page) {
+    padding-top: 25px;
+  }
+}
+/* Floating garden: a camera-driven world, with controls over the sky rather than a boxed preview. */
+main.sky-garden-main {
+  padding: 0 !important;
+  max-width: none;
+  margin: 0;
+  width: 100%;
+  height: 100dvh;
+  min-width: 0;
+  overflow: hidden;
+}
+@media (max-width: 650px) {
+  main.sky-garden-main {
+    height: calc(100dvh - 79px - env(safe-area-inset-bottom, 0px));
+  }
+}
+main.auth-main {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  max-width: none;
+  width: 100%;
+  padding: 0;
+  margin: auto;
+  flex: 1;
+}
+@media (max-width: 650px) {
+  main.auth-main {
+    align-items: flex-start;
+    margin: 0 auto;
+  }
+}
+@media (max-height: 700px) and (min-width: 651px) {
+  main.auth-main {
+    align-items: flex-start;
+  }
+}
+@media (max-width: 650px) {
+  .shell > nav {
+    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  }
+  main:not(.sky-garden-main) {
+    padding-bottom: calc(115px + env(safe-area-inset-bottom, 0px));
+  }
+}
+@media (max-width: 650px) {
+  main:has(.account-page) {
+    padding: 24px 20px 115px;
+  }
+}
+@media (max-width: 360px) {
+  main:has(.account-page) {
+    padding-left: 15px;
+    padding-right: 15px;
+  }
+}
+.skip-link {
+  position: fixed;
+  top: -100px;
+  z-index: 10000;
+  background: white;
+  padding: 12px;
+}
+.skip-link:focus {
+  top: 8px;
+}
+.app-navigation {
+  height: 100dvh;
+  position: sticky;
+  top: 0;
+  padding: 20px;
+  gap: 9px;
+}
+.app-navigation > a:not(:first-child),
+.app-navigation .sub > a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 15px 17px;
+  border-radius: 14px;
+  text-decoration: none;
+  position: relative;
+}
+.app-navigation > a.active,
+.app-navigation .sub > a.active {
+  background: #3d3833;
+  color: #fffdf9;
+}
+.app-navigation > a:first-child {
+  margin: 0 0 24px;
+}
+.app-navigation .ui-icon {
+  width: 24px;
+  height: 24px;
+  flex-shrink: 0;
+}
+.app-navigation .sub {
+  display: flex;
+  flex-direction: column;
+}
+.activity-dot {
+  width: 8px;
+  height: 8px;
+  background: #c95473;
+  border-radius: 50%;
+  position: absolute;
+  right: 15px;
+  top: 16px;
+}
+@media (max-width: 800px) {
+  .shell > main:has(> .discovery-page) {
+    padding: 24px 20px;
+  }
+}
+@media (max-width: 800px) {
+  .shell > main:has(> .messaging-page) { padding: 24px 20px; }
+  .shell > main:has(> .messaging-page.chat-selected) { padding: 0; }
+}
+.public-page > main { padding-inline: var(--public-page-gutter); }
+@media (max-width: 1000px) {
+  .app-navigation {
+    padding: 16px 10px;
+  }
+}
+@media (max-width: 800px) {
+  .shell > main:has(> .events-page) {
+    padding: 24px 20px;
+  }
+  .shell {
+    display: block;
+    padding-bottom: calc(76px + env(safe-area-inset-bottom));
+  }
+  .shell > .app-navigation {
+    height: calc(76px + env(safe-area-inset-bottom));
+    padding: 4px 8px env(safe-area-inset-bottom);
+    position: fixed;
+    top: auto;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 40;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    background: #fffdf9;
+    border-right: 0;
+    border-top: 1px solid var(--line);
+    gap: 4px;
+  }
+  .app-navigation > a:first-child,
+  .app-navigation .sub {
+    display: none;
+  }
+  .app-navigation > a:not(:first-child) {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    min-width: 0;
+    min-height: 44px;
+    padding: 1px 2px;
+    font-size: 11px;
+    gap: 3px;
+  }
+  .app-navigation > a > span:not(.activity-dot) {
+    width: 100%;
+    flex-shrink: 0;
+    overflow-wrap: anywhere;
+    text-align: center;
+    line-height: 1;
+  }
+  .app-navigation > a.active {
+    background: #eddfd1;
+    color: #85452f;
+  }
+  .app-navigation .ui-icon {
+    width: 22px;
+    height: 22px;
+  }
+  .shell > main {
+    padding: 48px 20px 24px;
+  }
+}
+@media (min-width: 801px) {
+  .app-navigation { padding-top: 32px; }
+  .app-navigation > a:first-child { display: none; }
+}
+@media (max-width: 800px) {
+  .shell > main:has(> .live-profile, > .settings-page, > .activity-page) { padding-top: 24px; }
+  .shell > main:has(> .event-detail) { padding: 0; }
+}
+.app-navigation .sub>a { font-weight:500; }
+.app-navigation .sub>a.active { background:transparent;color:var(--green); }
+.shell>main.mobile-dating-main { padding-top:30px; }
+@media(min-width:801px) {
+ .app-navigation>.sub { margin-top:30px;padding-top:25px; }
+}
+@media(max-width:800px) {
+ .app-navigation .sub { display:none; }
+ .shell>main.mobile-dating-main { padding-top:20px; }
+}
+/* Conversations use the full height; Back returns to the inbox and tabs. */
+@media (max-width: 800px) {
+  .shell.in-chat > .app-navigation {
+    display: none;
+  }
+}
+/* Screen transitions move the content area by offset; clip the brief overflow. */
+.shell > main {
+  position: relative;
+}

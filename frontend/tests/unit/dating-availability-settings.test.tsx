@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { MatchingSchedule } from '../../src/ui/MatchingSchedule'
+import { MatchingSchedule } from '../../src/features/matchmaking/MatchingSchedule'
 
 vi.mock('../../src/platform/native', () => ({ apiUrl: (path: string) => path, isNative: () => false }))
 

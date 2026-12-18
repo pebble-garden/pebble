@@ -2,7 +2,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ApiRequestError } from '../../src/auth/authorizedRequest'
-import { ConfirmEmail, ConfirmEmailChange, ResetPassword } from '../../src/ui/Auth'
+import { ConfirmEmail, ConfirmEmailChange, ResetPassword } from '../../src/auth/Auth'
 
 const auth = vi.hoisted(() => ({ followEmailLink: vi.fn(), resetPassword: vi.fn(), resendConfirmation: vi.fn() }))
 vi.mock('../../src/auth/auth-client', async importOriginal => ({ ...await importOriginal<typeof import('../../src/auth/auth-client')>(), ...auth }))

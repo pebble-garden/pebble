@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest'
-import { meetsMinimumAge } from '../../src/ui/age-visibility'
+import { meetsMinimumAge } from '../../src/features/account/age-visibility'
 
 afterEach(() => vi.useRealTimers())
 it('admits only valid birthdays at least 18 years ago, including the birthday boundary', () => {

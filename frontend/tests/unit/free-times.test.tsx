@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
-import { FreeTimes } from '../../src/ui/FreeTimes'
+import { FreeTimes } from '../../src/features/matchmaking/FreeTimes'
 
 const client = vi.hoisted(() => ({ windows: vi.fn(), saveWindows: vi.fn() }))
 vi.mock('../../src/features/matchmaking/schedule-client', () => ({ scheduleClient: client }))

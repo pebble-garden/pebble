@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
-import { LanguagePicker } from '../../src/ui/LanguagePicker';
+import { LanguagePicker } from '../../src/features/account/LanguagePicker';
 
 afterEach(cleanup);
 function Picker({ initial = [] }: { initial?: string[] }) {

@@ -2,12 +2,12 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { MemoryRouter } from 'react-router';
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { Profile } from '../../src/ui/Profile';
+import { Profile } from '../../src/features/account/Profile';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { accountFixture } from './complete-profile-fixture';
 
 const mocks = vi.hoisted(() => ({ current: {} as Record<string, unknown>, facts: {} as Record<string, unknown>, toast: vi.fn() }));
-vi.mock('../../src/ui/current', () => ({ useCurrent: () => mocks.current }));
+vi.mock('../../src/auth/current', () => ({ useCurrent: () => mocks.current }));
 vi.mock('../../src/ui/feedback', async importOriginal => ({ ...await importOriginal<typeof import('../../src/ui/feedback')>(), toast: mocks.toast }));
 vi.mock('../../src/features/account/photos-client', () => ({
   galleryKey: (owner: string) => ['photo-gallery', owner],
@@ -16,13 +16,13 @@ vi.mock('../../src/features/account/photos-client', () => ({
   usePhotoUrl: () => ({ url: null, loading: false, failed: false }),
 }));
 vi.mock('../../src/features/matchmaking/useDatingPreferences', () => ({ useDatingPreferences: () => ({ snapshot: { profile: { intent: 'Something casual', style: 'Monogamy' } } }) }));
-vi.mock('../../src/ui/Preferences', () => ({ DatingPreferencesPanel: () => null }));
+vi.mock('../../src/features/matchmaking/Preferences', () => ({ DatingPreferencesPanel: () => null }));
 vi.mock('../../src/features/account/profile-client', async () => {
   const { defaultProfileCustomization } = await import('../../../shared/profile-customization');
   return { useProfileDetails: () => mocks.facts, useProfileCustomization: () => ({ query: { data: { revision: 0, customization: defaultProfileCustomization } }, value: defaultProfileCustomization, save: vi.fn() }) };
 });
-vi.mock('../../src/ui/PhotoGallery', async importOriginal => ({ ...await importOriginal<typeof import('../../src/ui/PhotoGallery')>(), PhotoGalleryPanel: () => null, DiscoverPhotos: () => null }));
-vi.mock('../../src/ui/ProfileCustomization', async importOriginal => ({ ...await importOriginal<typeof import('../../src/ui/ProfileCustomization')>(), GardenShowcasePicker: () => null }));
+vi.mock('../../src/features/account/PhotoGallery', async importOriginal => ({ ...await importOriginal<typeof import('../../src/features/account/PhotoGallery')>(), PhotoGalleryPanel: () => null, DiscoverPhotos: () => null }));
+vi.mock('../../src/features/account/ProfileCustomization', async importOriginal => ({ ...await importOriginal<typeof import('../../src/features/account/ProfileCustomization')>(), GardenShowcasePicker: () => null }));
 
 beforeEach(() => {
   HTMLDialogElement.prototype.showModal = function showModal() { this.setAttribute('open', ''); };
@@ -66,6 +66,6 @@ it('confirms a save with a toast', async () => {
 });
 
 it('hides the tab bar while editing on a phone', () => {
-  const css = readFileSync('src/ui/profile-customization.css', 'utf8');
+  const css = readFileSync('src/features/account/profile-customization.css', 'utf8');
   expect(css).toMatch(/\.shell:has\(\.profile-editor\) > \.app-navigation \{ display: none; \}/);
 });

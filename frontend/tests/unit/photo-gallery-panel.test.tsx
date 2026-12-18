@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { PhotoGalleryPanel } from '../../src/ui/PhotoGallery'
+import { PhotoGalleryPanel } from '../../src/features/account/PhotoGallery'
 import { ApiRequestError } from '../../src/auth/authorizedRequest'
 import type { Gallery } from '../../../shared/photos'
 
 const ids = ['00000000-0000-4000-8000-000000000001', '00000000-0000-4000-8000-000000000002', '00000000-0000-4000-8000-000000000003']
 const gallery = (): Gallery => ({ revision: 3, photos: [{ id: ids[0]!, caption: null }, { id: ids[1]!, caption: 'old' }, { id: ids[2]!, caption: null }] })
 const mocks = vi.hoisted(() => ({ add: vi.fn(), change: vi.fn(), caption: vi.fn(), state: null as Gallery | null }))
-vi.mock('../../src/ui/current', () => ({ useCurrent: () => ({ session: { user: { id: 'u1' } } }) }))
+vi.mock('../../src/auth/current', () => ({ useCurrent: () => ({ session: { user: { id: 'u1' } } }) }))
 vi.mock('../../src/features/account/photos-client', () => ({
   galleryKey: (owner: string) => ['photo-gallery', owner],
   photosClient: { add: mocks.add, change: mocks.change, caption: mocks.caption },

@@ -2,9 +2,9 @@ import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/re
 import { useState, type ComponentProps } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Point, SearchLocation } from '../../../shared/search-locations'
-import { CurrentContext } from '../../src/ui/current'
+import { CurrentContext } from '../../src/auth/current'
 import { ModalLayerContext } from '../../src/ui/modal-layer'
-import { LocationPicker } from '../../src/ui/SearchAreaPicker'
+import { LocationPicker } from '../../src/features/matchmaking/SearchAreaPicker'
 
 type MapOptions = { center: Point; zoom: number; radiusMiles: number; onMoving: () => void; onMove: (center: Point) => void; signal: AbortSignal }
 const settings = vi.hoisted(() => ({ settings: { location: false }, save: vi.fn<(changes: Record<string, unknown>) => Promise<boolean>>(async () => true) }))

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useSyncExternalStore } from 'react'
-import { useCurrent } from '../../ui/current'
+import { useCurrent } from '../../auth/current'
 import { communityOf, emptyCommunity, type Community, type UpgradeId } from './economy'
 import { constrainPlacement, placeOf, type MovableId, type Position } from './community-placement'
 import { recordGardenDay } from './history'

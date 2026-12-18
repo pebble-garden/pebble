@@ -10,7 +10,7 @@ const state = vi.hoisted(() => ({
 }))
 const deck = (over: Record<string, unknown>) => ({ cards: [], outcomes: [], loading: false, error: '', errorCode: '', searched: true, canUndo: false, reset: vi.fn(), advance: vi.fn(), undo: vi.fn(), connect: vi.fn(), ...over })
 
-vi.mock('../../src/ui/current', () => ({ useCurrent: () => ({ session: { user: { id: 'u1' } }, account: { profile: { birthdate: '2000-01-01' } }, busy: false }) }))
+vi.mock('../../src/auth/current', () => ({ useCurrent: () => ({ session: { user: { id: 'u1' } }, account: { profile: { birthdate: '2000-01-01' } }, busy: false }) }))
 vi.mock('../../src/features/account/useSettings', () => ({ useSettings: () => state.saved }))
 vi.mock('../../src/features/matchmaking/friends-client', () => ({ friendsClient: {
   status: async () => state.status,
@@ -19,18 +19,18 @@ vi.mock('../../src/features/matchmaking/friends-client', () => ({ friendsClient:
 vi.mock('../../src/features/matchmaking/dating-client', () => ({ datingClient: {
   status: async () => ({ eligible: true, enabled: false, reason: 'paused', profileReady: true, areaReady: true, revision: 1 }),
 } }))
-vi.mock('../../src/ui/useDiscoveryDeck', () => ({ useDiscoveryDeck: () => state.deck }))
-vi.mock('../../src/ui/useRequestAllowance', () => ({ useRequestAllowance: () => ({ value: null, checking: false, limited: false, blocked: false, refresh: vi.fn(), send: vi.fn() }) }))
-vi.mock('../../src/ui/Preferences', () => ({ DatingPreferencesPanel: () => null, FriendsPreferencesPanel: () => null }))
-vi.mock('../../src/ui/MatchingSetup', () => ({ MatchingSetup: () => null }))
-vi.mock('../../src/ui/PhotoGallery', () => ({ DiscoverPhotos: () => null }))
-vi.mock('../../src/ui/Safety', () => ({ SafetyActions: () => null }))
-vi.mock('../../src/ui/ProfileCustomization', () => ({ PromptCards: () => null }))
+vi.mock('../../src/features/matchmaking/useDiscoveryDeck', () => ({ useDiscoveryDeck: () => state.deck }))
+vi.mock('../../src/features/matchmaking/useRequestAllowance', () => ({ useRequestAllowance: () => ({ value: null, checking: false, limited: false, blocked: false, refresh: vi.fn(), send: vi.fn() }) }))
+vi.mock('../../src/features/matchmaking/Preferences', () => ({ DatingPreferencesPanel: () => null, FriendsPreferencesPanel: () => null }))
+vi.mock('../../src/features/matchmaking/MatchingSetup', () => ({ MatchingSetup: () => null }))
+vi.mock('../../src/features/account/PhotoGallery', () => ({ DiscoverPhotos: () => null }))
+vi.mock('../../src/features/account/Safety', () => ({ SafetyActions: () => null }))
+vi.mock('../../src/features/account/ProfileCustomization', () => ({ PromptCards: () => null }))
 vi.mock('../../src/features/account/profile-client', () => ({ useProfileView: () => ({}) }))
 vi.mock('../../src/features/garden/ArtPreview', () => ({ ArtPreview: () => null }))
 
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { Discover } from '../../src/ui/Discover'
+import { Discover } from '../../src/features/matchmaking/Discover'
 const view = () => render(<QueryClientProvider client={new QueryClient()}><MemoryRouter initialEntries={['/matchmaking?mode=friends']}><Discover /></MemoryRouter></QueryClientProvider>)
 
 beforeEach(() => {
