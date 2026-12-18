@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
 import { useQueryClient } from '@tanstack/react-query';
 import { prefetchNavigation } from '../data/navigation';
 import { useCurrent } from '../ui/current';
@@ -44,10 +44,6 @@ import PushBridge from "../platform/PushBridge";
 import { useUsageHeartbeat } from "../features/usage/tracker";
 import { prefersReducedMotion } from "../ui/feedback";
 import { Toaster } from "../ui/FeedbackUi";
-
-const DevelopmentNavigator = import.meta.env.DEV || import.meta.env.VITE_DEV_TOOLS === 'true'
-  ? lazy(() => import('../ui/DevelopmentNavigator'))
-  : null;
 
 function Shell() {
   const client = useQueryClient(), current = useCurrent();
@@ -186,7 +182,6 @@ export default function App() {
     <SessionQueryProvider scope={session?.user.id ?? "public"}>
       <NativeBridge />
       <PushBridge />
-      {DevelopmentNavigator && <Suspense fallback={null}><DevelopmentNavigator /></Suspense>}
       <Routes>
         <Route path="/welcome" element={<Navigate replace to="/" />} />
         {!session && <Route path="/" element={<Navigate replace to="/login" />} />}

@@ -6,13 +6,8 @@ import { Legal } from '../ui/Public'
 import { Landing } from './Landing'
 const Dashboard = lazy(() => import('./Dashboard'))
 
-const DevelopmentNavigator = import.meta.env.DEV || import.meta.env.VITE_DEV_TOOLS === 'true'
-  ? lazy(() => import('../ui/DevelopmentNavigator'))
-  : null
-
 export default function Web() {
   return <SessionQueryProvider scope="public">
-    {DevelopmentNavigator && <Suspense fallback={null}><DevelopmentNavigator product="web" /></Suspense>}
     <Routes>
       <Route path="/" element={<Landing />} />
       <Route path="/welcome" element={<Navigate replace to="/" />} />

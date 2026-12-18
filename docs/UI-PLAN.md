@@ -38,9 +38,7 @@ mobile layout at 320px and wider, plus the unit suite and product builds. It doe
 not establish live email/OAuth delivery, actual Android/iOS permission behavior,
 or acceptance on a physical device.
 
-The local development navigator sits in its own normal-flow strip above the app,
-not over mobile actions or message composers. It remains absent from normal
-production builds. Discover shows a saved search-area label only after a location
+Discover shows a saved search-area label only after a location
 reference exists; Profile home does not stand in for an unconfirmed search area.
 
 | Route | Current behavior |
