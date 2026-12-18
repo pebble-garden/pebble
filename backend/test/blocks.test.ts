@@ -6,6 +6,7 @@ import { blocks } from '../src/blocks/schema.js'
 import { connections } from '../src/connections/schema.js'
 import { conversations, messages } from '../src/conversations/schema.js'
 import { mayViewProfile } from '../src/rules/audience.js'
+import { profiles } from '../src/profile/schema.js'
 import { isBlocked } from '../src/rules/blocks.js'
 import { acceptConnection, connectionState, isContactAllowed, requestAllowance, requestConnection } from '../src/rules/connections.js'
 import { isDatingPairAllowed } from '../src/rules/dating.js'
@@ -203,13 +204,20 @@ describe('GET /api/blocks', () => {
     expect(listed.status).toBe(200)
     expect(listed.body).toEqual({
       items: [
-        { userId: third.id, blockedAt: '2026-12-03T10:00:00.250Z' },
-        { userId: second.id, blockedAt: '2026-12-02T10:00:00.000Z' },
-        { userId: first.id, blockedAt: '2026-12-01T10:00:00.000Z' },
+        { userId: third.id, displayName: null, blockedAt: '2026-12-03T10:00:00.250Z' },
+        { userId: second.id, displayName: null, blockedAt: '2026-12-02T10:00:00.000Z' },
+        { userId: first.id, displayName: null, blockedAt: '2026-12-01T10:00:00.000Z' },
       ],
       nextCursor: null,
     })
     expect(BlockListSchema.safeParse(listed.body).success).toBe(true)
+  })
+
+  it('names each blocked person by their display name', async () => {
+    const [me, them] = [await f.onboarded(), await f.onboarded()]
+    await block(me, them)
+    const [profile] = await h.db.select({ displayName: profiles.displayName }).from(profiles).where(eq(profiles.userId, them.id))
+    expect((await blockList(me)).body.items).toEqual([expect.objectContaining({ userId: them.id, displayName: profile!.displayName })])
   })
 
   it('is empty for someone who has blocked nobody', async () => {
@@ -229,7 +237,7 @@ describe('GET /api/blocks', () => {
     const people = [await h.user(), await h.user(), await h.user(), await h.user(), await h.user()]
     const times = ['2026-12-01T10:00:00.000Z', '2026-12-02T10:00:00.000Z', '2026-12-02T10:00:00.000Z', '2026-12-02T10:00:00.000Z', '2026-12-03T10:00:00.000Z']
     for (const [index, person] of people.entries()) await blockedAt(me, person, times[index]!)
-    const expected = people.map((person, index) => ({ userId: person.id, blockedAt: times[index]! }))
+    const expected = people.map((person, index) => ({ userId: person.id, displayName: null, blockedAt: times[index]! }))
       .sort((a, b) => (a.blockedAt === b.blockedAt ? (a.userId < b.userId ? 1 : -1) : a.blockedAt < b.blockedAt ? 1 : -1))
 
     const seen = []

@@ -14,7 +14,7 @@ const sent = () => fetchMock.mock.calls.map(([url, request]) => [request.method,
 const refusal = (status: number, code: string, message: string, headers?: Record<string, string>) => Response.json({ error: { code, message } }, { status, headers })
 
 it('reads the whole list of blocks, one page after another', async () => {
-  const [first, second] = [{ userId: id, blockedAt: '2026-12-02T10:00:00.000Z' }, { userId: other, blockedAt: '2026-12-01T10:00:00.000Z' }]
+  const [first, second] = [{ userId: id, displayName: 'Ana', blockedAt: '2026-12-02T10:00:00.000Z' }, { userId: other, displayName: null, blockedAt: '2026-12-01T10:00:00.000Z' }]
   fetchMock.mockResolvedValueOnce(Response.json({ items: [first], nextCursor: 'next page+/=' }))
     .mockResolvedValueOnce(Response.json({ items: [second], nextCursor: null }))
   await expect(safetyClient.blocks()).resolves.toEqual([first, second])

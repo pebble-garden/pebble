@@ -6,12 +6,12 @@ import { ReportLimitDetailsSchema, ReportReceiptSchema, SubmitReportSchema } fro
 const id = 'a0000000-0000-4000-8000-000000000001'
 const at = '2026-12-01T10:00:00.250Z'
 
-it('reads a block as the person and the moment, and keeps nothing else an answer might carry', () => {
-  expect(BlockListSchema.parse({ items: [{ userId: id.toUpperCase(), blockedAt: at, displayName: 'A name' }], nextCursor: null }))
-    .toEqual({ items: [{ userId: id, blockedAt: at }], nextCursor: null })
+it('reads a block as the person, their name and the moment, and keeps nothing else an answer might carry', () => {
+  expect(BlockListSchema.parse({ items: [{ userId: id.toUpperCase(), displayName: 'A name', blockedAt: at, extra: 1 }], nextCursor: null }))
+    .toEqual({ items: [{ userId: id, displayName: 'A name', blockedAt: at }], nextCursor: null })
   expect(BlockStateSchema.parse({ userId: id, blocked: true, blockedBy: true })).toEqual({ userId: id, blocked: true })
   for (const state of [{ userId: id }, { userId: 'someone', blocked: true }, { userId: id, blocked: 'yes' }]) expect(BlockStateSchema.safeParse(state).success).toBe(false)
-  for (const list of [{ items: [] }, { items: [{ userId: id, blockedAt: null }], nextCursor: null }, { items: [{ userId: id, blockedAt: 'yesterday' }], nextCursor: null }]) {
+  for (const list of [{ items: [] }, { items: [{ userId: id, displayName: null, blockedAt: null }], nextCursor: null }, { items: [{ userId: id, displayName: null, blockedAt: 'yesterday' }], nextCursor: null }, { items: [{ userId: id, blockedAt: at }], nextCursor: null }]) {
     expect(BlockListSchema.safeParse(list).success).toBe(false)
   }
 })

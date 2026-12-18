@@ -167,12 +167,12 @@ it('keeps the form locked while the receipt cannot be checked', async () => {
 })
 
 it('lists the blocked accounts and unblocks one after a confirmation', async () => {
-  const blocks = [{ userId: id, blockedAt: '2026-12-02T10:00:00.000Z' }, { userId: other, blockedAt: '2026-12-01T10:00:00.000Z' }]
+  const blocks = [{ userId: id, displayName: 'Ana', blockedAt: '2026-12-02T10:00:00.000Z' }, { userId: other, displayName: 'Ben', blockedAt: '2026-12-01T10:00:00.000Z' }]
   client.blocks.mockResolvedValueOnce(blocks).mockResolvedValueOnce([blocks[1]])
   client.unblock.mockResolvedValue(null)
   render(<Blocklist />)
-  expect(await screen.findByText('Account a1111111')).toBeTruthy()
-  expect(screen.getByText('Account b2222222')).toBeTruthy()
+  expect(await screen.findByText('Ana')).toBeTruthy()
+  expect(screen.getByText('Ben')).toBeTruthy()
 
   fireEvent.click(screen.getAllByRole('button', { name: 'Unblock' })[0]!)
   const sheet = within(screen.getByRole('dialog'))
@@ -180,8 +180,8 @@ it('lists the blocked accounts and unblocks one after a confirmation', async () 
   expect(client.unblock).not.toHaveBeenCalled()
   fireEvent.click(sheet.getByRole('button', { name: 'Unblock' }))
 
-  await waitFor(() => expect(screen.queryByText('Account a1111111')).toBeNull())
-  expect(await screen.findByText('Account b2222222')).toBeTruthy()
+  await waitFor(() => expect(screen.queryByText('Ana')).toBeNull())
+  expect(await screen.findByText('Ben')).toBeTruthy()
   expect(client.unblock).toHaveBeenCalledExactlyOnceWith(id)
   expect(client.blocks).toHaveBeenCalledTimes(2)
   expect(screen.queryByRole('dialog')).toBeNull()

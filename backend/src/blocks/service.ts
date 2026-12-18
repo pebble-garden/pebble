@@ -4,6 +4,7 @@ import type { Deps } from '../context.js'
 import type { Queryable } from '../db/index.js'
 import { lockPair } from '../db/locks.js'
 import { badRequest, notFound } from '../http/errors.js'
+import { profiles } from '../profile/schema.js'
 import { revokeContact } from '../rules/connections.js'
 import { blocks } from './schema.js'
 
@@ -34,7 +35,9 @@ export async function getBlockState(db: Queryable, blockerId: string, userId: st
 
 /** The people `blockerId` has blocked, most recent first, from just after `after`. */
 export function listBlocks(db: Queryable, blockerId: string, after: BlockPosition | null, limit: number) {
-  return db.select({ userId: blocks.blockedId, blockedAt: blocks.createdAt }).from(blocks)
+  // The blocker sees the name of whom they blocked: they knew it when they placed the block.
+  return db.select({ userId: blocks.blockedId, displayName: profiles.displayName, blockedAt: blocks.createdAt }).from(blocks)
+    .leftJoin(profiles, eq(profiles.userId, blocks.blockedId))
     .where(and(
       eq(blocks.blockerId, blockerId),
       after ? sql`(${blocks.createdAt}, ${blocks.blockedId}) < (${after.blockedAt}::timestamptz, ${after.userId}::uuid)` : undefined,

@@ -8,6 +8,8 @@ import { pageSchema, TimestampSchema, UuidSchema } from './api.js'
 const BlockSchema = z.object({
   // The person who is blocked.
   userId: UuidSchema,
+  // Their display name, so the list says whom it holds. Null when they have no profile.
+  displayName: z.string().nullable(),
   blockedAt: TimestampSchema,
 })
 

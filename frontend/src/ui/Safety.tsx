@@ -209,7 +209,7 @@ export function Blocklist() {
       {state.value && !state.value.length && <p>No blocked accounts.</p>}
       {state.value?.map((block) => (
         <div key={block.userId} className="row between item">
-          <span>Account {block.userId.slice(0, 8)}</span>
+          <span>{block.displayName ?? 'Someone'}</span>
           <ActionButton
             secondary
             disabled={action.busy}
