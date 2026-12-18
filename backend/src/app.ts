@@ -1,11 +1,28 @@
 import { getConnInfo } from '@hono/node-server/conninfo'
 import { Hono } from 'hono'
-import { bodyLimit } from 'hono/body-limit'
 import { cors } from 'hono/cors'
+import { accountRoutes } from './account/routes.js'
 import { authRoutes } from './auth/routes.js'
+import { blocksRoutes } from './blocks/routes.js'
+import { connectionsRoutes } from './connections/routes.js'
 import type { AppEnv, Deps } from './context.js'
+import { conversationsRoutes } from './conversations/routes.js'
+import { datingRoutes } from './dating/routes.js'
+import { eventPicksRoutes } from './event-picks/routes.js'
+import { eventsRoutes } from './events/routes.js'
+import { friendsRoutes } from './friends/routes.js'
+import { gardenRoutes } from './garden/routes.js'
+import { limitBody } from './http/body-limit.js'
 import { ApiError, errorBody, forbidden } from './http/errors.js'
 import { allowedOrigins } from './http/origins.js'
+import { locationsRoutes } from './locations/routes.js'
+import { photosRoutes } from './photos/routes.js'
+import { profileRoutes, profilesRoutes } from './profile/routes.js'
+import { pushRoutes } from './push/routes.js'
+import { reportsRoutes } from './reports/routes.js'
+import { scheduleRoutes } from './schedule/routes.js'
+import { settingsRoutes } from './settings/routes.js'
+import { usageRoutes } from './usage/routes.js'
 
 const SAFE_METHODS = new Set(['GET', 'HEAD', 'OPTIONS'])
 
@@ -48,13 +65,28 @@ export function createApp(deps: Deps) {
     }
     await next()
   })
-  app.use('/api/*', bodyLimit({
-    maxSize: 64 * 1024,
-    onError: () => { throw new ApiError(413, 'payload_too_large', 'The request is too large.') },
-  }))
+  app.use('/api/*', limitBody)
 
   app.get('/api/health', c => c.json({ status: 'ok' }))
   app.route('/api/auth', authRoutes())
+  app.route('/api/account', accountRoutes())
+  app.route('/api/profile', profileRoutes())
+  app.route('/api/profiles', profilesRoutes())
+  app.route('/api/photos', photosRoutes())
+  app.route('/api/settings', settingsRoutes())
+  app.route('/api/garden', gardenRoutes())
+  app.route('/api/usage', usageRoutes())
+  app.route('/api/blocks', blocksRoutes())
+  app.route('/api/reports', reportsRoutes())
+  app.route('/api/locations', locationsRoutes())
+  app.route('/api/friends', friendsRoutes())
+  app.route('/api/dating', datingRoutes())
+  app.route('/api/schedule', scheduleRoutes())
+  app.route('/api/connections', connectionsRoutes())
+  app.route('/api/conversations', conversationsRoutes())
+  app.route('/api/events', eventsRoutes())
+  app.route('/api/event-picks', eventPicksRoutes())
+  app.route('/api/push', pushRoutes())
 
   app.notFound(c => c.json(errorBody(new ApiError(404, 'not_found', 'Not found.')), 404))
   app.onError((error, c) => {

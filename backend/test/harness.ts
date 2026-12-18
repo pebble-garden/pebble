@@ -1,12 +1,14 @@
 import { makeSignature } from 'better-auth/crypto'
 import { getTableName, isTable, sql } from 'drizzle-orm'
-import { afterAll, beforeEach } from 'vitest'
+import { afterAll, beforeAll, beforeEach } from 'vitest'
 import { createApp } from '../src/app.js'
 import { createAuth } from '../src/auth/auth.js'
 import { users } from '../src/auth/schema.js'
 import { createDb } from '../src/db/index.js'
 import * as schema from '../src/db/schema.js'
 import { loadEnv } from '../src/env.js'
+import { allJobs } from '../src/jobs/registry.js'
+import { createJobRunner } from '../src/jobs/runner.js'
 import { captureMailer } from '../src/mail/mailer.js'
 import { notifyOnly } from '../src/realtime/hub.js'
 import { memoryStorage } from '../src/storage/memory.js'
@@ -27,21 +29,32 @@ export const testEnv = (overrides: Record<string, string> = {}) => loadEnv({
 
 const tables = Object.values<unknown>(schema).filter(isTable).map(table => `"${getTableName(table)}"`).join(', ')
 
-/** One app + database handle per test file. Every table in the schema is truncated before each test. */
+/**
+ * One app + database handle per test file. Every table in the schema is truncated and every
+ * queued job deleted before each test. Queued jobs run only when a test calls `h.jobs.drain()`;
+ * scheduled jobs never fire.
+ */
 export function createHarness(envOverrides: Record<string, string> = {}) {
   const env = testEnv(envOverrides)
   const { db, pool } = createDb(env.DATABASE_URL, 4)
   const mailer = captureMailer()
   const storage = memoryStorage()
   const auth = createAuth({ env, db, mailer })
-  const app = createApp({ env, db, mailer, realtime: notifyOnly, storage, auth })
+  const jobs = createJobRunner(env.DATABASE_URL, { log: () => {}, schedules: false, pollingIntervalSeconds: 3600 })
+  const deps = { env, db, mailer, realtime: notifyOnly, storage, auth, jobs }
+  const app = createApp(deps)
 
+  beforeAll(() => jobs.start(allJobs(deps)))
   beforeEach(async () => {
     mailer.clear()
     storage.objects.clear()
+    await jobs.clear()
     await db.execute(sql.raw(`truncate ${tables} restart identity cascade`))
   })
-  afterAll(() => pool.end())
+  afterAll(async () => {
+    await jobs.stop()
+    await pool.end()
+  })
 
   async function request(method: string, path: string, options: { body?: unknown, token?: string, headers?: Record<string, string> } = {}) {
     const headers: Record<string, string> = { ...options.headers }
@@ -61,7 +74,7 @@ export function createHarness(envOverrides: Record<string, string> = {}) {
     return { id: row!.id, email, token: `${session.token}.${await makeSignature(session.token, env.AUTH_SECRET)}` }
   }
 
-  return { env, db, mailer, storage, auth, app, request, user }
+  return { env, db, mailer, storage, auth, jobs, deps, app, request, user }
 }
 
 /** Pulls the `token` query parameter out of a mailed link. */

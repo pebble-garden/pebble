@@ -2,13 +2,12 @@ import type { Server } from 'node:http'
 import { serve } from '@hono/node-server'
 import { createApp } from './app.js'
 import { createAuth } from './auth/auth.js'
-import { pruneAuth } from './auth/store.js'
 import { createDb } from './db/index.js'
 import { migrate } from './db/migrate.js'
 import { loadEnv } from './env.js'
 import { allowedOrigins } from './http/origins.js'
-import { pruneRateLimits } from './http/rate-limit.js'
-import { startJobs } from './jobs/runner.js'
+import { allJobs } from './jobs/registry.js'
+import { createJobRunner } from './jobs/runner.js'
 import { consoleMailer, smtpMailer } from './mail/mailer.js'
 import { createRealtimeHub } from './realtime/hub.js'
 import { s3Storage } from './storage/s3.js'
@@ -26,12 +25,10 @@ const storage = s3Storage({
   accessKeyId: env.S3_ACCESS_KEY_ID,
   secretAccessKey: env.S3_SECRET_ACCESS_KEY,
 })
-const app = createApp({ env, db, mailer, realtime, storage, auth })
-
-const jobs = await startJobs(env.DATABASE_URL, [
-  { name: 'auth-prune', cron: '17 * * * *', run: () => pruneAuth(db) },
-  { name: 'rate-limit-prune', cron: '43 3 * * *', run: () => pruneRateLimits(db) },
-])
+const jobs = createJobRunner(env.DATABASE_URL)
+const deps = { env, db, mailer, realtime, storage, auth, jobs }
+const app = createApp(deps)
+await jobs.start(allJobs(deps))
 
 const server = serve({ fetch: app.fetch, port: env.PORT, hostname: '0.0.0.0' }, info => {
   console.log(`Pebble API listening on http://127.0.0.1:${info.port}`)

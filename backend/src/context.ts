@@ -1,6 +1,7 @@
 import type { Auth } from './auth/auth.js'
 import type { Db } from './db/index.js'
 import type { Env } from './env.js'
+import type { Jobs } from './jobs/runner.js'
 import type { Mailer } from './mail/mailer.js'
 import type { Realtime } from './realtime/hub.js'
 import type { Storage } from './storage/storage.js'
@@ -13,6 +14,7 @@ export interface Deps {
   realtime: Realtime
   storage: Storage
   auth: Auth
+  jobs: Jobs
 }
 
 export interface AuthedUser {
