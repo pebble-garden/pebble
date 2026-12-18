@@ -70,6 +70,13 @@ type PoolRow = {
  * left out and those the viewer already has a request or connection with; of these the
  * `maxCandidates` nearest. `signals` adds the mode's own signals of a user as a jsonb object,
  * which comes back spread over each entry. Null when the viewer does not take part in the mode.
+ *
+ * The statement works outwards from the viewer. `in_range` finds the search areas within the
+ * viewer's radius through the spatial index and, as an area counts only for its owner
+ * (`rules/location.ts`), each owner's preferences through their primary key, nearest first. It
+ * is materialized so that the planner cannot start from any other table. The mode's rule then
+ * runs on those people in that order and stops once `maxCandidates` have passed, so a crowded
+ * area costs no more than its nearest people.
  */
 export async function scoringPool<Signals extends object>(db: Queryable, rules: DiscoveryRules, pool: {
   viewerId: string
@@ -88,16 +95,18 @@ export async function scoringPool<Signals extends object>(db: Queryable, rules: 
       select ${mine.userId} as id, ${mine.radiusMiles} as radius, ${searchPoint(rules.mode, viewerId)} as point
       from ${preferences} as ${mine}
       where ${mine.userId} = ${ref(viewerId)} and ${rules.takesPart(viewerId)}
-    ), nearest as (
+    ), in_range as materialized (
       select ${theirs.userId} as id, ${theirs.radiusMiles} as radius, ${milesBetween(sql`viewer.point`, area.location)} as distance
       from viewer
       join ${searchLocations} as ${area} on ${withinMiles(area.location, sql`viewer.point`, sql`viewer.radius`)}
-      join ${preferences} as ${theirs} on ${theirs.searchLocationId} = ${area.id}
-      where ${theirs.userId} <> viewer.id
-        and ${theirs.userId} <> all(${sql.param(pool.excludedIds)}::uuid[])
-        and ${rules.pairAllowed(viewerId, theirs.userId)}
-        and ${unconnected(viewerId, theirs.userId)}
+      join ${preferences} as ${theirs} on ${theirs.userId} = ${area.userId} and ${theirs.searchLocationId} = ${area.id}
+      where ${theirs.userId} <> viewer.id and ${theirs.userId} <> all(${sql.param(pool.excludedIds)}::uuid[])
       order by distance, ${theirs.userId}
+    ), nearest as (
+      select in_range.id, in_range.radius, in_range.distance
+      from in_range
+      where ${rules.pairAllowed(viewerId, sql`in_range.id`)} and ${unconnected(viewerId, sql`in_range.id`)}
+      order by in_range.distance, in_range.id
       limit ${pool.maxCandidates}
     )
     select true as is_viewer, viewer.id, null::float8 as distance_miles, viewer.radius as viewer_radius_miles, null::smallint as candidate_radius_miles,
