@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { ProfilePromptsSchema } from './profile-prompts.js'
+import { storableText } from './text.js'
 
 // Presentation only. Matching scores treat interests as an unordered set, so
 // the order and top interest never change who is recommended.
@@ -12,10 +13,9 @@ export const ProfileCustomizationValueSchema = z.object({
   interestOrder,
   audiences: z.object({ education: DetailAudienceSchema, occupation: DetailAudienceSchema, languages: DetailAudienceSchema }).strict(),
   gardenItem,
-  // Optional for documents saved before prompts existed.
-  prompts: ProfilePromptsSchema.optional(),
-  // Optional bio shown in Dating instead of the main bio.
-  datingBio: z.string().min(1).max(1000).refine(value => value === value.trim(), 'Remove extra spaces.').nullable().optional(),
+  prompts: ProfilePromptsSchema,
+  // Shown in Dating in place of the main bio. Null shows the main bio there too.
+  datingBio: z.string().min(1).max(1000).refine(storableText, 'Use valid text.').refine(value => value === value.trim(), 'Remove extra spaces.').nullable(),
 }).strict()
 export type ProfileCustomizationValue = z.infer<typeof ProfileCustomizationValueSchema>
 const revision = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER)
@@ -25,6 +25,7 @@ export const SaveProfileCustomizationSchema = z.object({
   expectedRevision: revision.max(Number.MAX_SAFE_INTEGER - 1),
   customization: ProfileCustomizationValueSchema,
 }).strict()
+export type SaveProfileCustomization = z.infer<typeof SaveProfileCustomizationSchema>
 // What another person may see; stale choices are already removed server-side.
 export const ProfileShowcaseSchema = z.object({ interestOrder, gardenItem }).strict()
 export type ProfileShowcase = z.infer<typeof ProfileShowcaseSchema>
@@ -52,8 +53,7 @@ export function sameCustomization(a: ProfileCustomizationValue, b: ProfileCustom
     a.interestOrder.every((label, index) => label === b.interestOrder[index]) &&
     a.audiences.education === b.audiences.education && a.audiences.occupation === b.audiences.occupation &&
     a.audiences.languages === b.audiences.languages &&
-    JSON.stringify(a.prompts ?? []) === JSON.stringify(b.prompts ?? []) &&
-    (a.datingBio ?? null) === (b.datingBio ?? null)
+    JSON.stringify(a.prompts) === JSON.stringify(b.prompts) && a.datingBio === b.datingBio
 }
 
 export const PublicProfilePromptsSchema = ProfilePromptsSchema

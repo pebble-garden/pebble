@@ -23,12 +23,17 @@ it('shows Dating-only prompts only in Dating', () => {
   expect(promptsForMode([...prompts], 'dating').map(prompt => prompt.id)).toEqual(['study-spot', 'first-date'])
 })
 
-it('treats a missing prompts list as empty when comparing saved choices', () => {
-  const { prompts, ...earlier } = defaultProfileCustomization
+it('requires the prompts and the Dating bio in every saved customization', () => {
+  const { prompts, ...withoutPrompts } = defaultProfileCustomization
+  const { datingBio, ...withoutDatingBio } = defaultProfileCustomization
   void prompts
-  expect(ProfileCustomizationValueSchema.safeParse(earlier).success).toBe(true)
-  expect(sameCustomization(earlier, defaultProfileCustomization)).toBe(true)
+  void datingBio
+  expect(ProfileCustomizationValueSchema.safeParse(defaultProfileCustomization).success).toBe(true)
+  expect(ProfileCustomizationValueSchema.safeParse(withoutPrompts).success).toBe(false)
+  expect(ProfileCustomizationValueSchema.safeParse(withoutDatingBio).success).toBe(false)
+  expect(sameCustomization(defaultProfileCustomization, { ...defaultProfileCustomization })).toBe(true)
   expect(sameCustomization(defaultProfileCustomization, { ...defaultProfileCustomization, prompts: [{ id: 'study-spot', answer: 'Library' }] })).toBe(false)
+  expect(sameCustomization(defaultProfileCustomization, { ...defaultProfileCustomization, datingBio: 'Coffee first.' })).toBe(false)
 })
 
 it('validates captions and points out contact details without blocking', () => {

@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { storableText } from './text.js'
 
 // Keep in sync with public.profile_prompt_catalog() in the database.
 export const profilePrompts = [
@@ -21,6 +22,7 @@ export const photoCaptionLimit = 40
 
 const ids = profilePrompts.map(prompt => prompt.id) as [ProfilePromptId, ...ProfilePromptId[]]
 const answer = z.string().min(1).max(promptAnswerLimit)
+  .refine(storableText, 'Use valid text.')
   .refine(value => value === value.trim(), 'Remove extra spaces.')
   .refine(value => !/\p{Cc}/u.test(value), 'Remove control characters.')
 // Where a prompt shows. Dating-only questions always show only in Dating.
