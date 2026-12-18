@@ -1,0 +1,9 @@
+# Sent with every answer of both sites, the API's included. nginx drops a server's add_header
+# lines in a location that has add_header lines of its own, so such a location includes this
+# file again.
+add_header X-Content-Type-Options "nosniff" always;
+add_header X-Frame-Options "DENY" always;
+add_header Referrer-Policy "strict-origin-when-cross-origin" always;
+add_header Permissions-Policy "geolocation=(self), camera=(), microphone=()" always;
+# Browsers heed it only over https, where Pangolin serves the sites.
+add_header Strict-Transport-Security "max-age=31536000" always;

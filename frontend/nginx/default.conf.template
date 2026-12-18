@@ -2,6 +2,9 @@
 # ${NGINX_LOCAL_RESOLVERS} (the container's DNS servers) are substituted, nginx's own
 # $variables are left alone.
 
+# No nginx version in the Server header or on error pages.
+server_tokens off;
+
 map $http_upgrade $connection_upgrade {
   default upgrade;
   ''      '';
