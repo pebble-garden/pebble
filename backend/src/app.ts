@@ -15,7 +15,7 @@ import { friendsRoutes } from './friends/routes.js'
 import { gardenRoutes } from './garden/routes.js'
 import { limitBody } from './http/body-limit.js'
 import { liveSessionIds } from './auth/store.js'
-import { ApiError, databaseError, errorBody, forbidden, unauthorized, unavailable } from './http/errors.js'
+import { ApiError, databaseError, databaseUnreachable, errorBody, forbidden, unauthorized, unavailable } from './http/errors.js'
 import { allowedOrigins } from './http/origins.js'
 import { locationsRoutes } from './locations/routes.js'
 import { photosRoutes } from './photos/routes.js'
@@ -108,7 +108,9 @@ export function createApp(deps: Deps) {
 
   app.notFound(c => c.json(errorBody(new ApiError(404, 'not_found', 'Not found.')), 404))
   app.onError(async (error, c) => {
-    const known = error instanceof ApiError ? error : await callerDeleted(deps, c.var.user, error) ? unauthorized() : null
+    const known = error instanceof ApiError ? error
+      : databaseUnreachable(error) ? unavailable('database_unavailable', 'The database cannot be reached right now.')
+      : await callerDeleted(deps, c.var.user, error) ? unauthorized() : null
     if (known) {
       for (const [name, value] of Object.entries(known.headers ?? {})) c.header(name, value)
       return c.json(errorBody(known), known.status)

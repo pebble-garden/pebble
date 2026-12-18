@@ -37,6 +37,21 @@ export function databaseError(error: unknown, code: string): { code: string, con
   return undefined
 }
 
+// Errors of the driver and the network when no connection to the database can be had or kept,
+// and the SQLSTATE classes of a server that is shutting down or not yet accepting connections.
+const UNREACHABLE = new Set(['ECONNREFUSED', 'ECONNRESET', 'ETIMEDOUT', 'EHOSTUNREACH', 'ENOTFOUND', 'EAI_AGAIN', '57P01', '57P02', '57P03'])
+const UNREACHABLE_MESSAGES = ['timeout exceeded when trying to connect', 'Connection terminated']
+
+/** Whether an error, or one of its causes, says the database cannot be reached right now. */
+export function databaseUnreachable(error: unknown): boolean {
+  for (let cause = error; cause instanceof Error; cause = cause.cause) {
+    const code = (cause as { code?: unknown }).code
+    if (typeof code === 'string' && (UNREACHABLE.has(code) || code.startsWith('08'))) return true
+    if (UNREACHABLE_MESSAGES.some(message => cause instanceof Error && cause.message.includes(message))) return true
+  }
+  return false
+}
+
 export function errorBody(error: ApiError) {
   return { error: { code: error.code, message: error.message, ...(error.details === undefined ? {} : { details: error.details }) } }
 }

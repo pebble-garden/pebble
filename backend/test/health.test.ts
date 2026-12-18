@@ -52,6 +52,17 @@ describe('GET /api/health', () => {
   })
 })
 
+describe('a request while the database cannot be reached', () => {
+  it('answers 503 database_unavailable at once, not 500', async () => {
+    const user = await h.user()
+    const { db, pool } = createDb(UNREACHABLE, 1)
+    pools.push(pool)
+    const response = await createApp({ ...h.deps, db }).request('/api/account', { headers: { Authorization: `Bearer ${user.token}` } })
+    expect(response.status).toBe(503)
+    expect(ErrorResponseSchema.parse(await response.json()).error.code).toBe('database_unavailable')
+  })
+})
+
 describe('GET /api/ready', () => {
   it('answers 200 when the database accepts writes', async () => {
     const response = await h.request('GET', '/api/ready')

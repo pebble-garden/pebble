@@ -9,7 +9,8 @@ export type Tx = Parameters<Parameters<Db['transaction']>[0]>[0]
 export type Queryable = Db | Tx
 
 export function createDb(connectionString: string, max = 10): { db: Db, pool: pg.Pool } {
-  const pool = new pg.Pool({ connectionString, max })
+  // A connection that cannot be had within 5 seconds fails the request (503) instead of holding it.
+  const pool = new pg.Pool({ connectionString, max, connectionTimeoutMillis: 5000 })
   // An idle connection the server closes (a restart, a switch of the database's leader) is
   // reported here; unheard, that would end the process. The pool drops it and opens a new one
   // when one is next needed.
