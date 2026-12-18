@@ -235,3 +235,25 @@ named.
   again within 30 days.
 - **SB Engaged ingestion** (social-events.md §2.7) no longer splits into a producer and a
   mirror.
+
+The entries below come from the domain ports, one group per area.
+
+Blocks and reports ([contract/matchmaking-safety.md](contract/matchmaking-safety.md)):
+
+- **The safety routes** (§1.10) are `/api/blocks` and `/api/reports`; they replace
+  `/api/matchmaking/safety/*`. Answers no longer carry `enforcement`, `displayName` or
+  `outgoingBlocked`. Unblocking answers 204 and a new report 201. The block list is paged,
+  newest first. The 502 and 503 "could not be confirmed" answers are gone, and a query string
+  or a body on a block or unblock is no longer refused.
+- **Blocking an id that belongs to no account** (§2.6) answers 404. It was 400.
+- **The report limit** (§2.6) answers 429 `report_limit` with `Retry-After` and, in `details`,
+  the moment the next report fits. It was `rate_limited` with a fixed sentence.
+- **Block and report routes are rate limited** (§1.0): 30 blocks or unblocks a minute, and 30
+  reports a minute.
+- **Timestamps** (§5.2 item 6): `receivedAt` and `blockedAt` are ISO with milliseconds, and
+  `blockedAt` is never null. A report's receipt is identical on the first answer, a replay and
+  a later readback.
+- **The report form recovers.** A refusal leaves it open, and a receipt check that finds
+  nothing reopens it. Any failure used to lock it for good.
+- **The note under "Block"** reads "Blocking hides you and this account from each other and
+  ends any connection or request between you. Unblocking does not bring a connection back."
