@@ -1,9 +1,9 @@
 import { eq } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
-import { AvailabilityWindowsSchema, ScheduleSchema } from '../../shared/schedule.js'
-import { availabilityWindows, scheduleSettings } from '../src/schedule/schema.js'
-import { replaceAvailabilityWindows, saveSchedule } from '../src/schedule/service.js'
-import { createHarness } from './harness.js'
+import { AvailabilityWindowsSchema, ScheduleSchema } from '../../../shared/schedule.js'
+import { availabilityWindows, scheduleSettings } from '../../src/schedule/schema.js'
+import { replaceAvailabilityWindows, saveSchedule } from '../../src/schedule/service.js'
+import { createHarness } from '../harness.js'
 
 const h = createHarness()
 
