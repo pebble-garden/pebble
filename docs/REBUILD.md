@@ -96,11 +96,11 @@ checks pass.
    machine only, and it assumes one database server and nodes that are always on. Both
    assumptions are wrong for the intended hosting (see the open questions), so the database
    stack and the rollout are to be reworked once the database setup is chosen.
-5. **Better Auth (PEB-36).** The backend half is done: Better Auth replaces the hand-written
-   `backend/src/auth/`, with email/password and web Google, behind the same auth middleware
-   and mail templates (see [backend/README.md](../backend/README.md#auth)). Next: switch the
-   frontend's sign-in screens and session handling to it. Mobile Google sign-in waits for
-   PEB-35.
+5. **Better Auth (PEB-36).** Done: Better Auth replaces the hand-written `backend/src/auth/`,
+   with email/password and web Google, behind the same auth middleware and mail templates
+   (see [backend/README.md](../backend/README.md#auth)), and the frontend signs in, keeps its
+   session and calls the API through it (`frontend/src/auth/`). Not yet run on a device: the
+   Android app's bearer-token path. Mobile Google sign-in waits for PEB-35.
 6. **Garage storage (PEB-36).** Done: Garage is in Compose and photos go through the storage
    interface in `backend/src/storage/`.
 7. **Port the domains (PEB-36),** test-first against `docs/contract/`. The shared foundation
@@ -116,7 +116,8 @@ checks pass.
    5. Connections, messaging (with realtime)
    6. Events, event picks, push, SB Engaged ingestion
 
-   Then remove `@supabase/supabase-js` and the `supabase/` folder.
+   Then remove `@supabase/supabase-js`, the `supabase/` folder, and the `access_token` field
+   the frontend's session still carries for clients that are not ported yet.
 8. **Get off GCP (PEB-37).** Maps (MapLibre + Photon) can happen any time; push
    needs PEB-35.
 9. **Remove class and demo leftovers (PEB-38).**
@@ -186,6 +187,24 @@ are those of [contract/platform-auth.md](contract/platform-auth.md).
   to refresh on it. A socket closes within 30 seconds of its session ending.
 - **Error codes** on `/api/auth/*` are Better Auth's, for example `INVALID_EMAIL_OR_PASSWORD`
   and `EMAIL_NOT_VERIFIED` where Supabase said `invalid_credentials` and `email_not_confirmed`.
+- **A mailed link acts only when its button is pressed** (§2.3 flow 3, §2.4), because mail
+  scanners open links. The page removes the token from the address bar once it has read it.
+- **Setting a new password from a reset link** (§2.3 flow 8) no longer signs the user in. They
+  see "Password updated" and sign in.
+- **Changing the password signs the other devices out** (§2.3 flow 10), and the notice says so.
+- **The app needs one answer from the API before it opens** (§2.2, §2.3 flow 13). Offline it
+  waits on its start screen; a stored Supabase session used to let it open signed in.
+- **The native app signs out even when offline** (§2.3 flow 12). A browser cannot, because only
+  the API can remove its cookie, and says so.
+- **Signing in with an unconfirmed address** (§2.3 flows 2 and 4) offers to send the link again.
+- **Google** (§2.3 flow 6): the button shows only when the API offers Google and never in the
+  native app, and a failed sign-in shows its reason on `/login`.
+- **Rate-limit messages** (§1.7) say how long to wait.
+- **A suspended account** (§7.6) is signed out on its device, and sign-in says it is suspended.
+- **The Android app** (§1.2, §2.4) registers no URL scheme, since no mailed link opens it, and
+  sends its requests through the WebView, so CORS applies to them.
+- **The development sign-in button and the Android development sign-in are gone** (§2.3 flows
+  4 and 14).
 
 The entries below come from the shared rules and schema. Section numbers are those of
 [contract/matchmaking-safety.md](contract/matchmaking-safety.md) unless another document is
