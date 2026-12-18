@@ -1,5 +1,4 @@
 import { Link, useLocation } from "react-router";
-import '../../ui/parity-public.css';
 import {
   legalDocuments,
   legalPublication,

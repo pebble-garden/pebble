@@ -6,7 +6,6 @@ import { ProfileCustomizationValueSchema, sameCustomization, type ProfileCustomi
 import { legalPublication } from '../public/legal-content';
 import { canShowDating } from './age-visibility'
 import { PageSkeleton } from '../../ui/loading/PageSkeleton'
-import '../../ui/parity-account.css'
 import { MatchingSchedule } from '../matchmaking/MatchingSchedule';
 import { FreeTimes } from '../matchmaking/FreeTimes';
 import { DatingPreferencesPanel } from '../matchmaking/Preferences';

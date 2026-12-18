@@ -1,0 +1,767 @@
+.person {
+  min-height: 200px;
+  border-radius: 20px;
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  background: #eee0d3;
+}
+.person .face {
+  font-size: 65px;
+  margin: auto;
+}
+.person h3 {
+  margin: 10px 0;
+}
+/* Lean, task-first discovery */
+.discoverhead {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 15px;
+  margin-bottom: 23px;
+}
+.discoverhead h2 {
+  margin: 0;
+  font-size: 29px;
+}
+.area-link {
+  font-size: 12px;
+  color: var(--muted);
+  text-align: right;
+}
+.discovertools {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 23px;
+  gap: 15px;
+}
+.dating-focus {
+  max-width: 550px;
+  margin: auto;
+}
+.dating-card { padding: 0; background: transparent; box-shadow: none; border: 0;
+}
+/* The small-screen card padding reaches the Dating card too. */
+@media (max-width: 480px) {
+  .dating-card { padding: 18px; }
+}
+.dating-card .photo { height: clamp(490px, 65dvh, 650px); border-radius: 24px;
+}
+.dating-actions {
+  display: flex;
+  justify-content: center;
+  gap: 20px;
+  padding: 18px 0 12px;
+  align-items: center;
+}
+.dating-actions .btn {
+  min-width: 105px;
+}
+@media (max-width: 650px) {
+  .discoverhead {
+    margin-bottom: 19px;
+  }
+  .discoverhead h2 {
+    font-size: 26px;
+  }
+  .area-link {
+    font-size: 12px;
+    max-width: 170px;
+  }
+  .discovertools {
+    margin-bottom: 18px;
+    gap: 8px;
+  }
+  .discovertools > .row {
+    gap: 10px;
+  }
+  .discovertools .round {
+    width: 36px;
+    height: 36px;
+  }
+  .dating-card .photo { height: clamp(480px, 65dvh, 650px); border-radius: 23px;
+  }
+  .dating-focus {
+    max-width: none;
+  }
+  .dating-actions {
+    gap: 16px;
+  }
+  .dating-actions .btn {
+    min-width: 90px;
+  }
+}
+/* Image-led profiles with legible overlay controls. */
+.photo-action {
+  width: 50px;
+  height: 50px;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  border: 1px solid #ffffff55;
+  border-radius: 50%;
+  background: #211a17a6;
+  backdrop-filter: blur(10px);
+  color: #fff;
+  flex: none;
+  box-shadow: 0 3px 14px #0002;
+  cursor: pointer;
+}
+.photo-action .ui-icon {
+  width: 23px;
+  height: 23px;
+  stroke-width: 1.8;
+}
+.photo-action.primary {
+  background: #fff8ef;
+  color: #98513b;
+  border-color: #fff8ef;
+}
+.photo-action.sent {
+  background: #f2e4d3;
+  color: #704c35;
+  border-color: #f2e4d3;
+  cursor: default;
+}
+.photo-action:hover {
+  background: #514139;
+}
+.photo-action.primary:hover {
+  background: #f1ddc9;
+}
+.photo-action:focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+}
+.photo-action.undo {
+  width: 44px;
+  height: 44px;
+}
+.photo-action.undo .ui-icon {
+  width: 20px;
+  height: 20px;
+}
+.dating-card .phototext {
+  left: 26px;
+  right: 22px;
+  bottom: 28px;
+}
+.dating-card .phototext h2 {
+  font-size: 32px;
+  letter-spacing: -1px;
+}
+.dating-card .phototext p {
+  font-size: 13px;
+  color: #f5eee8;
+  line-height: 1.6;
+  margin-bottom: 0;
+}
+.dating-card .dating-actions {
+  bottom: 23px;
+  left: 26px;
+  right: 26px;
+  z-index: 3;
+  position: static;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 20px;
+  transform: none;
+  padding: 25px 0 14px;
+  margin: 12px 0 0;
+  border-top: 1px solid var(--line);
+}
+.dating-card .dating-actions .photo-action:not(.undo) {
+  width: 78px;
+  height: 78px;
+}
+.dating-card .photo-more {
+  display: grid;
+  place-items: center;
+  background: #211a1780;
+  border: 1px solid #ffffff44;
+  color: #fff;
+  backdrop-filter: blur(8px);
+  border-radius: 50%;
+  width: 40px;
+  height: 40px;
+}
+.dating-card .profile-details {
+  margin-top: 6px;
+  padding: 16px 4px;
+}
+@media (max-width: 650px) {
+  .photo-action {
+    width: 46px;
+    height: 46px;
+  }
+  .photo-action .ui-icon {
+    width: 21px;
+    height: 21px;
+  }
+  .dating-card .phototext {
+    left: 23px;
+    bottom: 26px;
+  }
+  .dating-card .dating-actions {
+    left: 23px;
+    right: 23px;
+    gap: 20px;
+    padding: 23px 0 18px;
+  }
+}
+/* Incoming interest lives on the discovery card, never on a separate likes page. */
+.dating-preferences-modal {
+  max-width: 760px;
+}
+.dating-preferences-modal > .card {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+}
+.dating-preferences-modal .formgrid {
+  margin-top: 18px;
+}
+.discovertools > .row {
+  gap: 8px;
+}
+@media (max-width: 650px) {
+  .dating-preferences-modal {
+    max-width: none;
+    width: 100%;
+    max-height: 100dvh;
+    height: 100dvh;
+    margin: 0;
+    border-radius: 0;
+  }
+  .dating-preferences-modal .formgrid {
+    grid-template-columns: 1fr;
+  }
+}
+/* Readable, open profile content below the Dating photograph. */
+.dating-profile-body {
+  padding: 27px 7px 8px;
+  display: grid;
+  gap: 27px;
+}
+.dating-profile-body section {
+  min-width: 0;
+}
+.dating-profile-body h3 {
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 600;
+  letter-spacing: -0.25px;
+  line-height: 1.4;
+  margin: 0 0 9px;
+}
+.dating-profile-body p {
+  font-size: 15px;
+  line-height: 1.7;
+  margin: 0;
+  color: #635951;
+}
+.dating-section-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+}
+.dating-section-heading > span {
+  font-size: 12px;
+  color: #9d503d;
+}
+.dating-interest-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.dating-interest {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 14px;
+  border-radius: 24px;
+  background: #f0eae2;
+  color: #65594e;
+  font-size: 13px;
+  line-height: 1.4;
+}
+.dating-interest.in-common {
+  background: #eeddd0;
+  color: #794a38;
+}
+.dating-overlap {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+.dating-overlap > .ui-icon {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  color: #9d503d;
+}
+.dating-overlap h3 {
+  font-size: 14px;
+  margin-bottom: 3px;
+}
+.dating-overlap p {
+  font-size: 13px;
+  color: var(--muted);
+}
+.dating-facts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px 24px;
+  border-top: 1px solid var(--line);
+  padding-top: 23px;
+}
+.dating-facts > div > span {
+  font-size: 12px;
+  color: var(--muted);
+}
+.dating-facts p {
+  font-size: 13px;
+  margin-top: 5px;
+  color: var(--ink);
+}
+@media (max-width: 650px) {
+  .dating-profile-body {
+    padding: 24px 3px 8px;
+    gap: 25px;
+  }
+  .dating-profile-body h3 {
+    font-size: 16px;
+  }
+  .dating-profile-body p {
+    font-size: 14px;
+  }
+  .dating-facts p,
+  .dating-overlap p {
+    font-size: 13px;
+  }
+  .dating-facts {
+    gap: 18px;
+  }
+  .dating-interest {
+    font-size: 12px;
+    padding: 9px 12px;
+  }
+}
+/* Dating decisions follow the complete profile, within comfortable thumb reach. */
+.dating-card .dating-actions .photo-action {
+  width: 70px;
+  height: 70px;
+  backdrop-filter: none;
+  box-shadow: 0 4px 14px #49342114;
+  border: 1px solid #e8dfd5;
+  background: #fffaf3;
+  color: #382f29;
+  transition:
+    transform 0.13s ease,
+    background 0.13s ease;
+}
+.dating-card .dating-actions .photo-action:not(.undo):not(.primary) {
+  background: #3b332d;
+  border-color: #3b332d;
+  color: #fffaf3;
+}
+.dating-card .dating-actions .photo-action.primary {
+  background: #b77e60;
+  border-color: #b77e60;
+  color: #fff;
+}
+.dating-card .dating-actions .photo-action .ui-icon {
+  width: 29px;
+  height: 29px;
+}
+.dating-card .dating-actions .photo-action.primary .ui-icon {
+  fill: currentColor;
+  stroke-width: 1.4;
+}
+.dating-card .dating-actions .photo-action.undo .ui-icon {
+  width: 26px;
+  height: 26px;
+}
+.dating-card .dating-actions .photo-action:hover {
+  background: #f2e7da;
+  transform: translateY(-2px);
+}
+.dating-card .dating-actions .photo-action:not(.undo):not(.primary):hover {
+  background: #51443a;
+}
+.dating-card .dating-actions .photo-action.primary:hover {
+  background: #a96e50;
+}
+.dating-card .dating-actions .photo-action:active {
+  transform: scale(0.95);
+}
+.dating-card .dating-actions .photo-action:focus-visible {
+  outline: 3px solid #9d503d;
+  outline-offset: 4px;
+}
+@media (max-width: 650px) {
+  .dating-card .dating-actions .photo-action {
+    width: 64px;
+    height: 64px;
+  }
+  .dating-card .dating-actions .photo-action:not(.undo) {
+    width: 72px;
+    height: 72px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dating-card .dating-actions .photo-action {
+    transition: none;
+  }
+}
+/* Full profile content stays visible; mobile decisions remain within thumb reach. */
+@media (max-width: 650px) {
+  .mobile-dating-main .dating-card {
+    padding-bottom: 105px;
+  }
+  .mobile-dating-main .dating-card .photo {
+    height: clamp(480px, 65dvh, 650px);
+  }
+  .mobile-dating-main .dating-card .dating-actions {
+    position: fixed;
+    bottom: calc(79px + env(safe-area-inset-bottom, 0px));
+    left: 20px;
+    right: 20px;
+    width: auto;
+    max-width: 610px;
+    margin: 0 auto;
+    z-index: 4;
+    padding: 19px 0 12px;
+    border: 0;
+    background: linear-gradient(0deg, #faf7f2 70%, #faf7f200);
+    gap: 20px;
+    transform: none;
+  }
+  .mobile-dating-main .dating-card .dating-actions .photo-action {
+    width: 60px;
+    height: 60px;
+  }
+  .mobile-dating-main .dating-card .dating-actions .photo-action:not(.undo) {
+    width: 70px;
+    height: 70px;
+  }
+}
+button.dating-interest {
+  font-weight: 400;
+  cursor: pointer;
+  transition:
+    background 0.12s ease,
+    transform 0.12s ease;
+}
+button.dating-interest:hover {
+  background: #e8ddd0;
+}
+button.dating-interest.in-common:hover {
+  background: #e6cfbc;
+}
+button.dating-interest:active {
+  transform: scale(0.97);
+}
+button.dating-interest:focus-visible {
+  outline: 2px solid #9d503d;
+  outline-offset: 3px;
+}
+@media (prefers-reduced-motion: reduce) {
+  button.dating-interest {
+    transition: none;
+  }
+}
+.friends-card .dating-actions .photo-action.primary .ui-icon {
+  fill: none;
+  stroke-width: 1.8;
+}
+.photo-action:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+@media (max-width: 650px) {
+  .dating-preferences-modal input:not([type="range"]):not([type="checkbox"]),
+  .dating-preferences-modal select {
+    font-size: 16px;
+  }
+}
+.dating-profile-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+  margin-top: 16px;
+}
+.matching-schedule .schedule-timezone-trigger {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  margin: 0;
+  text-align: left;
+  white-space: normal;
+}
+.discovery-page .dating-focus {
+  width: 100%;
+  max-width: 610px;
+}
+.discovery-card-slot:not([hidden]) .discovery-profile-content {
+  animation: discovery-profile-enter 180ms ease-out both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .discovery-card-slot:not([hidden]) .discovery-profile-content {
+    animation: none;
+  }
+}
+.discovery-profile .discovery-photo {
+  overflow: hidden;
+  background: #ddc7b5;
+}
+:is(.discovery-photo, .discovery-photo-viewer) > .portrait,
+:is(.discovery-photo, .discovery-photo-viewer) > .initial-avatar {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+  object-fit: cover;
+  object-position: center 30%;
+}
+:is(.discovery-photo, .discovery-photo-viewer) > .initial-avatar {
+  font-size: 100px;
+}
+.discovery-photo::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(0deg, rgba(20, 16, 14, .94), rgba(20, 16, 14, .48) 32%, transparent 70%);
+}
+.discovery-photo .phototext {
+  z-index: 1;
+}
+.discovery-photo .phototext h2 {
+  color: #fff;
+}
+.discovery-photo .photo-more {
+  z-index: 2;
+  min-width: 44px;
+  min-height: 44px;
+}
+.discovery-activity {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  text-decoration: none;
+}
+.discovery-profile .dating-actions .photo-action.primary .ui-icon {
+  fill: none;
+  stroke-width: 1.8;
+}
+.dating-profile .dating-actions .photo-action.primary .ui-icon {
+  fill: currentColor;
+  stroke-width: 1.4;
+}
+.discovery-page .area-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 12px;
+  border: 1px solid #e7dfd5;
+  border-radius: 999px;
+  background: #fffdf9;
+  color: #302b28;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+  max-width: 55vw;
+  transition: transform 140ms var(--ease-out), background-color 160ms ease;
+}
+.discovery-page .discovertools .round {
+  width: 44px;
+  height: 44px;
+  flex: none;
+}
+@media (max-width: 800px) {
+  .discovery-profile .dating-card { padding-bottom: 132px;
+  }
+  .discovery-profile .dating-card .dating-actions {
+    position: fixed;
+    bottom: calc(76px + env(safe-area-inset-bottom));
+    left: 20px;
+    right: 20px;
+    width: auto;
+    max-width: 610px;
+    margin: 0 auto;
+    padding: 19px 0 12px;
+    border: 0;
+    background: linear-gradient(0deg, #faf7f2 70%, #faf7f200);
+    z-index: 6;
+  }
+  .discovery-page .discovery-profile .dating-card .discovery-photo {
+    /* Reserve the header, thumb actions and navigation. */
+    height: clamp(160px, calc(100dvh - 400px - env(safe-area-inset-bottom)), 650px);
+  }
+}
+.friends-waiting {
+  text-align: center;
+  padding: 48px 20px 30px;
+}
+.discovery-request-limit .row {
+  justify-content: center;
+  margin-top: 24px;
+}
+.friends-waiting > .ui-icon {
+  width: 72px;
+  height: 72px;
+  margin: 24px auto;
+  animation: pop-in 520ms var(--ease-out) both, gentle-float 3.6s ease-in-out 700ms infinite;
+}
+.friends-waiting p {
+  max-width: 440px;
+  margin: 0 auto 24px;
+}
+.match-actions {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin: 24px auto;
+}
+.discovery-page {
+  max-width: 1000px;
+  margin: auto;
+}
+@media (max-width: 480px) {
+  .discoverhead {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .discovertools {
+    gap: 12px;
+  }
+  .match-actions .btn {
+    width: 100%;
+  }
+}
+/* Matching keeps the alternate frontend's existing cards and dialog controls. */
+.discovery-card-slot[hidden] { display: none !important; }
+.matching-schedule .row { flex-wrap: wrap; }
+.matching-schedule summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }
+.matching-schedule { margin-top: 16px; }
+.preference-bounds .formgrid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+@media (min-width: 801px) {
+  .discovery-page .dating-focus { max-width: 550px; }
+}
+@media (max-width: 800px) {
+  .discovery-page .discovery-profile .dating-card { padding: 0 0 110px; }
+}
+.btn:active:not(:disabled),
+button.round:active:not(:disabled),
+a.round:active,
+.discover-modes > *:active,
+.account-segments button:active,
+.account-segments a:active,
+.chip:active,
+.dating-interest:active {
+  transform: scale(var(--press-scale));
+}
+/* Discover: a clear area chip, labelled tools and decision feedback. */
+.discovery-page .area-link > span:not(.area-chevron) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.discovery-page .area-link .ui-icon {
+  width: 16px;
+  height: 16px;
+  flex: none;
+  color: #9d503d;
+}
+.discovery-page .area-link .area-chevron {
+  color: var(--muted);
+}
+.discovery-page .area-link.needs-area {
+  border-color: #e7c2b4;
+  background: #fbeee8;
+  color: #8a3f2c;
+  animation: soft-glow 2.4s ease-in-out infinite;
+}
+.discovery-page .area-link:active {
+  transform: scale(var(--press-scale));
+}
+.discovery-page .discover-tool-row {
+  gap: 4px;
+  align-items: flex-start;
+}
+.discovery-page .discover-tool {
+  display: grid;
+  justify-items: center;
+  gap: 3px;
+  min-width: 48px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+  transition: transform 140ms var(--ease-out);
+}
+.discovery-page .discover-tool:active {
+  transform: scale(var(--press-scale));
+}
+.discovery-page .discover-tool-icon {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #e7dfd5;
+  border-radius: 50%;
+  background: #fffdf9;
+}
+.discovery-page .discover-tool-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  line-height: 1;
+}
+.discovery-photo {
+  position: relative;
+}
+.decision-stamp {
+  position: absolute;
+  top: 28px;
+  z-index: 3;
+  padding: 6px 14px;
+  border: 3px solid currentColor;
+  border-radius: 12px;
+  font-size: 22px;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  pointer-events: none;
+  background: #fffdf9cc;
+}
+.decision-stamp.pass {
+  right: 22px;
+  color: #6b625a;
+  transform: rotate(12deg);
+}
+.decision-stamp.connect {
+  left: 22px;
+  color: #4f7a3a;
+  transform: rotate(-12deg);
+}
+.friends-waiting > h2,
+.friends-waiting > p,
+.friends-waiting > .btn {
+  animation: rise-in 420ms var(--ease-out) both;
+}
+.friends-waiting > p { animation-delay: 80ms; }
+.friends-waiting > .btn { animation-delay: 140ms; }
