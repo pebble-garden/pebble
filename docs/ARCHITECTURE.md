@@ -50,6 +50,11 @@ Browsers keep their session in an HttpOnly cookie on the app's own origin. The A
 the same React app in a Capacitor shell: it calls the API from another origin, allowed by name,
 with a bearer token it keeps in the WebView's storage.
 
+Live updates are best effort. The API hears about changes on one database connection of its
+own. When that connection is lost (the database restarted, or the writer's role moved) it opens
+a new one and tells every open app to read again, and an app reads again whenever its socket
+opens. The events are defined in `shared/realtime.ts`.
+
 Repo layout: `frontend/` (React app and the Capacitor Android project), `backend/`
 (the API), `shared/` (zod schemas both sides import).
 

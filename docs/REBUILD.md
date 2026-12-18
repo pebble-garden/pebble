@@ -257,3 +257,41 @@ Blocks and reports ([contract/matchmaking-safety.md](contract/matchmaking-safety
   nothing reopens it. Any failure used to lock it for good.
 - **The note under "Block"** reads "Blocking hides you and this account from each other and
   ends any connection or request between you. Unblocking does not bring a connection back."
+
+Connections, conversations and live updates
+([contract/social-events.md](contract/social-events.md)):
+
+- **Errors** (§1.2) use the API's `{ error: { code, message } }`. A conversation or connection
+  the viewer cannot use answers 404 `not_found` on every route. It was 403, and the
+  conversation's `canSend` flag is gone.
+- **The connection lists** (§1.3 C2) are three paged lists (connections, incoming requests,
+  sent requests) instead of one document. Connections are ordered by when the two connected,
+  and timestamps are to the millisecond.
+- **The request allowance** (§1.3 C1) is read at `/api/connections/requests/allowance`.
+- **Decline, cancel and disconnect** (§1.3 C6, C7) are three routes, and each removes only what
+  it names: declining or cancelling a request that was accepted meanwhile answers 409
+  `request_already_accepted` (it used to delete the connection), and disconnecting leaves a
+  waiting request alone. Each answers 204, also when there was nothing to remove; cancelling
+  something already gone used to be 409, and cancel no longer takes `requestedAt`.
+- **Accepting with no incoming request** (§1.3 C5) answers 409 `no_incoming_request`. It was 403.
+- **Asking about your own connection to yourself** (§1.3 C3) answers 400 `invalid_target`.
+- **The Requests screen** (§2.1.8) accepts through one route. It used to choose a Friends or a
+  Dating route by mode.
+- **The inbox** (§1.4 M2) is paged by cursor instead of `?page=N` and `hasMore`. A conversation
+  names the other person as `person`; `kind` and `participants` are gone, and fields are
+  camelCase. An empty conversation sorts by when it was created.
+- **A conversation's history** (§1.4 M3) is two reads: the conversation, and its messages
+  newest first with a cursor. `before` and `after` are gone.
+- **Sending a message** (§1.4 M4) takes `requestId` (was `clientRequestId`) and answers 201.
+  The same id with other content answers 409 `request_conflict`, and a retry after a block or a
+  disconnect answers 404. The limit of 30 a minute counts requests, refused ones and replays
+  included, and answers 429 `rate_limited` with `Retry-After`; it used to count stored messages.
+- **A read position with no message** (§1.4 M5) answers 400 `invalid_read_position`. It was 403.
+- **Typing** (§1.4 M6) takes `{ typing }` only and answers 204. The event carries no `isGroup`.
+- **A message always has a sender** (§2.2.4), since deleting an account deletes its messages.
+- **Live updates** (platform-auth.md §3.4) are best effort. The API tells every open app to
+  read again after it lost and regained its subscription in the database, and the app reads
+  again whenever its socket opens. A lost subscription used to leave the server deaf or end the
+  process, and a publish to many people could exceed the size limit of a notification.
+- **The chat** no longer loses a message once earlier pages are loaded, and no longer re-posts
+  the read position on every refetch.
