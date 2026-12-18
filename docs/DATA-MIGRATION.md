@@ -265,6 +265,10 @@ Straight copies of `usage_private.daily` and `usage_private.presence`.
 
 A straight copy of `public.blocks`. A null `created_at` becomes the time of the import.
 
+A row whose `blocker_id` equals its `blocked_id` is left out. The old table accepted one until
+its guard trigger was installed, the new `blocks_not_self_check` refuses it, and a block on
+oneself never had an effect.
+
 ### `reports`
 
 From `safety_private.reports`.
