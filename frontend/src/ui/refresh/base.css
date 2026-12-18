@@ -75,9 +75,6 @@
 :root main :is(.profile-view-switch button[aria-pressed=true], .account-segments button.active, .account-segments button[aria-pressed=true], .account-segments button[aria-selected=true], .account-segments a.active) {
   background: var(--surface); color: var(--ink); box-shadow: 0 2px 8px #4934211f;
 }
-:root main .tabs { gap: 8px; }
-:root main .tabs button { min-height: 44px; border-radius: var(--pill); font-weight: 700; }
-:root main .tabs button.active { background: var(--ink); border-color: var(--ink); color: #fff; }
 
 /* Sheets and dialogs */
 :root dialog.account-modal.is-sheet { border-radius: 28px 28px 0 0; background: var(--surface); box-shadow: 0 -12px 40px #2a242133; }

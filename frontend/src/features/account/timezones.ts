@@ -9,7 +9,7 @@ const commonLabels: Record<string, string> = {
   UTC: 'Coordinated Universal Time · UTC',
 };
 
-export function deviceTimeZone(): string | undefined {
+function deviceTimeZone(): string | undefined {
   const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
   return zone === 'UTC' || zone?.includes('/') ? zone : undefined;
 }
