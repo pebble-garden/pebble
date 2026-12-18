@@ -404,6 +404,11 @@ Dropped: `conversations.kind` and `source_key`; `conversation_participants.joine
 `joined_after_seq` (always 0 in a direct conversation) and `left_at` (whether a conversation is
 shown follows from the connection, in `rules/connections.ts`).
 
+Every accepted connection needs its conversation. The API opens one only when a request is
+accepted, so an accepted pair that arrives without one gets a conversation with `last_seq` 0
+and a participant row for each of the two; otherwise they would be connected and unable to
+write to each other.
+
 ### `events`, `event_sources`, `event_photo_lookups` and `ingestion_runs`
 
 `events` takes the `public.listings` rows with `listing_type = 'event'` and
