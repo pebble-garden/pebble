@@ -1,4 +1,3 @@
-/* Account overview and saved-profile preview from the finalized prototype. */
 .live-profile .pagehead>.row { gap:8px; }
 .live-profile .pagehead .round {background:#eee6db;text-decoration:none;display:grid;place-items:center; }
 .live-profile .profile-summary>.account-edit-text { margin-left:auto; }
@@ -470,12 +469,6 @@ body:has(main.onboarding) { background:#f1e6da; }
   font-size: 13px;
   font-weight: 600;
   margin: 20px 0 9px;
-}
-.account-edit-fields label #bio-count {
-  float: right;
-  font-size: 12px;
-  font-weight: 400;
-  color: #96816a;
 }
 .account-edit-fields input:not([type="checkbox"]):not([type="range"]),
 .account-edit-fields select,
@@ -1022,9 +1015,6 @@ body:has(main.onboarding) { background:#f1e6da; }
 @media(max-width:650px) {
  dialog.account-modal { width:100%;max-width:none;height:100dvh;max-height:100dvh;inset:0;margin:0;border-radius:0;padding:24px 24px calc(24px + env(safe-area-inset-bottom));background:#fff; }
 }
-/* Shared motion, touch feedback and sheet presentation for the mobile app.
-   Loaded last so it can refine earlier component styles. The global
-   prefers-reduced-motion rule in wiring.css disables all of it. */
 /* Touch feedback: everything tappable responds immediately. */
 .btn,
 button.round,
@@ -1251,7 +1241,7 @@ fieldset.choice-list > label,
   gap: 12px;
   margin: 0;
 }
-/* Instant-save settings no longer end with a Save button. */
+/* Instant-save settings end without a Save button. */
 .account-panel form:has(.settings-switch),
 .account-panel form:has(.settings-switch) > fieldset {
   margin-bottom: 0;

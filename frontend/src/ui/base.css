@@ -381,19 +381,6 @@ dialog::backdrop {
   font-size: 33px;
   pointer-events: none;
 }
-#toast {
-  position: fixed;
-  bottom: 90px;
-  left: 50%;
-  transform: translateX(-50%);
-  background: var(--ink);
-  color: #fff;
-  padding: 13px 22px;
-  border-radius: 15px;
-  z-index: 9;
-  display: none;
-  max-width: 90%;
-}
 .blank {
   padding: 50px;
   text-align: center;
@@ -487,7 +474,6 @@ dialog::backdrop {
     padding: 10px 15px;
   }
 }
-/* New visual identity: sharp neutral canvas, cobalt action and coral social accents. */
 .tiles .tile {
   background: #e8edff;
   text-align: left;
@@ -526,7 +512,6 @@ button:disabled {
 }
 .text-link.selected { color: #9d503d;
 }
-/* Warm neutral identity; layout and interaction stay task-first. */
 input[type="range"],
 input[type="checkbox"] {
   accent-color: #9d503d;
@@ -566,7 +551,6 @@ nav button.active .ui-icon {
     height: 23px;
   }
 }
-/* Familiar inbox and conversation layout. */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -630,26 +614,6 @@ input[type="range"]:focus-visible::-moz-range-thumb {
     font-size: 12px;
   }
 }
-/* Recreated pixel-art catalog from the supplied original Pebble assets. */
-/* Living garden: one motion system, fixed roots and contained sprite layers. */
-#editor-items {
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-}
-/* Whole-island orientation and a close view with a persistent spatial reference. */
-/* The Garden's top-right developer trigger opens down and inward. */
-/* Warm mode accents with a short, responsive switch animation. */
-/* Original square artwork sits on an open canvas, with the same free camera. */
-/* Soft sky gives the pixel clouds enough contrast around the garden. */
-/* Complete original asset catalog, grouped and browsable in one panel. */
-/* Vector Pebble wordmark: natural proportions and transparent edges. */
-/* Pull-up inventory: a small grip above navigation, with an anchored catalog drawer. */
-#sky-sheet-host.is-closing {
-  pointer-events: none;
-}
-/* Invisible accessible hit areas follow the islands painted into the distant sky. */
-/* Handoff review: shared focus, mobile safe areas and location-sheet ergonomics. */
 button:focus-visible,
 a:focus-visible,
 summary:focus-visible {
@@ -668,7 +632,6 @@ summary:focus-visible {
     scroll-behavior: auto !important;
   }
 }
-/* The alternate Pebble design is now the app shell. Service forms share its tokens. */
 a {
   color: inherit;
 }
@@ -900,7 +863,6 @@ legend {
   animation-duration: 320ms;
   animation-timing-function: cubic-bezier(0.22, 1, 0.36, 1);
 }
-/* The event's main action stays within thumb reach. */
 /* Pull-to-refresh indicator. */
 .pull-refresh {
   position: fixed;
@@ -996,7 +958,6 @@ legend {
 @keyframes chip-select {
   40% { transform: scale(1.08); }
 }
-/* Find a group: one heading, clear size and slider numbers. */
 /* Destructive actions read as destructive. */
 .btn.danger {
   background: #9d3d2d;

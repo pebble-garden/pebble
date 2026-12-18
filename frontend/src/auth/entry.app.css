@@ -18,5 +18,3 @@
 :root main.auth-screen > .btn { width: 100%; margin: 0; }
 :root main.auth-screen > a:last-child { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; min-width: 120px; font-weight: 700; color: var(--green); }
 :root main .card.blank { display: grid; justify-items: center; gap: 12px; margin-top: 18dvh; padding: 32px 24px; background-image: url('/pebble/pebble.png'); background-repeat: no-repeat; background-position: center 24px; background-size: 96px; padding-top: 120px; }
-
-/* Garden reward actions stay on one line where they fit. */

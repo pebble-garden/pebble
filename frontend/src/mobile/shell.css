@@ -39,8 +39,6 @@ main {
     padding-top: 25px;
   }
 }
-/* Surface flow and rooted canopy bending are rendered from the original pixels. */
-/* Pixel animation is authored as canvas frames; CSS never scales or translates a whole prop. */
 /* Floating garden: a camera-driven world, with controls over the sky rather than a boxed preview. */
 main.sky-garden-main {
   padding: 0 !important;
@@ -229,7 +227,6 @@ main.auth-main {
   .shell > main:has(> .live-profile, > .settings-page, > .activity-page) { padding-top: 24px; }
   .shell > main:has(> .event-detail) { padding: 0; }
 }
-/* Shared prototype navigation adapted to React links, without replacing routes. */
 .app-navigation .sub>a { font-weight:500; }
 .app-navigation .sub>a.active { background:transparent;color:var(--green); }
 .shell>main.mobile-dating-main { padding-top:30px; }

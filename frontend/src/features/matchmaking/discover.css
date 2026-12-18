@@ -14,7 +14,6 @@
 .person h3 {
   margin: 10px 0;
 }
-/* Lean, task-first discovery */
 .discoverhead {
   display: flex;
   align-items: center;
@@ -651,7 +650,6 @@ button.dating-interest:focus-visible {
     width: 100%;
   }
 }
-/* Matching keeps the alternate frontend's existing cards and dialog controls. */
 .discovery-card-slot[hidden] { display: none !important; }
 .matching-schedule .row { flex-wrap: wrap; }
 .matching-schedule summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; }

@@ -19,7 +19,7 @@ const config: CapacitorConfig = {
     allowMixedContent: cleartext,
   },
   plugins: {
-    // Capacitor 8 injects --safe-area-inset-* variables, which design-system/tokens.css already reads.
+    // Capacitor 8 injects --safe-area-inset-* variables; the stylesheets pad with env(safe-area-inset-*).
     SystemBars: { insetsHandling: 'css' },
     // Requests are the WebView's own fetch, never CapacitorHttp. Its native client sends no Origin
     // header and keeps the API's session cookie in a jar the page cannot clear: the API refuses a

@@ -52,7 +52,6 @@
     gap: 15px;
   }
 }
-/* Lean public page: one introduction and one Garden section. */
 /* Public legal documents share the product palette, outside the app shell. */
 .legal-page {
   min-height: 100dvh;

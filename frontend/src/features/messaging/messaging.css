@@ -389,7 +389,6 @@
   .messaging-page .chat-empty .ui-icon { width: 32px; height: 32px; margin: auto; }
   .messaging-page .chat-empty p { margin: 0; }
 }
-/* The prototype's social layouts, with the live service controls retained. */
 .live-chat .composer textarea { font-size:16px;resize:none;min-height:44px;max-height:140px; }
 .chat-identity-button { flex:1;min-width:0;text-align:left;padding:8px 0; }
 .chat-identity-button h3 { margin:0 0 5px;font-size:14px; }

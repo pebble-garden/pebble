@@ -1,7 +1,6 @@
-/* Keep the prototype's public composition with real authentication links. */
 .auth-introduction { color:var(--muted);font-size:13px;line-height:1.6;margin:-10px 0 24px; }
 .auth-account-link {text-align:center;text-underline-offset:4px;display: flex;justify-content: center;align-items: baseline;gap: 6px;font-size: 12px;color: #81705f;margin: 16px 0 0; }
-/* Reused from QuiteKewl’s wiring branch: editable email and native password visibility. */
+/* Editable email and the password visibility toggle. */
 .auth-recovery-options {
   display: flex;
   flex-wrap: wrap;
@@ -60,7 +59,6 @@
 .auth-callback-resend { display: grid; gap: 8px; }
 .auth-callback-resend label { font-size: 13px; color: var(--muted); }
 .auth-callback-resend input { min-height: 48px; padding: 0 14px; border: 1px solid var(--line, #ddd3c8); border-radius: 12px; font-size: 16px; }
-/* Standalone account design examples: centered, without an app shell or dialog. */
 .auth-page {
   min-height: 100dvh;
   display: flex;

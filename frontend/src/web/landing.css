@@ -1,4 +1,4 @@
-/* Desktop-first port of Pebble-Landing-Page.html. Scoped: never restyle mobile/legal/events. */
+/* The public landing page. Scoped: never restyle mobile/legal/events. */
 .web-landing {
   --landing-green: #285640;
   max-width: 1440px;

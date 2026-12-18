@@ -41,7 +41,7 @@
 :root .requests-page .request-actions { display: flex; gap: 10px; margin-top: 14px; }
 :root .requests-page .request-actions > .btn { flex: 1; }
 
-/* Activity and Matches & Plans */
+/* Activity */
 :root main .activity-page .pagehead { flex-wrap: nowrap; align-items: center; }
 :root main .activity-page .pagehead > h2 { font-size: 25px; }
 :root main .activity-page section.card { padding: 20px 18px; margin-block: 0 14px; }
