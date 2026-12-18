@@ -4,7 +4,7 @@
 
 | Action | Pebbles | Limit |
 | --- | ---: | --- |
-| First account Garden | 300 | Once per confirmed account; initialized on first read |
+| First account Garden | 300 | Once per confirmed account; shown from the first read and booked with the first command |
 | Finish onboarding, then collect | 100 | Once, after saving display name, username and birthday |
 | Check in from the flag panel | 20 | Once per UTC calendar day |
 | Check in on five distinct days | 50 | Automatically with the fifth claim in a Monday–Sunday UTC week |
@@ -33,58 +33,76 @@ items; ongoing check-ins fund a 300-Pebble collectible in roughly two weeks.
 
 ## Persistence and anti-abuse
 
-- `/api/garden` reuses the verified bearer-token/actor transport, including Android's
-  existing API base URL. Authenticated non-anonymous, email-confirmed accounts only.
-- A private wallet, earnings/spending ledger and idempotency receipts live in
-  PostgreSQL. The public RPC derives ownership from `auth.uid()`; callers cannot
-  submit balances, timestamps, random outcomes, arbitrary snapshots or another owner.
-- Row locks serialize claims and purchases across tabs/devices. Every command has
-  a UUID request ID and expected revision. Replays cannot spend or award twice;
-  changed request-ID reuse and stale revisions fail. Server-selected random rocks
-  never duplicate; all four disable further unlocks.
-- 60 new commands/account/minute in SQL; 120 API requests/IP/minute. Monetary values
-  are bounded integers; maximum balance 1,000,000. Confirmed accounts can still be
-  farmed by a determined person; this is not proof of one human per account.
-  Nontransferable cosmetic currency and capped rewards limit that incentive.
-- Refunds use actual server-stored costs. Reset/refund/undo cannot create income.
-  Undo uses the last 20 server snapshots, preserves later earnings, and cannot
-  undo a random unlock. Unlocks survive reset; placing them again costs zero.
-- Direct table access is revoked with RLS enabled. Deleting the Auth account
-  cascades to its Garden rows. No additional retention deadline is promised.
-- Writes are not optimistic. Timeout/lost response leaves an explicit uncertain
-  state and disabled actions until a read-only refresh reconciles the account.
-  Neither storage edits nor clearing storage changes the account balance.
+- The API's `garden` module serves the Garden: `GET /api/garden` reads it and
+  `POST /api/garden/commands` runs one command on it. Both need a session. A Garden
+  is for a confirmed account whose profile shows an adult; anyone else is answered
+  403 `garden_unavailable`.
+- PostgreSQL holds one wallet row per user (`garden_wallets`: balance, placed items,
+  opened geodes, positions, what each placed item cost, the undo stack and a
+  revision) and a ledger (`garden_ledger`: one row for every amount earned or spent,
+  under a key that can be paid only once). A user who never ran a command has no
+  wallet row: a read answers a Garden with 300 Pebbles at revision 0 and writes
+  nothing, and the first command creates the wallet and books the 300.
+- The rules are TypeScript in `backend/src/garden/service.ts`; the database holds
+  tables and constraints only. A command names what to do and nothing else. The
+  server decides every amount, the peer a social reward is for and the rock a geode
+  opens to; callers cannot submit balances, timestamps, random outcomes, snapshots
+  or another owner.
+- A command runs in one transaction under its user's lock, so claims and purchases
+  from several tabs or devices happen one after another. A social reward first takes
+  the lock of the pair, the one blocking takes, and checks under it that the pair
+  still qualifies.
+- Every command carries a UUID request id and the revision it expects. A command
+  sent again under its request id changes nothing and answers with the Garden as it
+  is; a request id used again for a different command is refused (409
+  `request_conflict`), and so is a stale revision (409 `revision_conflict`). A geode
+  never opens to a rock that was opened before; with all four open there is nothing
+  left to open.
+- A user may run 60 commands a minute and make 120 Garden requests a minute (429
+  beyond either). Amounts are bounded integers and a balance stops at 1,000,000
+  (409 `balance_limit`). Confirmed accounts can still be farmed by a determined
+  person; this is not proof of one human per account. Nontransferable cosmetic
+  currency and capped rewards limit that incentive.
+- A refund is what the server stored as paid. Reset, remove and undo cannot create
+  income. Undo keeps the last 20 layouts, puts back a layout and never a balance,
+  and cannot go back past an opened geode. Opened geodes survive a reset; placing
+  one again costs nothing.
+- Deleting an account deletes its wallet and ledger with it. Request ids are
+  forgotten after 30 days. No additional retention deadline is promised.
+- The app shows only what the API confirmed, and reads the Garden before every
+  command so that the command starts from the latest revision. When the Garden
+  refuses a command, nothing is in doubt: the app reads the Garden again and shows
+  it. A timeout or a lost answer leaves an explicit unconfirmed state with actions
+  disabled until a read succeeds, and the command is not sent again. Nothing in
+  browser storage can change a balance.
 
-## Existing Gardens and development
+## What the app keeps on the device
 
-Old `pebble:full-ui:community:v1:<owner>` saves are preserved untouched. They include
-editable preview/test balances and cannot establish trusted currency or ownership.
-The first server Garden starts with 300 and an empty platform. **Existing device
-inventory/unlocks are not imported.** This migration detail stays in the handoff,
-not in the compact earning menu. Any future
-grandfathering should be an audited team-controlled migration, not a browser upload.
-
-Server display cache uses `pebble:account-garden:v1:<owner>`. Historical daily scene
-previews remain device-local, separate from earning history; they do not authorize
-wallet mutations. Art, pixel rendering, drag controls, reset view and reduced motion
-are retained. Test-Pebble controls enter a labeled in-memory development preview;
-reload/Return to saved Garden discards it without touching the account. Production
-clients cannot grant themselves test funds.
+- `pebble:account-garden:v1:<owner>` holds a copy of the last confirmed Garden.
+  Nothing reads it back: writing it tells the other tabs of the same browser to
+  read the Garden from the API again. Web Locks under the same name put those
+  tabs' commands in order.
+- `pebble:garden-history:v1:<owner>` holds the scenes Weekly Activity shows, one a
+  day for 35 days. They are scenes only, without a balance, and never leave the
+  device.
+- Saves of the device-only Garden that came before accounts
+  (`pebble:full-ui:community:v1:<owner>`) are neither read nor imported. Every
+  account's Garden starts with 300 Pebbles and an empty platform.
 
 ## Social reward UI
 
 - Muted sage flag with a red, accessible reward-available dot. Server eligibility
   controls the dot, including refresh on open, focus, visibility and once a minute
-  while the Garden is visible. No dot for error states or test-Pebble preview.
+  while the Garden is visible. No dot while the Garden is in an error state.
 - Compact mobile bottom sheet, short reward rows, 44px minimum buttons, expandable
   rules. Monday–Sunday circles come from actual server ledger dates (UTC), not
   device history or the weekly count.
 
 ## Tests
 
-The frontend half is covered by `frontend/tests/unit/garden-balance.test.tsx`,
-`garden-earn-links.test.tsx`, `garden-history.test.ts`, `garden-integration.test.ts`
-and `garden-storage.test.ts`. The SQL acceptance tests, API tests and browser specs
-that verified the old Supabase implementation were removed with that backend
-(`9bd2d7d`); the Garden port (docs/REBUILD.md, step 7.2) writes their replacements
-against the rules above.
+`backend/test/garden.test.ts` tests the rules above through the API, against a real
+database. `frontend/tests/unit/garden-state.test.ts` covers how the app's Garden
+state talks to the API, `garden-catalog.test.ts` holds the build drawer's prices to
+the API's catalog, and `garden-earn.test.tsx`, `garden-balance.test.tsx` and
+`garden-history.test.ts` cover the earning sheet, the balance pill and the device's
+daily scenes.
