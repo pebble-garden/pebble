@@ -2,18 +2,21 @@ import type { IncomingMessage, Server } from 'node:http'
 import type { Duplex } from 'node:stream'
 import { fromNodeHeaders } from 'better-auth/node'
 import { sql } from 'drizzle-orm'
-import pg from 'pg'
 import { WebSocket, WebSocketServer } from 'ws'
 import { z } from 'zod'
+import { RealtimeEventSchema, type RealtimeEvent } from '../../../shared/realtime.js'
 import type { Auth } from '../auth/auth.js'
 import { readSession } from '../auth/session.js'
 import { liveSessionIds } from '../auth/store.js'
 import type { Db, Queryable } from '../db/index.js'
+import { listen, type ListenerTimings } from './listener.js'
 
 export const REALTIME_PATH = '/api/realtime'
 const CHANNEL = 'pebble_realtime'
 const AUTH_TIMEOUT_MS = 10_000
 const SWEEP_INTERVAL_MS = 30_000
+// Postgres refuses a NOTIFY payload of 8000 bytes or more.
+const MAX_PAYLOAD_BYTES = 7999
 
 /**
  * A socket is authenticated by the session its opening request carries: the session cookie in a
@@ -26,10 +29,13 @@ const SWEEP_INTERVAL_MS = 30_000
  *   { type: 'event', event: 'typing', data: {...} }     typing indicator
  *   { type: 'error', code }                             then the socket closes with code 4001
  * Client → server: { type: 'auth', token } — once, within 10 s, and only if `ready` did not arrive.
+ *
+ * The events are `RealtimeEventSchema` in `shared/realtime.ts`. They are best effort: one that is
+ * published while a socket is away, or while this instance is not listening, is not sent later.
+ * A client therefore reads again whenever its socket opens, and this hub sends `changed` to every
+ * socket when it has been unable to listen for a while.
  */
-export type RealtimeEvent =
-  | { event: 'changed' }
-  | { event: 'typing', data: { conversationId: string, userId: string, typing: boolean } }
+export type { RealtimeEvent }
 
 export interface Realtime {
   /**
@@ -42,12 +48,33 @@ export interface Realtime {
 // The token goes into a header, so it is limited to characters a header value may hold.
 const ClientMessage = z.object({ type: z.literal('auth'), token: z.string().regex(/^[\x21-\x7e]{1,4096}$/) }).strict()
 
+const Notification = z.object({ userIds: z.array(z.string()) }).and(RealtimeEventSchema)
+
+/** The NOTIFY payloads that carry an event to the given users: as few as the size limit allows. */
+function payloadsFor(userIds: string[], event: RealtimeEvent) {
+  const payloads: string[] = []
+  const empty = Buffer.byteLength(JSON.stringify({ userIds: [], ...event }))
+  let batch: string[] = []
+  let size = empty
+  for (const userId of new Set(userIds)) {
+    // The id in quotes, and the comma before it.
+    const cost = Buffer.byteLength(JSON.stringify(userId)) + 1
+    if (batch.length > 0 && size + cost > MAX_PAYLOAD_BYTES) {
+      payloads.push(JSON.stringify({ userIds: batch, ...event }))
+      batch = []
+      size = empty
+    }
+    batch.push(userId)
+    size += cost
+  }
+  if (batch.length > 0) payloads.push(JSON.stringify({ userIds: batch, ...event }))
+  return payloads
+}
+
 /** Publishes without listening; used by tests and processes that never hold sockets. */
 export const notifyOnly: Realtime = {
   async publish(db, userIds, event) {
-    const unique = [...new Set(userIds)]
-    if (unique.length === 0) return
-    await db.execute(sql`select pg_notify(${CHANNEL}, ${JSON.stringify({ userIds: unique, ...event })})`)
+    for (const payload of payloadsFor(userIds, event)) await db.execute(sql`select pg_notify(${CHANNEL}, ${payload})`)
   },
 }
 
@@ -72,21 +99,29 @@ export async function createRealtimeHub(options: {
   /** Origins whose pages may open a socket. */
   origins: Set<string>
   sweepIntervalMs?: number
+  listener?: ListenerTimings
 }): Promise<RealtimeHub> {
   const { db, databaseUrl, auth, origins } = options
   const byUser = new Map<string, Set<Client>>()
   const wss = new WebSocketServer({ noServer: true, maxPayload: 8 * 1024 })
 
-  const listener = new pg.Client({ connectionString: databaseUrl })
-  await listener.connect()
-  await listener.query(`listen ${CHANNEL}`)
-  listener.on('notification', message => {
-    if (message.channel !== CHANNEL || !message.payload) return
-    let parsed: { userIds: string[] } & RealtimeEvent
-    try { parsed = JSON.parse(message.payload) } catch { return }
-    const { userIds, ...event } = parsed
-    const frame = JSON.stringify({ type: 'event', ...event })
-    for (const userId of userIds) for (const client of byUser.get(userId) ?? []) client.socket.send(frame)
+  const frameOf = (event: RealtimeEvent) => JSON.stringify({ type: 'event', ...event })
+  const listener = await listen({
+    databaseUrl,
+    channel: CHANNEL,
+    timings: options.listener,
+    onNotification(payload) {
+      const notification = Notification.safeParse((() => { try { return JSON.parse(payload) } catch { return null } })())
+      if (!notification.success) return console.error('[realtime] ignored a notification that is not one of the events')
+      const { userIds, ...event } = notification.data
+      const frame = frameOf(event)
+      for (const userId of userIds) for (const client of byUser.get(userId) ?? []) client.socket.send(frame)
+    },
+    // Nobody here heard what was published while the subscription was gone, so everyone reads again.
+    onResubscribed() {
+      const frame = frameOf({ event: 'changed' })
+      for (const clients of byUser.values()) for (const client of clients) client.socket.send(frame)
+    },
   })
 
   /** The live session behind a cookie or bearer token, if any. A failed lookup counts as none. */
@@ -177,7 +212,7 @@ export async function createRealtimeHub(options: {
       clearInterval(sweeper)
       for (const client of wss.clients) client.terminate()
       await new Promise<void>(resolve => wss.close(() => resolve()))
-      await listener.end()
+      await listener.close()
     },
   }
 }

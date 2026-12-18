@@ -197,7 +197,7 @@ the device location. The person confirms the search area before it is saved.
 
 ## Real data and service states
 
-The API owns authentication. Supabase delivers private messaging change notifications. Existing Express `/api` contracts own account,
+The API owns authentication, and its realtime socket delivers private messaging change notifications. Existing Express `/api` contracts own account,
 preferences, matching, events, connections, messages, photos and safety receipts.
 Do not turn fixtures into apparently real people, notifications or saved settings.
 Loading, empty, unavailable, conflict and unconfirmed-write states stay distinct.

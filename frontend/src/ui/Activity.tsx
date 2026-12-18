@@ -1,8 +1,8 @@
 import { useCallback, useState } from "react";
 import { PullToRefresh } from './PullToRefresh';
 import { Link, useLocation, useNavigate } from "react-router";
-import { respondToConnectionRequest } from "./request-actions";
 import { connections } from "../features/connections/client";
+import { personName } from "../features/connections/person";
 import { useAction } from "./hooks";
 import { useCachedLoad } from '../data/useCachedLoad';
 import { PageSkeleton } from './loading/PageSkeleton';
@@ -13,15 +13,16 @@ import {
   ResourceState,
   Icon,
 } from "./common";
-import { useCurrent } from "./current";
 import { SafetyActions } from "./Safety";
 
 export function Activity() {
   const navigate = useNavigate();
   const location = useLocation();
   const fromMessages = location.state?.from === '/messages';
-  const current = useCurrent();
-  const people = useCachedLoad(useCallback((signal) => connections.list(signal), []), ['connections'], 0),
+  const people = useCachedLoad(useCallback(async (signal) => {
+    const [incoming, connected] = await Promise.all([connections.incoming(signal), connections.connected(signal)]);
+    return { incoming, connected };
+  }, []), ['connections', 'activity'], 0),
     action = useAction();
   const [uncertain, setUncertain] = useState(false);
   return (
@@ -35,7 +36,7 @@ export function Activity() {
           onClick={() => {
             void action.run(async () => {
               if (uncertain) {
-                await connections.list();
+                await connections.incoming();
                 setUncertain(false);
               }
               people.reload();
@@ -59,11 +60,11 @@ export function Activity() {
         {people.value && !people.value.incoming.length && (
           <p className="activity-empty-line"><Icon name="AddFriend"/><span>No pending requests.</span></p>
         )}
-        {people.value?.incoming.map((person) => (
+        {people.value?.incoming.map(({ person }) => (
           <div className="row between item" key={person.id}>
             <div className="row">
-              <PersonPhoto id={person.id} name={person.display_name} fallback={person.avatar_url} />
-              <b>{person.display_name}</b>
+              <PersonPhoto id={person.id} name={personName(person)} />
+              <b>{personName(person)}</b>
             </div>
             <div className="row wrap">
               <ActionButton
@@ -72,10 +73,10 @@ export function Activity() {
                   void action.run(async () => {
                     try {
                       setUncertain(true);
-                      const result = await respondToConnectionRequest(current.session.access_token, person, true);
+                      const { conversationId } = await connections.accept(person.id);
                       setUncertain(false);
                       window.dispatchEvent(new Event("pebble:matching-changed"));
-                      if (result.conversationId) navigate(`/messages/chat?conversation=${encodeURIComponent(result.conversationId)}`);
+                      if (conversationId) navigate(`/messages/chat?conversation=${encodeURIComponent(conversationId)}`);
                     } finally {
                       people.reload();
                       window.dispatchEvent(
@@ -94,7 +95,7 @@ export function Activity() {
                   void action.run(async () => {
                     try {
                       setUncertain(true);
-                      await respondToConnectionRequest(current.session.access_token, person, false);
+                      await connections.decline(person.id);
                       setUncertain(false);
                       window.dispatchEvent(new Event("pebble:matching-changed"));
                     } finally {
@@ -106,7 +107,7 @@ export function Activity() {
               >
                 Decline
               </ActionButton>
-              <SafetyActions id={person.id} name={person.display_name} />
+              <SafetyActions id={person.id} name={personName(person)} />
             </div>
           </div>
         ))}
@@ -117,16 +118,16 @@ export function Activity() {
         {people.value && !people.value.connected.length && (
           <p className="activity-empty-line"><Icon name="Friends"/><span>No connections yet.</span><Link className="text-link" to="/matchmaking">Discover</Link></p>
         )}
-        {people.value?.connected.map((person) => (
+        {people.value?.connected.map(({ person, conversationId }) => (
           <div className="row between item" key={person.id}>
             <div className="row">
-              <PersonPhoto id={person.id} name={person.display_name} fallback={person.avatar_url} />
-              <b>{person.display_name}</b>
+              <PersonPhoto id={person.id} name={personName(person)} />
+              <b>{personName(person)}</b>
             </div>
-            {person.conversationId && (
+            {conversationId && (
               <Link
                 className="btn light"
-                to={`/messages/chat?conversation=${encodeURIComponent(person.conversationId)}`}
+                to={`/messages/chat?conversation=${encodeURIComponent(conversationId)}`}
               >
                 Message
               </Link>

@@ -147,22 +147,27 @@ confirmed response clears its draft even after leaving chat. Navigating or readi
 history never replays a send; an explicit retry retains the original request ID.
 Changing accounts or signing out clears this state. No message drafts or send IDs
 are added to persistent browser storage, and process restarts do not restore them.
-Messages and the standalone Requests page subscribe to a private Supabase Realtime
-channel for the signed-in account. Database notifications refresh connection
+Messages and the standalone Requests page open the API's realtime socket
+(`/api/realtime`) for the signed-in account. A `changed` event refreshes connection
 requests, inbox, chat history and
-read receipts through the existing API, with no periodic HTTP polling. Subscribe,
-reconnect and returning to the foreground catch up on missed changes. Leaving
-both messaging views or changing accounts removes the subscription. Connection errors expose
-an explicit reconnect action. Drafts and loaded history remain during background
+read receipts through the existing API, with no periodic HTTP polling. Opening
+the socket, reconnecting and returning to the foreground catch up on missed
+changes, because an event sent while no socket is open is not sent again. Leaving
+both messaging views or changing accounts closes the socket. A socket that closes
+is opened again with growing waits; while the API cannot be reached the page says
+so and offers an explicit reconnect action. Drafts and loaded history remain during background
 refresh; stale or failed permission reads cannot authorize sends. Automatic reads
 never retry a message send, and read acknowledgements are deduplicated by message
-sequence. This requires `20261115030000_messaging_realtime.sql`; see
-`docs/messaging-realtime.md` for activation and verification.
-Typing uses throttled, authenticated activity flags and the same private owner
-channels. Current participants see a named three-dot indicator; draft text stays
+sequence.
+Typing uses throttled, authenticated activity flags and the same socket. The
+other person sees a named three-dot indicator; draft text stays
 on the device. Indicators stop on send/blur/inactivity and expire after five
-seconds. This requires `20261115040000_messaging_typing.sql`. Sent/Read labels
-reflect confirmed storage and participant read positions, refreshed live.
+seconds. Sent/Read labels
+reflect confirmed storage and the other person's read position, refreshed live.
+A conversation is shown only while the two people are connected and neither has
+blocked the other. After that it leaves the inbox, and an open chat says the
+conversation is unavailable and shows no messages; the history returns if the two
+connect again.
 The one-interest readiness policy requires additive migration
 `20261101000000_one_interest_minimum.sql` on existing databases before rolling out
 the relaxed client rule. Existing profiles remain intact; five-total/two-custom
@@ -188,8 +193,8 @@ Discover checks the account's shared rolling allowance before showing request
 actions and after each request. At ten new requests in 24 hours, both modes show
 the limit screen with the next available time and links to Messages and incoming
 requests. Sending remains blocked while allowance reads are pending or failed;
-availability is checked again on focus and when the next slot opens. The read-only
-allowance API requires `20261030000100_connection_request_allowance.sql`.
+availability is checked again on focus and when the next slot opens. A cancelled
+or declined request still counts toward the ten.
 
 This merge candidate retains latest dev API/schema and deployment configuration,
 including session-scoped query caching, request allowance and readiness checks.

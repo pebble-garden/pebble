@@ -1,7 +1,7 @@
 import { expect, it, vi } from 'vitest'
 import { createMessageDrafts } from '../../src/data/message-drafts'
 
-const saved = { id: 'saved', conversation_id: 'chat', sender_id: 'me', body: 'Hello', seq: 1, created_at: '2026-11-05T12:00:00Z' }
+const saved = { id: 'saved', conversationId: 'chat', senderId: 'me', body: 'Hello', seq: 1, createdAt: '2026-11-05T12:00:00.000Z' }
 it('isolates direct/group identities and keeps the exact operation through uncertain retries', async () => {
   const store = createMessageDrafts('me')
   store.edit('me:direct:chat', '  Hello  ')
