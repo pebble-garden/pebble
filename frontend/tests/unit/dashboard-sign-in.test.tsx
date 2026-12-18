@@ -146,13 +146,14 @@ it('shows an admin everyone, read a page at a time, with their photos', async ()
   const page = render(<Dashboard />)
   const people = within(await screen.findByRole('region', { name: 'Users' }))
   expect(people.getByText('3 of 3 users · 1 online')).toBeTruthy()
+  // Grace's photo replaces her initial once it has loaded; the others keep theirs.
+  await waitFor(() => expect(page.container.querySelector('.dash-avatar img')?.getAttribute('src')).toBe('blob:photo'))
   // Most recently seen first; whoever was never seen comes last.
   expect(people.getAllByRole('row').slice(1).map(row => row.textContent)).toEqual([
-    'G' + 'Grace@graceOnline now0m0000',
+    'Grace@graceOnline now0m0000',
     'A' + 'Ada@ada3h ago2h 5m47911',
     'L' + 'Linus@linusNever0m0000',
   ])
-  await waitFor(() => expect(page.container.querySelector('.dash-avatar img')?.getAttribute('src')).toBe('blob:photo'))
   expect(page.container.querySelectorAll('.dash-avatar img')).toHaveLength(1)
   expect(api.calls.mock.calls.filter(([url]) => String(url).includes('/photo')).map(([url]) => url)).toEqual([`/api/usage/admin/users/${online.id}/photo`])
 
