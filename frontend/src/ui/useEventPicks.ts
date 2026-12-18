@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { EventSchema, type LiveEvent } from '../../../shared/events'
+import type { LiveEvent } from '../../../shared/events'
 import type { Message } from '../../../shared/messaging'
 import { useCachedLoad } from '../data/useCachedLoad'
 import { eventLinkId, eventMessageBody, eventPicksRequest } from '../features/events/picks'
 import { messaging } from '../features/messaging/client'
-import { EventRequestError, eventRequest } from '../features/events/client'
+import { getEvent } from '../features/events/client'
 
 /** Picks for a direct chat. Failures stay quiet: the chat works without them. */
 export function useEventPicks(conversationId: string) {
@@ -19,17 +19,7 @@ export function useEventPicks(conversationId: string) {
 }
 
 export function eventCanBeSuggested(event: LiveEvent, now = Date.now()) {
-  return event.status === 'active' && Date.parse(event.starts_at ?? '') > now
-}
-
-// A missing event is different from a failed lookup. Cache only confirmed data;
-// transient errors remain retryable and never masquerade as a cancellation.
-export async function loadChatEvent(eventId: string, signal?: AbortSignal) {
-  try { return await eventRequest(`/${encodeURIComponent(eventId)}`, EventSchema, { signal }) }
-  catch (error) {
-    if (error instanceof EventRequestError && error.status === 404) return null
-    throw error
-  }
+  return event.status === 'active' && Date.parse(event.startsAt ?? '') > now
 }
 
 /** Event ids already shared in this chat, with who shared each one first. */
@@ -56,7 +46,7 @@ export function useEventPickSend(conversationId: string, canSend: boolean, sent:
     let body = state?.eventId === event.id ? state.body : undefined
     setState({ eventId: event.id, requestId, body, status: 'pending' })
     try {
-      const fresh = await loadChatEvent(event.id)
+      const fresh = await getEvent(event.id)
       if (!fresh || !eventCanBeSuggested(fresh)) {
         if (live.current) setState({ eventId: event.id, requestId, body, status: 'failed', error: 'This event is no longer available to send. Choose another idea.' })
         return

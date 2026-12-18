@@ -1,11 +1,12 @@
 import { PushNotifications } from '@capacitor/push-notifications'
 import { z } from 'zod'
+import { PushKindSchema, type RegisterPushDevice, type RemovePushDevice } from '../../../shared/push'
 import { authorizedRequest } from '../auth/authorizedRequest'
 import { isNative } from './native'
 
 // Push is opt-in per person per device: nothing is requested or registered until the user
 // switches it on in Settings, and the choice is remembered separately for each account.
-const CHANNEL_ID = 'default' // must match the channel id the API sends (api/push-dispatcher.ts)
+const CHANNEL_ID = 'default' // must match the channel the API names in a notification (backend/src/push/fcm.ts)
 const TOKEN_KEY = 'pebble.push.token'
 const enabledKey = (userId: string) => `pebble.push.enabled.${userId}`
 const REGISTRATION_TIMEOUT_MS = 10000
@@ -40,9 +41,9 @@ export function setPushEnabled(userId: string, enabled: boolean) {
 }
 
 // Where tapping a notification opens. Only the kind travels in the payload, never a path.
+// Messages, requests and their acceptances all show in Messages.
 export function routeForPush(kind: unknown): string | null {
-  if (kind === 'message' || kind === 'connection_request' || kind === 'connection_accepted') return '/messages'
-  return null
+  return PushKindSchema.safeParse(kind).success ? '/messages' : null
 }
 
 function checkOperation(operation: PushOperation) {
@@ -77,7 +78,7 @@ async function runPushOperation<T>(userId: string, signal: AbortSignal | undefin
 
 async function sendToken(token: string, operation: PushOperation) {
   checkOperation(operation)
-  await authorizedRequest('/api/push/devices', z.null(), { method: 'POST', body: { token, platform: 'android' }, signal: operation.controller.signal, expectedUserId: operation.userId })
+  await authorizedRequest('/api/push/devices', z.null(), { method: 'POST', body: { token, platform: 'android' } satisfies RegisterPushDevice, signal: operation.controller.signal, expectedUserId: operation.userId })
   checkOperation(operation)
   remember(TOKEN_KEY, token)
 }
@@ -163,7 +164,7 @@ export async function unregisterPushToken(signal?: AbortSignal) {
   try {
     const results = await Promise.race([
       Promise.allSettled([
-        Promise.resolve().then(() => { if (token) return authorizedRequest('/api/push/devices', z.null(), { method: 'DELETE', body: { token }, signal: controller.signal }) }),
+        Promise.resolve().then(() => { if (token) return authorizedRequest('/api/push/devices', z.null(), { method: 'DELETE', body: { token } satisfies RemovePushDevice, signal: controller.signal }) }),
         Promise.resolve().then(() => { if (isNative()) return PushNotifications.unregister() }),
       ]),
       interrupted,

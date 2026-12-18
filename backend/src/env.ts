@@ -25,6 +25,8 @@ const schema = z.object({
   // The Photon server that finds places by name and names the area at a position. Unset or
   // empty: the public one.
   PHOTON_URL: z.string().optional().transform(value => value || 'https://photon.komoot.io').pipe(z.url()),
+  // The key file of a Firebase service account, as JSON. Without it no push notification is sent.
+  FCM_SERVICE_ACCOUNT_JSON: z.string().optional(),
 })
 
 export type Env = z.infer<typeof schema>

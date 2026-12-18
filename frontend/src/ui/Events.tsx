@@ -2,11 +2,12 @@ import { useCallback, useEffect, useState, type MouseEvent } from "react";
 import { PullToRefresh } from './PullToRefresh';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
-import { EventsResponseSchema, EventSchema } from "../../../shared/events";
 import {
-  eventRequest,
   eventDate,
+  eventsPageKey,
   calendarLink,
+  getEvent,
+  loadEventsPage,
   safeImage,
   sourceLink,
 } from "../features/events/client";
@@ -33,11 +34,7 @@ export function Events({ publicView = false }: { publicView?: boolean }) {
   const resource = useCachedLoad(
     useCallback(
       async (signal) => {
-        const result = await eventRequest(
-          `?${new URLSearchParams({ page: String(page), limit: "12", ...(category ? { category } : {}) })}`,
-          EventsResponseSchema,
-          { signal },
-        );
+        const result = await loadEventsPage(queryClient, category, page, signal);
         // Keep the last confirmed catalog separate from a category's list/error.
         // The session query provider clears this cache when the account changes.
         if (!signal.aborted) queryClient.setQueryData(["event-categories"], result.categories);
@@ -45,8 +42,9 @@ export function Events({ publicView = false }: { publicView?: boolean }) {
       },
       [category, page, queryClient],
     ),
-    ["events", category, page], 30_000,
+    eventsPageKey(category, page), 30_000,
   );
+  const hasMore = !!resource.value?.nextCursor;
   const availableCategories = catalog.data ?? resource.value?.categories ?? [];
   const creativeCategory = availableCategories.includes('Arts') && !availableCategories.includes('Creative') ? 'Arts' : 'Creative';
   const categories = [...new Set(['Music', 'Food', 'Outdoors', creativeCategory, 'Social', 'Workshops', ...availableCategories, ...(category ? [category] : [])])];
@@ -95,20 +93,20 @@ export function Events({ publicView = false }: { publicView?: boolean }) {
         reload={resource.reload}
         skeleton={<PageSkeleton view="events" label="Loading events"/>}
       />
-      {resource.value && !resource.value.events.length && (
+      {resource.value && !resource.value.items.length && (
         <Empty title="No events here yet.">
           <p>Try another category or check again later.</p>
         </Empty>
       )}
       <div className="eventgrid event-directory stagger-in">
-        {resource.value?.events.map((event) => (
+        {resource.value?.items.map((event) => (
             <Link className="event-card" key={event.id} viewTransition state={{ fromEventDirectory: true }} to={`${publicView ? "/explore" : "/events"}/${event.id}?${searchParams}`} aria-label={`${event.title}: see event`}>
-                <EventDateChip startsAt={event.starts_at}/>
+                <EventDateChip startsAt={event.startsAt}/>
                 <MediaImage
                   style={{ viewTransitionName: eventImageTransition(event.id) }}
                   className="event-image"
                   loading="lazy"
-                  src={safeImage(event.image_url)}
+                  src={safeImage(event.imageUrl)}
                   fallback="/images/event-placeholder.svg"
                   alt=""
                   referrerPolicy="no-referrer"
@@ -116,21 +114,21 @@ export function Events({ publicView = false }: { publicView?: boolean }) {
               <div className="event-card-body">
               <span className="event-category">{categoryLabel(event.category ?? "Event")}</span>
               <h3>{event.title}</h3>
-              <span className="event-date">{event.starts_at && !Number.isNaN(Date.parse(event.starts_at))
-                ? `${new Date(event.starts_at).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · ${new Date(event.starts_at).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`
+              <span className="event-date">{event.startsAt && !Number.isNaN(Date.parse(event.startsAt))
+                ? `${new Date(event.startsAt).toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' })} · ${new Date(event.startsAt).toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}`
                 : 'Date to be announced'}</span>
               <span className="event-location"><Icon name="Location" /><span>
-                {[event.location_name, event.city].filter(Boolean).join(' · ') || 'Location to be announced'}
+                {[event.locationName, event.city].filter(Boolean).join(' · ') || 'Location to be announced'}
               </span></span>
               <div className="event-card-footer">
-                {hasStarted(event.starts_at) && <span className="event-company"><Icon name="Clock" /><span>Happening now</span></span>}
+                {hasStarted(event.startsAt) && <span className="event-company"><Icon name="Clock" /><span>Happening now</span></span>}
                 <span className="event-cta">See event <Icon name="ArrowRight" /></span>
               </div>
               </div>
             </Link>
         ))}
       </div>
-      {resource.value && (page > 1 || resource.value.hasMore) && (
+      {resource.value && (page > 1 || hasMore) && (
         <div className="row pagination">
           <ActionButton
             secondary
@@ -142,7 +140,7 @@ export function Events({ publicView = false }: { publicView?: boolean }) {
           <span>Page {page}</span>
           <ActionButton
             secondary
-            disabled={page >= 100 || !resource.value.hasMore || resource.loading}
+            disabled={page >= 100 || !hasMore || resource.loading}
             onClick={() => browse(page + 1)}
           >
             Next
@@ -174,7 +172,7 @@ function hasStarted(startsAt: string | null | undefined) {
   const time = Date.parse(startsAt ?? '');
   return Number.isFinite(time) && time <= Date.now();
 }
-// Permanent failures (cancelled, ended, unknown or malformed id) can't be fixed by retrying.
+// An event that is over, cancelled or unknown can't be fixed by retrying.
 function EventUnavailable({ directory, onClose }: { directory: string; onClose: (event: MouseEvent<HTMLAnchorElement>) => void }) {
   return (
     <div className="card blank">
@@ -184,7 +182,6 @@ function EventUnavailable({ directory, onClose }: { directory: string; onClose: 
     </div>
   );
 }
-const permanentEventErrors = ['This event is no longer available.', 'Invalid event ID.'];
 function EventDateChip({ startsAt }: { startsAt: string | null | undefined }) {
   const time = Date.parse(startsAt ?? '');
   if (!Number.isFinite(time)) return null;
@@ -207,17 +204,14 @@ export function EventDetail({ publicView = false }: { publicView?: boolean }) {
   }
   const { id = "" } = useParams(),
     resource = useCachedLoad(
-      useCallback(
-        (signal) =>
-          eventRequest(`/${encodeURIComponent(id)}`, EventSchema, { signal }),
-        [id],
-      ),
+      useCallback((signal) => getEvent(id, signal), [id]),
       ["event", id], 30_000,
     );
   const event = resource.value,
-    source = event ? sourceLink(event.source_url) : null;
+    source = event ? sourceLink(event.sourceUrl) : null;
+  const gone = !event && !resource.loading && !resource.error;
   const [now, setNow] = useState(Date.now);
-  const startsAt = Date.parse(event?.starts_at ?? "");
+  const startsAt = Date.parse(event?.startsAt ?? "");
   useEffect(() => {
     if (!Number.isFinite(startsAt) || startsAt <= now) return;
     const timer = setTimeout(
@@ -233,10 +227,10 @@ export function EventDetail({ publicView = false }: { publicView?: boolean }) {
   return (
     <div className="event-detail">
       {!event && <Link className="account-back" to={directory} onClick={closeEvent} replace>‹ Events</Link>}
-      {permanentEventErrors.includes(resource.error) && <EventUnavailable directory={directory} onClose={closeEvent} />}
+      {gone && <EventUnavailable directory={directory} onClose={closeEvent} />}
       <ResourceState
         loading={resource.loading}
-        error={permanentEventErrors.includes(resource.error) ? '' : resource.error}
+        error={resource.error}
         reload={resource.reload}
         skeleton={<PageSkeleton view="event" label="Loading event details"/>}
       />
@@ -246,16 +240,16 @@ export function EventDetail({ publicView = false }: { publicView?: boolean }) {
           <MediaImage
             style={{ viewTransitionName: eventImageTransition(event.id) }}
             className="event-cover"
-            src={safeImage(event.image_url)}
+            src={safeImage(event.imageUrl)}
             alt=""
             referrerPolicy="no-referrer"
             fallback="/images/event-placeholder.svg"
           />
           <p className="event-detail-category">{event.category}</p>
           <p className="event-description">{event.description}</p>
-          <p className="event-detail-date">{eventDate(event.starts_at, event.ends_at)}</p>
+          <p className="event-detail-date">{eventDate(event.startsAt, event.endsAt)}</p>
           <p className="event-detail-location">
-            {[event.location_name, event.address, event.city]
+            {[event.locationName, event.address, event.city]
               .filter(Boolean)
               .join(" · ") || "Location to be announced"}
           </p>

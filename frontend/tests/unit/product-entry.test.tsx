@@ -41,12 +41,12 @@ it('landing previews remain ephemeral and never call APIs or touch account stora
 it('web event browsing reads only the public registry', async () => {
   const event = {
     id: 'a0000000-0000-4000-8000-000000000001', title: 'Campus coffee walk',
-    description: 'Meet at the library.', category: 'Social', starts_at: '2099-01-01T12:00:00Z', ends_at: null,
-    location_name: 'Library', address: null, city: null, image_url: null,
-    source: 'campus', source_url: 'https://example.com/event', status: 'active', distance_miles: null,
+    description: 'Meet at the library.', category: 'Social', startsAt: '2099-01-01T12:00:00Z', endsAt: null,
+    locationName: 'Library', address: null, city: null, imageUrl: null,
+    source: 'campus', sourceUrl: 'https://example.com/event', status: 'active', distanceMiles: null,
   }
   const fetch = vi.fn(async (url: string) => new Response(JSON.stringify(url.includes('?')
-    ? { events: [event], categories: ['Social'], page: 1, hasMore: false }
+    ? { items: [event], categories: ['Social'], nextCursor: null }
     : event)))
   vi.stubGlobal('fetch', fetch)
   render(<MemoryRouter initialEntries={['/explore']}><Web /></MemoryRouter>)

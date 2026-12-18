@@ -436,15 +436,22 @@ write to each other.
 
 Dropped: `listings.listing_type`, `region` and `postal_code`; the leases of
 `sbengaged_control` (`sync_token`, `sync_until`, `photo_token`, `photo_until`,
-`photo_next_run_at`) and of `sbengaged_photos` (`lease_token`, `lease_until`), which the job
-queue replaces; and `sbengaged_control.mode` and `snapshot`, which split ingestion between a
-producing and a mirroring deployment. Listings of any other source are not carried over:
-nothing ingests them any more, so nothing would correct or retire them. An old chat card that
-points at one finds no event.
+`photo_next_run_at`) and of `sbengaged_photos` (`lease_token`, `lease_until`), which nothing
+needs any more: the job queue runs each job on one instance per tick, a counter in
+`rate_limits` allows one round per time slot, and a lookup that is being worked on is held back
+through its `next_attempt_at`; and `sbengaged_control.mode` and `snapshot`, which split
+ingestion between a producing and a mirroring deployment. Listings of any other source are not
+carried over: nothing ingests them any more, so nothing would correct or retire them. An old
+chat card that points at one finds no event.
 
 ### `push_devices`
 
 A straight copy of `public.push_devices`.
+
+A token works only with the Firebase project that issued it. If the app moves to another
+Firebase project before the cut-over, the copied tokens can never be sent to, and each phone
+registers a new one the first time the new app starts with notifications switched on; the copy
+is then of no use and may be left out.
 
 ### Tables that start empty
 

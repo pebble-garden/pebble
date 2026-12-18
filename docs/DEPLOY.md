@@ -245,6 +245,7 @@ any change in front of nginx, such as putting Cloudflare before Pangolin.
 | `SMTP_URL` | Resend API key: `smtps://resend:<key>@smtp.resend.com:465`. With `smtp://` on port 465 no mail is sent; left empty, mail is only printed to the API log |
 | `MAIL_FROM` | An address on the domain verified with Resend |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud OAuth client of type "Web application", redirect URI `<APP_URL>/api/auth/callback/google`. Empty: no Google sign-in |
+| `FCM_SERVICE_ACCOUNT_JSON` | The key file of a service account of the Firebase project whose `google-services.json` the Android app is built with (Firebase console, Project settings, Service accounts, "Generate new private key"). The whole file on one line, in single quotes: `FCM_SERVICE_ACCOUNT_JSON='{"type":"service_account",…}'`. A value that is not such a file stops the API at start. Empty: phones still register, and no push notification is sent |
 | `S3_ENDPOINT` | `http://<a Garage machine>:3900` |
 | `S3_REGION`, `S3_BUCKET` | `garage`, `pebble` |
 | `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY` | `garage key create pebble-api` |
