@@ -164,7 +164,7 @@ function Candidate({
           <div><h3>Time in common</h3><p>{['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'][sharedAvailability.dayOfWeek]} {sharedAvailability.period} · Shared availability</p>
           <span className="sr-only">Times shown in {sharedAvailability.timeZone}</span></div>
         </section>}
-        {(intent || style || details?.education || details?.languages?.length) && <section className="dating-facts" aria-label={dating ? 'Dating details' : 'Profile details'}>
+        {(intent || style || details?.education || (details?.languages.length ?? 0) > 0) && <section className="dating-facts" aria-label={dating ? 'Dating details' : 'Profile details'}>
           {intent && <div><span>Looking for</span><p>{intent}</p></div>}
           {style && <div><span>Relationship style</span><p>{style}</p></div>}
           {details?.education && <div><span>Education</span><p>{details.education}</p></div>}
