@@ -52,7 +52,7 @@ const DevelopmentNavigator = import.meta.env.DEV || import.meta.env.VITE_DEV_TOO
 
 function Shell() {
   const client = useQueryClient(), current = useCurrent();
-  useUsageHeartbeat(current.session.access_token);
+  useUsageHeartbeat(current.session.user.id);
   useEffect(() => {
     const warm = () => { prefetchNavigation(client, '/events'); prefetchNavigation(client, '/messages'); };
     if ('requestIdleCallback' in window) {
