@@ -6,7 +6,7 @@ import type { Deps } from '../context.js'
 import type { Queryable } from '../db/index.js'
 import { lockUsers } from '../db/locks.js'
 import { discoveryCards, scoringPool, type DiscoveryRules } from '../friends/discovery.js'
-import { holdSearchArea, requireUsableSearchArea, savedSearchArea } from '../friends/search-area.js'
+import { claimSearchArea, savedSearchArea } from '../friends/search-area.js'
 import { badRequest, conflict } from '../http/errors.js'
 import { checkRevision } from '../http/revision.js'
 import { userIsAdult } from '../rules/age.js'
@@ -71,7 +71,7 @@ export async function saveDatingPreferences({ db, realtime }: Pick<Deps, 'db' | 
     if (current?.enabled && !(completeDatingProfile(profile) && searchLocationId !== null)) {
       throw conflict('dating_enabled', 'Pause Dating before removing details or the search area it needs.')
     }
-    if (searchLocationId !== null) await holdSearchArea(tx, 'dating', userId, searchLocationId)
+    if (searchLocationId !== null) await claimSearchArea(tx, 'dating', userId, searchLocationId)
     const values = {
       gender: profile.gender,
       sexuality: profile.sexuality,
@@ -92,7 +92,6 @@ export async function saveDatingPreferences({ db, realtime }: Pick<Deps, 'db' | 
       target: datingProfiles.userId,
       set: { ...values, revision: sql`${datingProfiles.revision} + 1`, updatedAt: sql`now()` },
     })
-    if (searchLocationId !== null) await requireUsableSearchArea(tx, 'dating', userId)
     await realtime.publish(tx, [userId], { event: 'changed' })
     return getDatingPreferences(tx, userId)
   })

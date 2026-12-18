@@ -17,7 +17,7 @@ import { holds, ref } from '../rules/sql.js'
 import { discoveryCards, scoringPool, type DiscoveryRules } from './discovery.js'
 import { friendsPreferences } from './schema.js'
 import { friendsConfig, rankFriendsPool, type FriendsSignals } from './scoring.js'
-import { holdSearchArea, requireUsableSearchArea, savedSearchArea } from './search-area.js'
+import { claimSearchArea, savedSearchArea } from './search-area.js'
 
 const setupRequired = () => conflict('friends_setup_required', 'Friends discovery requires an eligible adult profile and current search preferences. Review your profile and Friends preferences.')
 
@@ -46,12 +46,11 @@ export async function saveFriendsPreferences({ db, realtime }: Pick<Deps, 'db' |
     await lockUsers(tx, userId)
     const [current] = await tx.select({ revision: friendsPreferences.revision }).from(friendsPreferences).where(eq(friendsPreferences.userId, userId))
     checkRevision(current?.revision ?? 0, expectedRevision)
-    if (values.searchLocationId !== null) await holdSearchArea(tx, 'friends', userId, values.searchLocationId)
+    if (values.searchLocationId !== null) await claimSearchArea(tx, 'friends', userId, values.searchLocationId)
     await tx.insert(friendsPreferences).values({ userId, revision: 1, ...values }).onConflictDoUpdate({
       target: friendsPreferences.userId,
       set: { ...values, revision: sql`${friendsPreferences.revision} + 1`, updatedAt: sql`now()` },
     })
-    if (values.searchLocationId !== null) await requireUsableSearchArea(tx, 'friends', userId)
     await realtime.publish(tx, [userId], { event: 'changed' })
     return getFriendsPreferences(tx, userId)
   })
