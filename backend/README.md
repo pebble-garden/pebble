@@ -565,6 +565,10 @@ only your branch added, and run `db:generate` again. Re-create a hand-written on
 and paste its SQL back. Name a module's migration after the module (`--name photos_captions`), and
 change only your own module's tables in it.
 
+`docs/DATA-MIGRATION.md` maps the old database onto these tables for the import at cutover. When
+you add, rename or drop a column that holds users' data, update the table's section there: where
+the value comes from, or that it starts at its default.
+
 ### How migrations are applied
 
 `src/db/migrate.ts` applies `migrations/*.sql` in name order, when the server starts and from
