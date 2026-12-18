@@ -9,7 +9,7 @@ import { claimRequest } from '../http/idempotency.js'
 import { take, type Limit } from '../http/rate-limit.js'
 import { checkRevision } from '../http/revision.js'
 import { peopleListing } from '../profile/service.js'
-import { photoAudience } from '../rules/audience.js'
+import { profileAudience } from '../rules/audience.js'
 import { processPhoto } from './image.js'
 import { photoBytes, photoGalleries, photos } from './schema.js'
 
@@ -134,13 +134,13 @@ export function saveCaption({ db, realtime }: Pick<Deps, 'db' | 'realtime'>, use
 }
 
 /**
- * A photo as it is served, for a viewer who may load its owner's photos right now; null for
+ * A photo as it is served, for a viewer who may see its owner's profile right now; null for
  * anyone else and when there is no such photo. With the usage dashboard's `getUsageUserPhoto`, the
  * only query that reads a photo's bytes.
  */
 export async function readPhoto(db: Queryable, viewerId: string, photoId: string) {
   const [photo] = await db.select({ contentType: photos.contentType, bytes: photoBytes.bytes }).from(photos)
     .innerJoin(photoBytes, eq(photoBytes.photoId, photos.id))
-    .where(and(eq(photos.id, photoId), photoAudience(viewerId, photos.userId)))
+    .where(and(eq(photos.id, photoId), profileAudience(viewerId, photos.userId)))
   return photo ?? null
 }

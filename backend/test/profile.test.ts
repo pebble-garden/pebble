@@ -9,7 +9,7 @@ import { gardenWallets } from '../src/garden/schema.js'
 import { photos } from '../src/photos/schema.js'
 import { profileCustomizations, profileDetails, profileInterests, profiles } from '../src/profile/schema.js'
 import { profileViews } from '../src/profile/service.js'
-import { createFixtures, turns, type TestUser } from './fixtures.js'
+import { CAMPUS, createFixtures, milesNorth, turns, type TestUser } from './fixtures.js'
 import { createHarness } from './harness.js'
 
 const h = createHarness()
@@ -407,11 +407,34 @@ describe('GET /api/profiles/:userId', () => {
     expect((await view(asker, person)).status).toBe(404)
   })
 
-  it('is not there for a stranger, a blocked contact, or for Friends candidates who have not connected', async () => {
-    const [person, stranger, contact, candidate] = [await f.friend(), await f.onboarded(), await f.onboarded(), await f.friend()]
+  it('is there for someone Friends or Dating may show the person to right now', async () => {
+    const [person, friendsCandidate, datingCandidate] = [await f.friend(), await f.friend(), await f.dater()]
+    await f.inDating(person)
+    for (const [viewer, mode] of [[friendsCandidate, 'friends'], [datingCandidate, 'dating']] as const) {
+      const read = await view(viewer, person, mode)
+      expect(read.status).toBe(200)
+      expect(read.body).toMatchObject({ id: person.id, displayName: `User ${person.id.slice(0, 8)}` })
+      expect(read.body.photos).toHaveLength(1)
+      expect((await view(person, viewer, mode)).status).toBe(200)
+    }
+  })
+
+  it('is not there for a candidate who is blocked, undiscoverable, out of the area or only in the other mode', async () => {
+    const person = await f.friend({ radiusMiles: 5 })
+    const [blocked, undiscoverable, far, dater] = [await f.friend(), await f.friend(), await f.friend({ at: milesNorth(CAMPUS, 30) }), await f.dater()]
+    await f.block(person, blocked)
+    await f.saveSettings(undiscoverable, { discoverable: false })
+    for (const viewer of [blocked, undiscoverable, far, dater]) {
+      for (const mode of ['friends', 'dating']) expect((await view(viewer, person, mode)).status).toBe(404)
+      expect((await view(person, viewer)).status).toBe(404)
+    }
+  })
+
+  it('is not there for a stranger or a blocked contact', async () => {
+    const [person, stranger, contact] = [await f.onboarded(), await f.onboarded(), await f.onboarded()]
     await f.connect(person, contact)
     await f.block(contact, person)
-    for (const viewer of [stranger, contact, candidate]) {
+    for (const viewer of [stranger, contact]) {
       const refused = await view(viewer, person)
       expect(refused.status).toBe(404)
       expect(refused.body.error).toEqual({ code: 'not_found', message: 'This profile isn’t available.' })
@@ -441,15 +464,17 @@ describe('profileViews', () => {
     expect((await profileViews(h.db, viewer.id, 'friends', [])).size).toBe(0)
   })
 
-  it('names the photos only of people whose photos the viewer may load', async () => {
+  it('leaves out whoever is outside the viewer\'s profile audience', async () => {
     const [viewer, candidate, far] = [await f.friend(), await f.friend(), await f.friend({ at: { latitude: 34.05, longitude: -118.24 } })]
     const views = await profileViews(h.db, viewer.id, 'friends', [candidate.id, far.id])
+    expect([...views.keys()]).toEqual([candidate.id])
     expect(views.get(candidate.id)!.photos).toHaveLength(1)
-    expect(views.get(far.id)!.photos).toEqual([])
   })
 
   it('gives the Dating view of each person only where Dating may show the two to each other', async () => {
-    const [viewer, match, other] = [await f.dater(), await f.dater(), await f.onboarded()]
+    // `other` is someone Friends may show the viewer, and Dating may not.
+    const [viewer, match, other] = [await f.dater(), await f.dater(), await f.friend()]
+    await f.inFriends(viewer)
     for (const person of [match, other]) await h.db.insert(profileCustomizations).values({ userId: person.id, revision: 1, datingBio: 'For Dating.' })
     const views = await profileViews(h.db, viewer.id, 'dating', [match.id, other.id])
     expect(views.get(match.id)!.bio).toBe('For Dating.')

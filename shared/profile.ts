@@ -73,7 +73,7 @@ export const ProfileViewSchema = z.object({
   prompts: z.array(ProfilePromptSchema),
   // The Garden item on show, for as long as its owner has it placed.
   gardenItem: z.string().nullable(),
-  // In order; the first is the primary photo. Empty when the viewer may not load them.
+  // In order; the first is the primary photo.
   photos: z.array(PhotoSchema),
 })
 

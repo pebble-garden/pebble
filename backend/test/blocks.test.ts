@@ -5,7 +5,7 @@ import { deleteUser } from '../src/auth/store.js'
 import { blocks } from '../src/blocks/schema.js'
 import { connections } from '../src/connections/schema.js'
 import { conversations, messages } from '../src/conversations/schema.js'
-import { mayViewPhotos, mayViewProfile } from '../src/rules/audience.js'
+import { mayViewProfile } from '../src/rules/audience.js'
 import { isBlocked } from '../src/rules/blocks.js'
 import { acceptConnection, connectionState, isContactAllowed, requestAllowance, requestConnection } from '../src/rules/connections.js'
 import { isDatingPairAllowed } from '../src/rules/dating.js'
@@ -325,19 +325,18 @@ describe('a block, as the rest of the app sees it', () => {
       friends: await isFriendsPairAllowed(h.db, viewer.id, person.id),
       dating: await isDatingPairAllowed(h.db, viewer.id, person.id),
       profile: await mayViewProfile(h.db, viewer.id, person.id),
-      photos: await mayViewPhotos(h.db, viewer.id, person.id),
     })
-    expect(await sees(a, b)).toEqual({ friends: true, dating: true, profile: true, photos: true })
+    expect(await sees(a, b)).toEqual({ friends: true, dating: true, profile: true })
 
     await block(b, a)
-    expect(await sees(a, b)).toEqual({ friends: false, dating: false, profile: false, photos: false })
-    expect(await sees(b, a)).toEqual({ friends: false, dating: false, profile: false, photos: false })
+    expect(await sees(a, b)).toEqual({ friends: false, dating: false, profile: false })
+    expect(await sees(b, a)).toEqual({ friends: false, dating: false, profile: false })
 
-    // Discovery shows them to each other again. The request that was waiting stays ended, so
-    // neither sees the other's profile the way the two sides of a request do.
+    // Discovery shows them to each other again, and with it their profiles. The request that
+    // was waiting stays ended.
     await unblock(b, a)
-    expect(await sees(a, b)).toEqual({ friends: true, dating: true, profile: false, photos: true })
-    expect(await sees(b, a)).toEqual({ friends: true, dating: true, profile: false, photos: true })
+    expect(await sees(a, b)).toEqual({ friends: true, dating: true, profile: true })
+    expect(await sees(b, a)).toEqual({ friends: true, dating: true, profile: true })
   })
 
   it('keeps the chat and its messages, out of reach until the two connect again', async () => {

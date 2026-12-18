@@ -14,7 +14,6 @@ import { discoveryAllowed, friendsDiscoveryOn, onboarded, profileReady } from '.
 import { friendsEligible, friendsPairAllowed } from '../rules/friends.js'
 import { hasSearchArea } from '../rules/location.js'
 import { holds, ref } from '../rules/sql.js'
-import type { CardContent } from './card-content.js'
 import { discoveryCards, scoringPool, type DiscoveryRules } from './discovery.js'
 import { friendsPreferences } from './schema.js'
 import { friendsConfig, rankFriendsPool, type FriendsSignals } from './scoring.js'
@@ -108,7 +107,7 @@ const friends: DiscoveryRules = { mode: 'friends', takesPart: friendsEligible, p
  * (`scoring.ts`), and the best of them become cards. Refused with 409 `friends_setup_required`
  * when the viewer does not take part in Friends.
  */
-export async function friendsRecommendations(db: Queryable, cardContent: CardContent, viewerId: string, request: FriendsRecommendationsRequest): Promise<FriendsRecommendations> {
+export async function friendsRecommendations(db: Queryable, viewerId: string, request: FriendsRecommendationsRequest): Promise<FriendsRecommendations> {
   const g = alias(friendsPreferences, 'pool_goals')
   const pool = await scoringPool<Pick<FriendsSignals, 'goals'>>(db, friends, {
     viewerId,
@@ -119,7 +118,7 @@ export async function friendsRecommendations(db: Queryable, cardContent: CardCon
   if (!pool) throw setupRequired()
   const rankedIds = rankFriendsPool(pool.viewer, pool.candidates).slice(0, friendsConfig.maxProjectionCandidates).map(candidate => candidate.id)
   return {
-    candidates: await discoveryCards(db, friends, cardContent, { viewerId, rankedIds, limit: request.limit }),
+    candidates: await discoveryCards(db, friends, { viewerId, rankedIds, limit: request.limit }),
     algorithmVersion: friendsConfig.version,
   }
 }

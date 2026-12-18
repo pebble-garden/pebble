@@ -5,7 +5,6 @@ import { completeDatingProfile, emptyDatingProfile, validDatingTransition, type 
 import type { Deps } from '../context.js'
 import type { Queryable } from '../db/index.js'
 import { lockUsers } from '../db/locks.js'
-import type { CardContent } from '../friends/card-content.js'
 import { discoveryCards, scoringPool, type DiscoveryRules } from '../friends/discovery.js'
 import { holdSearchArea, requireUsableSearchArea, savedSearchArea } from '../friends/search-area.js'
 import { badRequest, conflict } from '../http/errors.js'
@@ -175,7 +174,7 @@ const dating: DiscoveryRules = { mode: 'dating', takesPart, pairAllowed: datingP
  * for, and their gender, sexuality and height where they chose to show them. Refused with 409
  * `dating_setup_required` when the viewer does not take part in Dating.
  */
-export async function datingRecommendations(db: Queryable, cardContent: CardContent, viewerId: string, request: DatingRecommendationsRequest): Promise<DatingRecommendations> {
+export async function datingRecommendations(db: Queryable, viewerId: string, request: DatingRecommendationsRequest): Promise<DatingRecommendations> {
   const i = alias(datingProfiles, 'pool_intention')
   const pool = await scoringPool<Pick<DatingSignals, 'intention'>>(db, dating, {
     viewerId,
@@ -185,7 +184,7 @@ export async function datingRecommendations(db: Queryable, cardContent: CardCont
   })
   if (!pool) throw setupRequired('Dating requires an eligible adult profile, saved preferences and a confirmed search area. Review your Dating setup.')
   const rankedIds = rankDatingPool(pool.viewer, pool.candidates).slice(0, datingConfig.maxProjectionCandidates).map(candidate => candidate.id)
-  const cards = await discoveryCards(db, dating, cardContent, { viewerId, rankedIds, limit: request.limit })
+  const cards = await discoveryCards(db, dating, { viewerId, rankedIds, limit: request.limit })
   const shown = cards.length === 0 ? [] : await db.select({
     id: datingProfiles.userId,
     intent: datingProfiles.intent,

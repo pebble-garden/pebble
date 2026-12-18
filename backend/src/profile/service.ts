@@ -15,7 +15,7 @@ import { badRequest, conflict, forbidden } from '../http/errors.js'
 import { checkRevision } from '../http/revision.js'
 import { photos } from '../photos/schema.js'
 import { ageOf, isAdultBirthdate } from '../rules/age.js'
-import { mayViewProfile, photoAudience } from '../rules/audience.js'
+import { profileAudience } from '../rules/audience.js'
 import { liveConnection } from '../rules/connections.js'
 import { datingPairAllowed } from '../rules/dating.js'
 import { profileCustomizations, profileDetails, profileInterests, profiles } from './schema.js'
@@ -201,13 +201,12 @@ export function saveCustomization({ db, realtime }: Writer, userId: string, inpu
 
 /**
  * What `viewerId` may be shown of each of the given people in one mode, by user id: the content
- * of a discovery card beyond the person's name, and of a profile opened from a list. A person
- * without a profile is left out.
+ * of a discovery card, and of a profile opened from a list. A person without a profile, or
+ * outside the viewer's profile audience (`rules/audience.ts`), is left out.
  *
- * The caller decides who is shown at all (discovery's pair rule, or the profile audience). This
- * decides what of them: age instead of the birthdate; each detail only when its owner shows it
- * and shows it in this mode; the prompts of this mode; the owner's order of interests; the Garden
- * item while it is still placed; and photos only for a viewer who may load them. The Dating view
+ * This decides what of each person is shown: age instead of the birthdate; each detail only
+ * when its owner shows it and shows it in this mode; the prompts of this mode; the owner's order
+ * of interests; the Garden item while it is still placed; and the photos. The Dating view
  * (the Dating bio, and details and prompts kept for Dating) is given only to the person
  * themself and to someone Dating may show them to; anyone else who asks for it gets the Friends
  * view.
@@ -224,7 +223,6 @@ export async function profileViews(db: Queryable, viewerId: string, mode: Profil
     inDating: mode === 'dating'
       ? sql<boolean>`(${profiles.userId} = ${viewerId}::uuid or ${datingPairAllowed(viewerId, profiles.userId)})`
       : sql<boolean>`false`,
-    mayLoadPhotos: photoAudience(viewerId, profiles.userId),
     details: profileDetails,
     customization: profileCustomizations,
     owned: gardenWallets.owned,
@@ -232,7 +230,7 @@ export async function profileViews(db: Queryable, viewerId: string, mode: Profil
     .leftJoin(profileDetails, eq(profileDetails.userId, profiles.userId))
     .leftJoin(profileCustomizations, eq(profileCustomizations.userId, profiles.userId))
     .leftJoin(gardenWallets, eq(gardenWallets.userId, profiles.userId))
-    .where(inArray(profiles.userId, userIds))
+    .where(and(inArray(profiles.userId, userIds), profileAudience(viewerId, profiles.userId)))
   const ids = people.map(person => person.id)
   if (ids.length === 0) return views
   const interestRows = await db.select({ userId: profileInterests.userId, label: profileInterests.label }).from(profileInterests)
@@ -261,7 +259,7 @@ export async function profileViews(db: Queryable, viewerId: string, mode: Profil
       },
       prompts: promptsForMode(customization?.prompts ?? [], shown),
       gardenItem: gardenItem !== null && onShow(gardenItem, person.owned ?? []) ? gardenItem : null,
-      photos: person.mayLoadPhotos ? photoRows.filter(row => row.userId === id).map(({ id: photoId, caption }) => ({ id: photoId, caption })) : [],
+      photos: photoRows.filter(row => row.userId === id).map(({ id: photoId, caption }) => ({ id: photoId, caption })),
     })
   }
   return views
@@ -269,6 +267,5 @@ export async function profileViews(db: Queryable, viewerId: string, mode: Profil
 
 /** Another person's profile as `viewerId` may see it, or one's own; null outside the profile audience. */
 export async function viewProfile(db: Queryable, viewerId: string, userId: string, mode: ProfileMode): Promise<ProfileView | null> {
-  if (!await mayViewProfile(db, viewerId, userId)) return null
   return (await profileViews(db, viewerId, mode, [userId])).get(userId) ?? null
 }

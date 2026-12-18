@@ -4,19 +4,18 @@ import type { DiscoveryCard, SharedAvailability } from '../../../shared/discover
 import type { Queryable } from '../db/index.js'
 import { searchLocations } from '../locations/schema.js'
 import { profileInterests } from '../profile/schema.js'
-import { visibleName, visiblePhotoId } from '../rules/audience.js'
+import { profileViews } from '../profile/service.js'
 import { contactAllowed, requestPending } from '../rules/connections.js'
 import { milesBetween, withinMiles } from '../rules/distance.js'
 import { searchPoint, type DiscoveryMode } from '../rules/location.js'
 import { ref, type UserRef } from '../rules/sql.js'
 import { availabilityIntervals, sharedAvailability, type Interval } from '../schedule/availability.js'
-import type { CardContent } from './card-content.js'
 import { preferencesOf } from './search-area.js'
 
 // The two steps Friends and Dating share when they recommend people. First the pool: the
 // nearest people the mode may show the viewer, each with what the mode scores them by. The
 // mode ranks the pool in TypeScript. Then the cards: the best ranked, checked once more
-// against the mode's rule, with what a card shows of each.
+// against the mode's rule, with what the profile module shows of each in the mode.
 
 /** What makes a listing a Friends or a Dating one. */
 export interface DiscoveryRules {
@@ -129,8 +128,6 @@ export async function scoringPool<Signals extends object>(db: Queryable, rules: 
 
 type CardRow = {
   id: string
-  display_name: string | null
-  photo_id: string | null
   area_distance_miles: number
   shared_availability: SharedAvailability | null
 }
@@ -139,7 +136,7 @@ type CardRow = {
  * Cards for the first `limit` of the ranked people the mode may still show the viewer, in
  * ranked order. Someone who stopped qualifying since the pool was read is passed over.
  */
-export async function discoveryCards(db: Queryable, rules: DiscoveryRules, cardContent: CardContent, cards: {
+export async function discoveryCards(db: Queryable, rules: DiscoveryRules, cards: {
   viewerId: string
   rankedIds: readonly string[]
   limit: number
@@ -147,7 +144,7 @@ export async function discoveryCards(db: Queryable, rules: DiscoveryRules, cardC
   const { viewerId } = cards
   if (cards.rankedIds.length === 0) return []
   const { rows } = await db.execute<CardRow>(sql`
-    select shown.id, ${visibleName(viewerId, sql`shown.id`)} as display_name, ${visiblePhotoId(viewerId, sql`shown.id`)} as photo_id,
+    select shown.id,
       ceil(${milesBetween(searchPoint(rules.mode, viewerId), searchPoint(rules.mode, sql`shown.id`))})::int as area_distance_miles,
       ${sharedAvailability(viewerId, sql`shown.id`)} as shared_availability
     from (
@@ -158,10 +155,17 @@ export async function discoveryCards(db: Queryable, rules: DiscoveryRules, cardC
       limit ${cards.limit}
     ) as shown
     order by shown.position`)
-  const content = await cardContent(db, viewerId, rules.mode, rows.map(row => row.id))
+  const views = await profileViews(db, viewerId, rules.mode, rows.map(row => row.id))
   return rows.flatMap(row => {
-    const details = content.get(row.id)
-    if (!details) return []
-    return [{ id: row.id, displayName: row.display_name, photoId: row.photo_id, ...details, areaDistanceMiles: row.area_distance_miles, sharedAvailability: row.shared_availability }]
+    const view = views.get(row.id)
+    if (!view) return []
+    const { id, displayName, age, city, bio, interests, details, prompts, photos } = view
+    return [{
+      id, displayName, photoId: photos[0]?.id ?? null, age, city, bio, interests, details,
+      prompts: prompts.map(({ id: promptId, answer }) => ({ id: promptId, answer })),
+      photoIds: photos.map(photo => photo.id),
+      areaDistanceMiles: row.area_distance_miles,
+      sharedAvailability: row.shared_availability,
+    }]
   })
 }
