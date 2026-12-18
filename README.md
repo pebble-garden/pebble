@@ -30,6 +30,11 @@ running until `docker compose down`.
 | API (applies migrations on start; Vite proxies `/api` to it) | http://127.0.0.1:3001 |
 | Mail sent locally | http://127.0.0.1:8025 |
 
+`pnpm --filter @pebble/backend seed:dev` fills an empty dev database with seven made-up people
+(`ada@example.test` through `gus@example.test`, password `pebble-dev-password`). Sign in as
+`ada`: the account has photos, Friends and Dating near campus, a chat with `ben`, a request from `cleo`,
+a block on `dan` and a Garden. It refuses a database that has any user.
+
 ```sh
 pnpm verify          # lint, frontend tests, build
 pnpm test:backend    # integration tests against the Compose Postgres
