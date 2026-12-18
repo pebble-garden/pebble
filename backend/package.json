@@ -7,7 +7,7 @@
     "services": "node scripts/services.mjs",
     "dev": "tsx watch --env-file-if-exists=.env src/main.ts",
     "start": "node dist/backend/src/main.js",
-    "build": "tsc -p tsconfig.build.json",
+    "build": "tsc -p tsconfig.build.json && mkdir -p dist/backend/migrations && cp migrations/*.sql dist/backend/migrations/",
     "typecheck": "tsc --noEmit",
     "migrate": "tsx --env-file-if-exists=.env src/db/migrate-cli.ts",
     "db:generate": "tsx scripts/migrations.ts generate",
