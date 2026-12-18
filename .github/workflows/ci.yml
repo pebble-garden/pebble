@@ -7,7 +7,9 @@ on:
 
 concurrency:
   group: ci-${{ github.ref }}
-  cancel-in-progress: true
+  # A newer commit replaces the run of a branch or pull request. A run on main is left to
+  # finish, because it ends in a deploy.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   check:
@@ -45,3 +47,44 @@ jobs:
       - name: Remove the Compose project
         if: always()
         run: docker compose --profile app down --volumes --remove-orphans
+
+  # Every merge to main publishes the two images, tagged with the commit SHA.
+  release:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: self-hosted
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      # deploy/rollout.sh pulls these names. The registry wants them lowercase, which the
+      # organisation's name is.
+      API_IMAGE: ghcr.io/${{ github.repository_owner }}/pebble-api:${{ github.sha }}
+      WEB_IMAGE: ghcr.io/${{ github.repository_owner }}/pebble-web:${{ github.sha }}
+      # VITE_* values are compiled into the web bundle (the build args in compose.yaml), so
+      # they are set here, as repository variables, and not on the nodes. Changing one takes a
+      # new release.
+      VITE_GOOGLE_MAPS_API_KEY: ${{ vars.VITE_GOOGLE_MAPS_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build the api and web images
+        run: docker compose --profile app build
+      - name: Push them to the GitHub Container Registry
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+          docker push "$API_IMAGE"
+          docker push "$WEB_IMAGE"
+
+  deploy:
+    needs: release
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      sha: ${{ github.sha }}
+    # The rollout job reads the secrets of the `production` environment, which reach a called
+    # workflow only when the caller passes its secrets on.
+    secrets: inherit
