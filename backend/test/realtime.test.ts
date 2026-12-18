@@ -1,5 +1,6 @@
-import type { AddressInfo } from 'node:net'
+import { once } from 'node:events'
 import type { Server } from 'node:http'
+import { createConnection, type AddressInfo } from 'node:net'
 import { serve } from '@hono/node-server'
 import { eq } from 'drizzle-orm'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
@@ -38,8 +39,8 @@ async function waitFor(check: () => boolean, ms = 2000) {
 }
 
 /** Opens a socket and collects every frame it receives and how it closed. */
-async function open(headers: Record<string, string> = {}) {
-  const socket = new WebSocket(url, { headers })
+async function open(headers: Record<string, string> = {}, address = url) {
+  const socket = new WebSocket(address, { headers })
   const frames: Array<Record<string, unknown>> = []
   const closed: { code?: number } = {}
   socket.on('message', raw => frames.push(JSON.parse(String(raw))))
@@ -98,6 +99,33 @@ describe('realtime', () => {
     await waitFor(() => hub.connections(ada!.id) === 0)
 
     await expect(open({ Cookie, Origin: 'https://evil.example' })).rejects.toThrow()
+  })
+
+  it('refuses a socket for any other path, even one that is not a URL', async () => {
+    const { origin } = new URL(url)
+    for (const path of ['/api/realtime/', '/api/health', '//']) {
+      await expect(open({}, `${origin}${path}`)).rejects.toThrow()
+    }
+  })
+
+  it('survives a client that resets the connection while its session is looked up', async () => {
+    const ada = await h.user()
+    const { hostname, port } = new URL(url)
+    const raw = createConnection(Number(port), hostname)
+    await once(raw, 'connect')
+    const upgrade = [
+      `GET ${REALTIME_PATH} HTTP/1.1`, `Host: ${hostname}`, 'Connection: Upgrade', 'Upgrade: websocket',
+      'Sec-WebSocket-Version: 13', 'Sec-WebSocket-Key: dGhlIHNhbXBsZSBub25jZQ==', `Authorization: Bearer ${ada.token}`, '', '',
+    ].join('\r\n')
+    await new Promise(resolve => raw.write(upgrade, resolve))
+    raw.resetAndDestroy()
+
+    // Had the reset gone unhandled it would have ended the process; here it would fail the run.
+    const { frames, socket } = await open({ Authorization: `Bearer ${ada.token}` })
+    await waitFor(() => frames.length > 0)
+    expect(frames[0]).toEqual({ type: 'ready' })
+    expect(hub.connections(ada.id)).toBe(1)
+    socket.close()
   })
 
   it('authenticates a client that sends its token in the Authorization header', async () => {

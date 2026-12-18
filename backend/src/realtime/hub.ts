@@ -157,11 +157,19 @@ export async function createRealtimeHub(options: {
     attach(server: Server) {
       server.on('upgrade', (request: IncomingMessage, socket: Duplex, head: Buffer) => {
         const { origin } = request.headers
-        const path = new URL(request.url ?? '/', 'http://localhost').pathname
+        // Compared as sent, not parsed: a target such as `//` is no URL, and an exception thrown
+        // here would end the process.
+        const path = request.url?.split('?')[0]
         // A browser attaches the session cookie to a socket opened by any page, so only ours may open one.
         if (path !== REALTIME_PATH || (origin !== undefined && !origins.has(origin))) return socket.destroy()
-        void sessionOf(fromNodeHeaders(request.headers))
-          .then(session => wss.handleUpgrade(request, socket, head, ws => accept(ws, session)))
+        // So would an error on the raw socket while nothing listens to it, which is the case until
+        // the handshake: a client can reset the connection during the lookup.
+        const ignore = () => {}
+        socket.on('error', ignore)
+        void sessionOf(fromNodeHeaders(request.headers)).then(session => {
+          socket.off('error', ignore)
+          wss.handleUpgrade(request, socket, head, ws => accept(ws, session))
+        })
       })
     },
     connections: userId => byUser.get(userId)?.size ?? 0,
