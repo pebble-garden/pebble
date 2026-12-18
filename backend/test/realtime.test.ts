@@ -1,34 +1,48 @@
 import { once } from 'node:events'
 import type { Server } from 'node:http'
-import { createConnection, type AddressInfo } from 'node:net'
+import { connect as connectTo, createConnection, createServer, type AddressInfo, type Socket } from 'node:net'
 import { serve } from '@hono/node-server'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
+import pg from 'pg'
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import WebSocket from 'ws'
 import { createApp } from '../src/app.js'
 import { sessions, users } from '../src/auth/schema.js'
 import { allowedOrigins } from '../src/http/origins.js'
 import { createRealtimeHub, REALTIME_PATH, type RealtimeHub } from '../src/realtime/hub.js'
+import { LISTENER_APPLICATION_NAME, type ListenerTimings } from '../src/realtime/listener.js'
 import { createHarness, tokenFromMail } from './harness.js'
 
 const h = createHarness()
 let hub: RealtimeHub
-let server: Server
 let url: string
+let close: () => Promise<void>
 
-beforeAll(async () => {
-  hub = await createRealtimeHub({ db: h.db, databaseUrl: h.env.DATABASE_URL, auth: h.auth, origins: allowedOrigins(h.env), sweepIntervalMs: 50 })
+/** A hub of its own behind an HTTP server, as one API instance has it. */
+async function serveHub(options: { databaseUrl?: string, listener?: ListenerTimings } = {}) {
+  const hub = await createRealtimeHub({
+    db: h.db, databaseUrl: options.databaseUrl ?? h.env.DATABASE_URL, auth: h.auth, origins: allowedOrigins(h.env), sweepIntervalMs: 50,
+    listener: { retryFirstMs: 20, ...options.listener },
+  })
   const app = createApp({ ...h.deps, realtime: hub })
-  server = await new Promise<Server>(resolve => {
+  const server = await new Promise<Server>(resolve => {
     const started = serve({ fetch: app.fetch, port: 0, hostname: '127.0.0.1' }, () => resolve(started as Server))
   })
   hub.attach(server)
-  url = `ws://127.0.0.1:${(server.address() as AddressInfo).port}${REALTIME_PATH}`
+  return {
+    hub,
+    url: `ws://127.0.0.1:${(server.address() as AddressInfo).port}${REALTIME_PATH}`,
+    async close() {
+      await hub.close()
+      await new Promise(resolve => server.close(resolve))
+    },
+  }
+}
+
+beforeAll(async () => {
+  ({ hub, url, close } = await serveHub())
 })
-afterAll(async () => {
-  await hub.close()
-  await new Promise(resolve => server.close(resolve))
-})
+afterAll(() => close())
 
 async function waitFor(check: () => boolean, ms = 2000) {
   const end = Date.now() + ms
@@ -50,8 +64,8 @@ async function open(headers: Record<string, string> = {}, address = url) {
 }
 
 /** Opens a socket the way the native app does: no session on the request, the token in a message. */
-async function connect(token: string) {
-  const connection = await open()
+async function connect(token: string, address = url) {
+  const connection = await open({}, address)
   connection.socket.send(JSON.stringify({ type: 'auth', token }))
   await waitFor(() => connection.frames.length > 0)
   return connection
@@ -77,7 +91,7 @@ describe('realtime', () => {
       await hub.publish(tx, [ada.id], { event: 'changed' })
       throw new Error('rollback')
     }).catch(() => {})
-    await hub.publish(h.db, [bo.id], { event: 'typing', data: { conversationId: 'c1', userId: ada.id, typing: true } })
+    await hub.publish(h.db, [bo.id], { event: 'typing', data: { conversationId: crypto.randomUUID(), userId: ada.id, typing: true } })
     await waitFor(() => b.frames.length === 2)
     expect(b.frames[1]).toMatchObject({ event: 'typing', data: { typing: true } })
     expect(a.frames).toHaveLength(2) // rolled-back event never arrived
@@ -185,5 +199,219 @@ describe('realtime', () => {
     expect(b.frames).toEqual([{ type: 'ready' }])
     expect(hub.connections(bo.id)).toBe(1)
     b.socket.close()
+  })
+})
+
+const ready = { type: 'ready' }
+const changed = { type: 'event', event: 'changed' }
+const sleep = (ms: number) => new Promise(resolve => setTimeout(resolve, ms))
+const typingBy = (userId: string) => ({ event: 'typing' as const, data: { conversationId: crypto.randomUUID(), userId, typing: true } })
+
+/** Ends the database session of every listener on this test database, as a restart or a failover does. */
+const endListeners = () => h.db.execute(sql`select pg_terminate_backend(pid) from pg_stat_activity
+  where application_name = ${LISTENER_APPLICATION_NAME} and datname = current_database()`)
+
+/** A TCP relay in front of the database, to take the database away from one hub and nobody else. */
+async function relayTo(databaseUrl: string) {
+  const target = new URL(databaseUrl)
+  const pairs = new Set<[Socket, Socket]>()
+  const state = { accepting: true, refused: 0 }
+  const server = createServer(client => {
+    if (!state.accepting) {
+      state.refused += 1
+      return client.destroy()
+    }
+    const upstream = connectTo(Number(target.port), target.hostname)
+    const pair: [Socket, Socket] = [client, upstream]
+    pairs.add(pair)
+    const end = () => {
+      client.destroy()
+      upstream.destroy()
+      pairs.delete(pair)
+    }
+    client.on('error', end).on('close', end)
+    upstream.on('error', end).on('close', end)
+    client.pipe(upstream)
+    upstream.pipe(client)
+  })
+  await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve))
+  const url = new URL(databaseUrl)
+  url.hostname = '127.0.0.1'
+  url.port = String((server.address() as AddressInfo).port)
+  const cut = () => {
+    for (const [client, upstream] of pairs) {
+      client.destroy()
+      upstream.destroy()
+    }
+  }
+  return {
+    url: url.toString(),
+    /** How many connections were turned away while the database was down. */
+    get refused() { return state.refused },
+    /** Cuts every connection and turns new ones away. */
+    down() {
+      state.accepting = false
+      cut()
+    },
+    up() { state.accepting = true },
+    /** Leaves the open connections open but passes nothing on, like a server that vanished without closing them. */
+    stall() {
+      for (const [client, upstream] of pairs) {
+        client.unpipe(upstream).pause()
+        upstream.unpipe(client).pause()
+      }
+    },
+    async close() {
+      cut()
+      await new Promise(resolve => server.close(resolve))
+    },
+  }
+}
+
+describe('publishing', () => {
+  it('reaches every user of a list too long for one notification, once each', async () => {
+    const [first, last] = [await h.user(), await h.user()]
+    const [a, b] = [await connect(first.token), await connect(last.token)]
+    const crowd = Array.from({ length: 1000 }, () => crypto.randomUUID())
+
+    await h.db.transaction(tx => hub.publish(tx, [first.id, ...crowd, last.id, first.id], { event: 'changed' }))
+    await waitFor(() => a.frames.length === 2 && b.frames.length === 2)
+    await hub.publish(h.db, [...crowd, last.id], typingBy(first.id))
+    await waitFor(() => b.frames.length === 3)
+    await sleep(50)
+    expect(a.frames).toEqual([ready, changed])
+    expect(b.frames).toEqual([ready, changed, expect.objectContaining({ event: 'typing' })])
+    a.socket.close()
+    b.socket.close()
+  })
+
+  it('keeps every notification under the size Postgres accepts', async () => {
+    const heard: string[] = []
+    const listener = new pg.Client({ connectionString: h.env.DATABASE_URL })
+    await listener.connect()
+    await listener.query('listen pebble_realtime')
+    listener.on('notification', message => heard.push(message.payload!))
+    const crowd = Array.from({ length: 1000 }, () => crypto.randomUUID())
+    try {
+      await hub.publish(h.db, crowd, typingBy(crowd[0]!))
+      await hub.publish(h.db, [], { event: 'changed' })
+      const addressed = () => heard.flatMap(payload => (JSON.parse(payload) as { userIds: string[] }).userIds)
+      await waitFor(() => addressed().length >= crowd.length)
+      expect(addressed()).toEqual(crowd)
+      expect(heard.length).toBeGreaterThan(1)
+      for (const payload of heard) {
+        expect(Buffer.byteLength(payload)).toBeLessThan(8000)
+        expect(JSON.parse(payload)).toMatchObject({ event: 'typing', data: { userId: crowd[0] } })
+      }
+    } finally {
+      await listener.end()
+    }
+  })
+
+  it('ignores a notification that is not one of its events', async () => {
+    const ada = await h.user()
+    const a = await connect(ada.token)
+    for (const payload of ['not json', '{"userIds":"everyone","event":"changed"}', `{"userIds":["${ada.id}"],"event":"shout"}`, `{"userIds":["${ada.id}"],"event":"typing"}`]) {
+      await h.db.execute(sql`select pg_notify('pebble_realtime', ${payload})`)
+    }
+    await hub.publish(h.db, [ada.id], { event: 'changed' })
+    await waitFor(() => a.frames.length === 2)
+    await sleep(50)
+    expect(a.frames).toEqual([ready, changed])
+    a.socket.close()
+  })
+})
+
+describe('the connection the hub listens on', () => {
+  it('is opened again when the database ends it, and every socket is told to read again', async () => {
+    const [ada, bo] = [await h.user(), await h.user()]
+    const [a, b] = [await connect(ada.token), await connect(bo.token)]
+    for (const round of [1, 2]) {
+      await endListeners()
+      // Nobody heard what was published in between, so everyone is told to read again.
+      await waitFor(() => a.frames.length === 2 * round && b.frames.length === 2 * round)
+      expect(a.frames.at(-1)).toEqual(changed)
+      expect(b.frames.at(-1)).toEqual(changed)
+      // The new subscription delivers.
+      await hub.publish(h.db, [ada.id, bo.id], typingBy(ada.id))
+      await waitFor(() => a.frames.length === 2 * round + 1 && b.frames.length === 2 * round + 1)
+      expect(a.frames.at(-1)).toMatchObject({ event: 'typing' })
+    }
+    a.socket.close()
+    b.socket.close()
+  })
+
+  it('keeps trying, at growing intervals, while the database is away, and catches up when it is back', async () => {
+    const relay = await relayTo(h.env.DATABASE_URL)
+    const instance = await serveHub({ databaseUrl: relay.url, listener: { retryFirstMs: 20, retryMaxMs: 80 } })
+    try {
+      const ada = await h.user()
+      const a = await connect(ada.token, instance.url)
+      relay.down()
+      await waitFor(() => relay.refused >= 3)
+      await instance.hub.publish(h.db, [ada.id], typingBy(ada.id))
+      const before = relay.refused
+      await sleep(400)
+      // Waits of 20, 40, 80, 80, … milliseconds: still trying, and not in a tight loop.
+      expect(relay.refused - before).toBeGreaterThanOrEqual(2)
+      expect(relay.refused - before).toBeLessThanOrEqual(6)
+      expect(a.frames).toEqual([ready])
+
+      relay.up()
+      await waitFor(() => a.frames.length === 2)
+      expect(a.frames[1]).toEqual(changed)
+      await instance.hub.publish(h.db, [ada.id], typingBy(ada.id))
+      await waitFor(() => a.frames.length === 3)
+      expect(a.frames[2]).toMatchObject({ event: 'typing' })
+      a.socket.close()
+    } finally {
+      await instance.close()
+      await relay.close()
+    }
+  })
+
+  it('is replaced when it stops answering without closing', async () => {
+    const relay = await relayTo(h.env.DATABASE_URL)
+    const instance = await serveHub({ databaseUrl: relay.url, listener: { retryFirstMs: 20, probeIntervalMs: 50, probeTimeoutMs: 1000 } })
+    try {
+      const ada = await h.user()
+      const a = await connect(ada.token, instance.url)
+      // Checks that the connection answers find it well and change nothing.
+      await sleep(200)
+      expect(a.frames).toEqual([ready])
+
+      relay.stall()
+      await waitFor(() => a.frames.length === 2, 5000)
+      expect(a.frames[1]).toEqual(changed)
+      await instance.hub.publish(h.db, [ada.id], typingBy(ada.id))
+      await waitFor(() => a.frames.length === 3)
+      a.socket.close()
+    } finally {
+      await instance.close()
+      await relay.close()
+    }
+  })
+
+  it('stops trying once the hub is closed', async () => {
+    const relay = await relayTo(h.env.DATABASE_URL)
+    const instance = await serveHub({ databaseUrl: relay.url, listener: { retryFirstMs: 20, retryMaxMs: 40 } })
+    try {
+      relay.down()
+      await waitFor(() => relay.refused >= 2)
+    } finally {
+      await instance.close()
+    }
+    await sleep(100)
+    const attempts = relay.refused
+    await sleep(250)
+    expect(relay.refused).toBe(attempts)
+    await relay.close()
+  })
+
+  it('must be there for the hub to start', async () => {
+    const relay = await relayTo(h.env.DATABASE_URL)
+    relay.down()
+    await expect(serveHub({ databaseUrl: relay.url })).rejects.toThrow()
+    await relay.close()
   })
 })
