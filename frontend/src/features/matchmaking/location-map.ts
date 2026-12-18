@@ -101,7 +101,8 @@ export async function mountSearchMap(element: HTMLElement, options: Options): Pr
     const shown = map
     shown.touchZoomRotate.disableRotation()
     shown.keyboard.disableRotation()
-    shown.addControl(new maplibre.NavigationControl({ showCompass: false }))
+    // The zoom buttons sit in the lower right corner, above the credits.
+    shown.addControl(new maplibre.NavigationControl({ showCompass: false }), 'bottom-right')
     element.append(circle)
 
     const radiusMeters = options.radiusMiles * METERS_PER_MILE

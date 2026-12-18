@@ -222,7 +222,8 @@ mobile. Search neighborhoods, optionally center with device location, then move 
 map beneath a fixed pin and explicitly confirm. No Home/Temporary selector, GPS on
 mount, background tracking, or public people/pins map. Keep map attribution visible;
 opening and canceling never change saved preferences. A map that cannot load shows
-an unavailable state with a retry, never a synthetic map.
+an unavailable state with a retry, never a synthetic map; search and device location
+still choose an area without it.
 
 Garden uses the reference's #e8efed sky, pixel clouds, illustrative floating islands,
 forest-green wordmark and cream bottom Build tray. `features/garden/sky.css` loads

@@ -234,12 +234,52 @@ it('says why the map did not load and mounts it again on Retry map', async () =>
   fireEvent.click(await screen.findByRole('button', { name: /Search area/ }))
   expect((await screen.findByRole('alert')).textContent).toBe('The map could not load. Check your connection and try again.')
   expect(screen.queryByText('Loading map…')).toBeNull()
-  expect(screen.getByRole('combobox')).toHaveProperty('disabled', true)
   map.failure = null
   fireEvent.click(screen.getByRole('button', { name: 'Retry map' }))
+  expect(screen.getByRole('combobox')).toHaveProperty('disabled', true)
+  await waitFor(() => expect(map.mounts).toHaveLength(1))
   await waitFor(() => expect(screen.getByRole('combobox')).toHaveProperty('disabled', false))
+  expect(map.mounts[0]!.setCenter).not.toHaveBeenCalled()
   expect(screen.queryByRole('alert')).toBeNull()
   expect(screen.queryByRole('button', { name: 'Retry map' })).toBeNull()
+})
+
+it('still finds and saves an area by name or by the device\'s position when the map cannot be shown', async () => {
+  map.failure = new Error('The map cannot be shown on this device.')
+  const save = saving(true)
+  render(<Picker save={save}/>)
+  fireEvent.click(await screen.findByRole('button', { name: /Search area/ }))
+  expect((await screen.findByRole('alert')).textContent).toBe('The map cannot be shown on this device.')
+  expect(confirmButton()).toHaveProperty('disabled', true)
+
+  fireEvent.click(screen.getByRole('button', { name: 'Use my current location' }))
+  await waitFor(() => expect(chosen()).toBe('Stony Brook, NY'))
+  expect(confirmButton()).toHaveProperty('disabled', false)
+
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'park' } })
+  expect(confirmButton()).toHaveProperty('disabled', true)
+  fireEvent.click(await screen.findByRole('button', { name: 'Park Slope, Brooklyn, NY' }))
+  expect(chosen()).toBe('Park Slope, NY')
+  expect(screen.getByRole('button', { name: 'Retry map' })).toBeTruthy()
+  fireEvent.click(confirmButton())
+  await waitFor(() => expect(save).toHaveBeenCalledTimes(1))
+  expect(asked('/api/locations')[0]!.body).toMatchObject({ origin: 'place-search', center: parkSlope, areaLabel: 'Park Slope, NY' })
+})
+
+it('opens a map that loads on Retry at the area picked without it', async () => {
+  map.failure = new Error('The map could not load. Check your connection and try again.')
+  render(<Picker/>)
+  fireEvent.click(await screen.findByRole('button', { name: /Search area/ }))
+  await screen.findByRole('alert')
+  fireEvent.change(screen.getByRole('combobox'), { target: { value: 'park' } })
+  fireEvent.click(await screen.findByRole('button', { name: 'Park Slope, Brooklyn, NY' }))
+  map.failure = null
+  fireEvent.click(screen.getByRole('button', { name: 'Retry map' }))
+  expect(confirmButton()).toHaveProperty('disabled', true)
+  await waitFor(() => expect(map.mounts).toHaveLength(1))
+  await waitFor(() => expect(map.mounts[0]!.setCenter).toHaveBeenCalledExactlyOnceWith(parkSlope))
+  expect(chosen()).toBe('Park Slope, NY')
+  expect(confirmButton()).toHaveProperty('disabled', false)
 })
 
 it('removes the map when the sheet is closed', async () => {

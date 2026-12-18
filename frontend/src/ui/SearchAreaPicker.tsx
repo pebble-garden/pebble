@@ -65,14 +65,17 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close }: Pr
   const [searching, setSearching] = useState(false), [locating, setLocating] = useState(false), [saving, setSaving] = useState(false)
   const [choice, setChoice] = useState<Choice | null>(null)
   const [label, setLabel] = useState(value?.areaLabel ?? '')
+  // Searching by name and the device's position need no map: both stay in use when it cannot be shown.
+  const usable = ready || mapFailed
   const mapElement = useRef<HTMLDivElement>(null), map = useRef<SearchMap | null>(null)
   const backButton = useRef<HTMLButtonElement>(null)
   const alive = useRef(true), savingRef = useRef(false)
   // `version` counts what the user has done to pick an area. An answer that arrives under an
   // older count is about a pick the user has moved on from, and is dropped.
   const version = useRef(0), release = useRef<(() => void) | null>(null), moveTimer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const back = useRef(close)
+  const back = useRef(close), picked = useRef<Point | null>(null)
   useLayoutEffect(() => { back.current = close }, [close])
+  useLayoutEffect(() => { picked.current = choice?.center ?? null }, [choice])
   useEffect(() => activate(() => { if (!savingRef.current) back.current() }), [activate])
   useEffect(() => { const frame = requestAnimationFrame(() => backButton.current?.focus()); return () => cancelAnimationFrame(frame) }, [])
 
@@ -141,6 +144,8 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close }: Pr
     }).then(result => {
       if (!live) { result.destroy(); return }
       mounted = result; map.current = result; setReady(true)
+      // An area picked while the map could not be shown is where a map that loads on Retry opens.
+      if (picked.current) result.setCenter(picked.current)
     }, failure => {
       if (!live) return
       setMapFailed(true); setError(failure instanceof Error ? failure.message : 'The map could not load.')
@@ -150,7 +155,7 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close }: Pr
 
   useEffect(() => {
     const text = query.trim()
-    if (text.length < 2 || !ready || saving) return
+    if (text.length < 2 || !usable || saving) return
     let live = true, request: ReturnType<typeof requestSignal> | null = null
     const timer = setTimeout(() => {
       request = requestSignal()
@@ -160,7 +165,7 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close }: Pr
       ).finally(() => { request?.release(); if (live) setSearching(false) })
     }, 300)
     return () => { live = false; clearTimeout(timer); request?.release() }
-  }, [query, ready, saving])
+  }, [query, usable, saving])
 
   function select(place: GeocodedPlace) {
     moveOn()
@@ -215,7 +220,7 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close }: Pr
     <header className="row"><button ref={backButton} type="button" className="round" aria-label="Back to preferences" disabled={saving} onClick={close}><Icon name="Back"/></button><h2>Search area</h2></header>
     <div className="location-search-controls">
       <input type="search" role="combobox" aria-label="Search city or neighborhood" aria-expanded={suggestions.length > 0} aria-controls="location-suggestions" aria-autocomplete="list" aria-activedescendant={activeSuggestion >= 0 ? `location-suggestion-${activeSuggestion}` : undefined}
-        placeholder="Search city or neighborhood" maxLength={120} value={query} disabled={!ready || saving} onChange={event => {
+        placeholder="Search city or neighborhood" maxLength={120} value={query} disabled={!usable || saving} onChange={event => {
           moveOn()
           setQuery(event.target.value); setSuggestions([]); setActiveSuggestion(-1); setSearching(event.target.value.trim().length >= 2); setChoice(null); setLocating(false); setError('')
         }}
@@ -224,7 +229,7 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close }: Pr
           if (event.key === 'Enter') { event.preventDefault(); if (suggestions[activeSuggestion]) select(suggestions[activeSuggestion]) }
           if (event.key === 'Escape' && suggestions.length) { event.preventDefault(); event.stopPropagation(); setSuggestions([]) }
         }}/>
-      <button type="button" className="location-current" disabled={!ready || saving || locating || current.busy || !current.available || !deviceLocationAvailable()} onClick={() => void currentLocation()}><Icon name="Location"/>Use my current location</button>
+      <button type="button" className="location-current" disabled={!usable || saving || locating || current.busy || !current.available || !deviceLocationAvailable()} onClick={() => void currentLocation()}><Icon name="Location"/>Use my current location</button>
       {searching && <span role="status">Searching…</span>}
       {!searching && query.trim().length >= 2 && !suggestions.length && !error && <span role="status">No areas found.</span>}
       {!!suggestions.length && <ul id="location-suggestions" className="location-suggestions" role="listbox" aria-label="Areas">{suggestions.map((place, index) => <li key={place.description} id={`location-suggestion-${index}`} role="option" aria-selected={activeSuggestion === index}><button type="button" onClick={() => select(place)}>{place.description}</button></li>)}</ul>}
@@ -238,7 +243,7 @@ function SearchAreaSheet({ mode, value, radiusMiles, disabled, save, close }: Pr
       <p className="location-chosen" role="status">{locating ? 'Finding area…' : label || 'Choose an area'}</p>
       <ErrorMessage>{error}</ErrorMessage>
       {mapFailed && <button type="button" className="btn light" onClick={() => { setMapFailed(false); setError(''); setAttempt(count => count + 1) }}>Retry map</button>}
-      <button type="button" className="btn" disabled={!choice || !ready || locating || saving || disabled} onClick={() => void confirm()}>{saving ? 'Saving…' : 'Set search area'}</button>
+      <button type="button" className="btn" disabled={!choice || !usable || locating || saving || disabled} onClick={() => void confirm()}>{saving ? 'Saving…' : 'Set search area'}</button>
     </footer>
   </section>
 }

@@ -41,7 +41,7 @@ const library = (() => {
     getCenter() { return position(this.center.lng, this.center.lat) }
     project(point: { lng: number; lat: number }) { return { x: 200 + (point.lng - this.center.lng) * this.scale, y: 150 - (point.lat - this.center.lat) * this.scale } }
     unproject([x, y]: [number, number]) { return position(this.center.lng + (x - 200) / this.scale, this.center.lat - (y - 150) / this.scale) }
-    addControl(control: unknown) { this.controls.push(control) }
+    addControl(control: unknown, position?: string) { this.controls.push({ control, position }) }
     remove() { this.removed = true }
     /** The user drags the map to a new centre and lets go. */
     drag(lng: number, lat: number) {
@@ -110,7 +110,7 @@ it('shows a flat, north-up map with its credits written out and resolves when th
   })
   expect(map.touchZoomRotate.disableRotation).toHaveBeenCalled()
   expect(map.keyboard.disableRotation).toHaveBeenCalled()
-  expect(map.controls).toEqual([expect.objectContaining({ options: { showCompass: false } })])
+  expect(map.controls).toEqual([{ control: expect.objectContaining({ options: { showCompass: false } }), position: 'bottom-right' }])
 })
 
 it.each([['https://maps.example/style.json', 'https://maps.example/style.json'], ['', 'https://tiles.openfreemap.org/styles/liberty']])('takes the style from VITE_MAP_STYLE_URL (%j)', async (configured, used) => {
