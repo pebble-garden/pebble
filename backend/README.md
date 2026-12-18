@@ -22,7 +22,7 @@ and its jobs.
 | `blocks` | `blocks` | `/api/blocks` | 3 |
 | `reports` | `reports` | `/api/reports` | 3 |
 | `locations` | `search_locations`, geocoding | `/api/locations` | M |
-| `friends` | `friends_preferences`, Friends discovery | `/api/friends` | 4 |
+| `friends` | `friends_preferences`, Friends discovery, and the pool, cards and search-area claim Dating shares (`discovery.ts`, `search-area.ts`) | `/api/friends` | 4 |
 | `dating` | `dating_profiles`, Dating discovery | `/api/dating` | 4 |
 | `schedule` | `schedule_settings`, `availability_windows` | `/api/schedule` | 4 |
 | `connections` | `connections`, `sent_connection_requests` | `/api/connections` | 5 |
@@ -255,23 +255,52 @@ error with `c.json`.
 | 400 | `invalid_json` | the body is not JSON | `body()` |
 | 400 | `invalid_request` | the body, query or a path parameter fails its schema; `details` lists `{ path, message }` | `body()`, `query()`, `param()` |
 | 400 | `invalid_cursor` | a cursor this API did not issue | `decodeCursor()` |
-| 400 | `invalid_target` | the action cannot be aimed at yourself | `rules/connections.ts` |
-| 401 | `unauthenticated` | no live session | `requireUser` |
+| 400 | `invalid_target` | the action cannot be aimed at yourself | `rules/connections.ts`, `blocks`, `reports`, `connections` |
+| 400 | `invalid_username` | a new username breaks the rule in `shared/username.ts` | `profile` |
+| 400 | `underage` | onboarding with the birthdate of someone under 18 | `profile` |
+| 400 | `interest_not_saved` | ordering an interest the profile does not have | `profile` |
+| 400 | `garden_item_not_owned` | showing a Garden item the user has not placed | `profile` |
+| 400 | `unsupported_photo` | an upload that is not a still JPEG, PNG or WebP of at most 5 MiB | `photos` |
+| 400 | `photo_unreadable` | an upload that cannot be decoded or is too large once processed | `photos` |
+| 400 | `invalid_position` | a gallery position the photo cannot move to | `photos` |
+| 400 | `no_named_area` | a pin with no city or neighborhood near it | `locations` |
+| 400 | `outside_united_states` | an area outside the United States | `locations` |
+| 400 | `search_area_unavailable` | preferences that name an area which is not the user's, not of that mode or not usable | `friends`, `dating` |
+| 400 | `identity_change_keeps_targets` | a new gender or sexuality saved with the old choice of who to meet | `dating` |
+| 400 | `invalid_time_zone` | a time zone that is not an IANA zone | `schedule` |
+| 400 | `overlapping_windows` | free times on one day that overlap | `schedule` |
+| 400 | `invalid_read_position` | a read position with no message | `conversations` |
+| 401 | `unauthenticated` | no live session, also when the account was deleted while the request ran | `requireUser`, `app.ts` |
 | 403 | `origin_not_allowed` | a write from a page of another origin | `app.ts` |
 | 403 | `connection_unavailable` | these two people may not connect | `rules/connections.ts` |
+| 403 | `not_onboarded` | saving a profile before onboarding | `profile` |
+| 403 | `garden_unavailable` | the Garden before onboarding or under 18 | `garden` |
+| 403 | `location_setting_off` | a device-assisted area while the location setting is off | `locations` |
+| 403 | `not_admin` | the usage dashboard for someone not in `DASHBOARD_ADMIN_USER_IDS` | `usage` |
 | 404 | `not_found` | no such route or thing, or one the viewer may not see | `notFound()` |
 | 409 | `revision_conflict` | the thing changed since the client read it; `details.revision` is current | `checkRevision()` |
 | 409 | `request_conflict` | a request id used again for a different request | `requestConflict()` |
 | 409 | `connection_mode_conflict` | the pair already has a connection that began in the other mode | `rules/connections.ts` |
 | 409 | `no_incoming_request` | there is no request to accept | `rules/connections.ts` |
+| 409 | `request_already_accepted` | declining or cancelling a request that was accepted meanwhile | `connections` |
+| 409 | `username_taken` | someone else has the username, in any case | `profile` |
+| 409 | `birthdate_locked` | onboarding again with another birthdate | `profile` |
+| 409 | `gallery_full` | a fifth photo | `photos` |
+| 409 | `friends_setup_required` | Friends asked for something before the user takes part | `friends` |
+| 409 | `dating_setup_required` | Dating asked for something before the user takes part | `dating` |
+| 409 | `dating_enabled` | removing what Dating needs while it is on | `dating` |
+| 409 | `insufficient_balance`, `item_unavailable`, `reward_unavailable`, `nothing_to_undo`, `balance_limit` | a Garden command that cannot run now | `garden` |
 | 413 | `payload_too_large` | the body is over the route's limit | `limitBody` |
 | 429 | `rate_limited` | too many requests; `details.retryAfterSeconds` and a `Retry-After` header | `rateLimit()`, `hit()` |
 | 429 | `request_limit` | no connection requests left today; `details` is the allowance | `rules/connections.ts` |
+| 429 | `report_limit` | too many reports; `details.availableAt` and a `Retry-After` header | `reports` |
+| 429 | `location_limit` | too many new search areas; `details.retryAfterSeconds` and a `Retry-After` header | `locations` |
 | 500 | `internal_error` | anything not thrown as an `ApiError` | `app.ts` |
-| 503 | a code of the module's | something this API depends on is down | `unavailable()` |
+| 503 | `geocoder_unavailable` | Photon failed | `locations` |
+| 503 | `photos_busy` | every photo-processing slot is taken | `photos` |
 
 A module adds codes of its own for its own refusals (`conflict('username_taken', …)`), named for
-what is wrong rather than for the route. Two rules keep them consistent:
+what is wrong rather than for the route, and adds them to this table. Two rules keep them consistent:
 
 - **Something the viewer may not see answers `404 not_found`**, exactly as if it did not exist: a
   blocked person's profile, someone else's conversation. `403` is for a thing the viewer knows
@@ -423,8 +452,9 @@ notify for requests and accepts.
 
 `realtime.publish(tx, userIds, { event: 'changed' })` tells those users' open apps to refetch.
 Publish in the transaction that made the change, to everyone whose screen it changes; it is
-delivered only if the transaction commits. The rules in `rules/connections.ts` already publish for
-requests and accepts.
+delivered only if the transaction commits. The events are `RealtimeEventSchema` in
+`shared/realtime.ts` (`changed`, and `typing` with its data); `publish` takes no other, and the
+socket would drop one. The rules in `rules/connections.ts` already publish for requests and accepts.
 
 ## Shared rules
 
@@ -446,7 +476,7 @@ second runs the first:
 | `friends.ts` | who takes part in Friends, and which pairs it may show | `friendsEligible(user)`, `friendsPairAllowed(a, b)` | `isFriendsEligible`, `isFriendsPairAllowed` |
 | `dating.ts` | who is eligible for Dating, and which pairs it may show | `datingEligible(user)`, `datingPairAllowed(a, b)` | `isDatingEligible`, `isDatingPairAllowed` |
 | `connections.ts` | whether two people are in contact; the state of their connection | `contactAllowed(a, b)`, `requestPending(a, b)`, `liveConnection` | `isContactAllowed`, `connectionState`, `requestAllowance` |
-| `audience.ts` | who may see a profile, and who may load photos | `profileAudience(viewer, person)`, `photoAudience(viewer, owner)`, `visibleName`, `visiblePhotoId` | `mayViewProfile`, `mayViewPhotos` |
+| `audience.ts` | who may see a person's name, profile and photos: themself, contacts, the other side of a waiting request, and whoever Friends or Dating may show them to | `profileAudience(viewer, person)`, `visibleName`, `visiblePhotoId` | `mayViewProfile` |
 
 A listing that shows people to a viewer therefore reads like this:
 
