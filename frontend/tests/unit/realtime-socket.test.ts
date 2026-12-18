@@ -17,7 +17,7 @@ class FakeSocket extends EventTarget {
   end(code: number) { this.dispatchEvent(new CloseEvent('close', { code })) }
 }
 const socket = () => FakeSocket.opened.at(-1)!
-const account = (id: string): Session => ({ user: { id, email: `${id}@example.test` }, access_token: id })
+const account = (id: string): Session => ({ user: { id, email: `${id}@example.test` } })
 
 beforeEach(() => {
   platform.native = false

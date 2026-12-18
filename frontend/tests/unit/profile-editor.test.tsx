@@ -41,7 +41,7 @@ beforeEach(() => {
   savePhoto.mockResolvedValue(saved(5)); removePhoto.mockResolvedValue({ revision: 5, photos: [] });
   reloadPhoto.mockResolvedValue({ isSuccess: true });
   saveAccount.mockResolvedValue(true); saveFacts.mockResolvedValue(true);
-  mocks.current = { account: accountFixture({ username: 'synthetic', displayName: 'Synthetic', bio: null }), session: { user: { id: 'owner' }, access_token: 'token' }, busy: false, available: true, error: '', saveProfile: saveAccount, reload: vi.fn() };
+  mocks.current = { account: accountFixture({ username: 'synthetic', displayName: 'Synthetic', bio: null }), session: { user: { id: 'owner' } }, busy: false, available: true, error: '', saveProfile: saveAccount, reload: vi.fn() };
   mocks.gallery = { data: saved(4), isPending: false, isError: false, refetch: reloadPhoto };
   mocks.facts = { details: { revision: 3, facts: { education: '', occupation: '', languages: [], visibility: { education: false, occupation: false, languages: false } } }, canWrite: true, busy: false, reload: vi.fn(), save: saveFacts };
 });

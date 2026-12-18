@@ -6,7 +6,7 @@ import { ProfileSettings } from '../../src/ui/Settings'
 
 const auth = vi.hoisted(() => ({ signInMethods: vi.fn(), changeEmail: vi.fn(), changePassword: vi.fn() }))
 vi.mock('../../src/auth/auth-client', async importOriginal => ({ ...await importOriginal<typeof import('../../src/auth/auth-client')>(), ...auth }))
-vi.mock('../../src/ui/current', () => ({ useCurrent: () => ({ account: null, busy: false, session: { user: { id: 'owner', email: 'owner@example.test' }, access_token: 'owner' } }) }))
+vi.mock('../../src/ui/current', () => ({ useCurrent: () => ({ account: null, busy: false, session: { user: { id: 'owner', email: 'owner@example.test' } } }) }))
 
 beforeEach(() => {
   auth.signInMethods.mockReset().mockResolvedValue(['credential'])

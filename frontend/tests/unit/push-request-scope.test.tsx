@@ -19,7 +19,7 @@ vi.mock('@capacitor/push-notifications', () => ({ PushNotifications: {
 } }))
 
 const callbacks = new Map<string, (value: never) => void>()
-const account = (id: string): Session => ({ user: { id, email: `${id}@example.test` }, access_token: id })
+const account = (id: string): Session => ({ user: { id, email: `${id}@example.test` } })
 const deliverToken = () => callbacks.get('registration')?.({ value: 'fixture-account-a-token' } as never)
 async function flush() { for (let i = 0; i < 30; i++) await Promise.resolve() }
 beforeEach(() => {

@@ -8,7 +8,7 @@ const mocks = vi.hoisted(() => ({
   request: vi.fn(), unregister: vi.fn(), register: vi.fn(), addListener: vi.fn(), remove: vi.fn(), permission: vi.fn(), channel: vi.fn(),
   userId: 'fixture-user',
 }))
-const account = (id: string) => ({ user: { id, email: `${id}@example.test` }, access_token: id })
+const account = (id: string) => ({ user: { id, email: `${id}@example.test` } })
 vi.mock('../../src/platform/native', () => ({ isNative: () => true }))
 // `request` sees the push calls alone: the question of who is signed in is answered apart from it.
 vi.mock('../../src/auth/authorizedRequest', async importOriginal => ({

@@ -56,7 +56,7 @@ export const authErrorCode = (failure: unknown) => (failure instanceof ApiReques
 async function readSession(announce: boolean) {
   try {
     const found = await authorizedRequest('/api/auth/get-session', SessionAnswer)
-    setSession(found && { user: { id: found.user.id, email: found.user.email }, access_token: found.user.id }, announce)
+    setSession(found && { user: { id: found.user.id, email: found.user.email } }, announce)
   } catch (failure) {
     if (authErrorCode(failure) !== 'USER_BANNED') throw failure
     // While a suspended account's session is attached, every auth route answers 403, sign-in for

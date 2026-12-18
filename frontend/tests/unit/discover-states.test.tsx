@@ -10,7 +10,7 @@ const state = vi.hoisted(() => ({
 }))
 const deck = (over: Record<string, unknown>) => ({ cards: [], outcomes: [], loading: false, error: '', errorCode: '', searched: true, canUndo: false, reset: vi.fn(), advance: vi.fn(), undo: vi.fn(), connect: vi.fn(), ...over })
 
-vi.mock('../../src/ui/current', () => ({ useCurrent: () => ({ session: { user: { id: 'u1' }, access_token: 't' }, account: { profile: { birthdate: '2000-01-01' } }, busy: false }) }))
+vi.mock('../../src/ui/current', () => ({ useCurrent: () => ({ session: { user: { id: 'u1' } }, account: { profile: { birthdate: '2000-01-01' } }, busy: false }) }))
 vi.mock('../../src/features/account/useSettings', () => ({ useSettings: () => state.saved }))
 vi.mock('../../src/features/matchmaking/friends-client', () => ({ friendsClient: {
   status: async () => state.status,

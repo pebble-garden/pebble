@@ -7,14 +7,14 @@ import { defaultSettings, settingsApi } from './settings-fixture'
 
 const account = vi.hoisted(() => ({ birthdate: '2000-01-01' }))
 vi.mock('../../src/ui/current', () => ({
-  useCurrent: () => ({ account: { profile: { birthdate: account.birthdate } }, busy: false, session: { user: { id: 'owner', email: 'owner@example.test' }, access_token: 'owner' } }),
+  useCurrent: () => ({ account: { profile: { birthdate: account.birthdate } }, busy: false, session: { user: { id: 'owner', email: 'owner@example.test' } } }),
 }))
 
 let api: ReturnType<typeof settingsApi>
 beforeEach(() => {
   account.birthdate = '2000-01-01'
   api = settingsApi()
-  setSession({ user: { id: 'owner', email: 'owner@example.test' }, access_token: 'owner' })
+  setSession({ user: { id: 'owner', email: 'owner@example.test' } })
 })
 afterEach(() => { cleanup(); setSession(null); vi.unstubAllGlobals() })
 

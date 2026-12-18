@@ -10,7 +10,7 @@ vi.mock('../../src/platform/native', () => ({ apiUrl: (path: string) => path, is
 
 /** Answers every request with `answer`, and counts the saves. */
 function apiFixture(answer: unknown) {
-  setSession({ user: { id: 'first', email: 'first@example.test' }, access_token: 'first' }, false)
+  setSession({ user: { id: 'first', email: 'first@example.test' } }, false)
   const methods: string[] = []
   vi.stubGlobal('fetch', vi.fn(async (_url: string, request: RequestInit) => { methods.push(request.method ?? 'GET'); return Response.json(answer) }))
   return { puts: () => methods.filter(method => method === 'PUT') }

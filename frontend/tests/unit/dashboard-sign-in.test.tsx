@@ -97,7 +97,7 @@ it('says how long to wait when sign-in attempts are limited', async () => {
 
 it('offers the form again when a request learns that the session has ended', async () => {
   // The page still believes in a session that the API has ended, and its own check is slow to answer.
-  setSession({ user: { id: 'user-1', email: 'member@example.test' }, access_token: 'user-1' })
+  setSession({ user: { id: 'user-1', email: 'member@example.test' } })
   let release!: (response: Response) => void
   api.session = new Promise(resolve => { release = resolve })
   render(<Dashboard />)

@@ -21,7 +21,7 @@ const fetchMock = vi.fn(async (_url: string, request: RequestInit) => {
   return Response.json(stored)
 })
 beforeEach(() => {
-  setSession({ user: { id: 'first', email: 'first@example.test' }, access_token: 'first' }, false)
+  setSession({ user: { id: 'first', email: 'first@example.test' } }, false)
   stored = { revision: 0, preferences: null }; onPut = null; fetchMock.mockClear(); vi.stubGlobal('fetch', fetchMock)
 })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
