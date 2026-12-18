@@ -15,7 +15,8 @@ const schema = z.object({
   GOOGLE_CLIENT_ID: z.string().optional(),
   GOOGLE_CLIENT_SECRET: z.string().optional(),
   // Number of reverse proxies in front of the API whose X-Forwarded-For entries are trusted.
-  TRUST_PROXY_HOPS: z.coerce.number().int().min(0).max(5).default(0),
+  // An empty value counts as unset.
+  TRUST_PROXY_HOPS: z.preprocess(value => (value === '' ? undefined : value), z.coerce.number().int().min(0).max(5).optional()),
   // The Photon server that finds places by name and names the area at a position. Unset or
   // empty: the public one.
   PHOTON_URL: z.string().optional().transform(value => value || 'https://photon.komoot.io').pipe(z.url()),
@@ -24,6 +25,11 @@ const schema = z.object({
   // The users who may see everyone's activity on the usage dashboard. Unset: nobody.
   DASHBOARD_ADMIN_USER_IDS: list.pipe(z.array(z.uuid().toLowerCase())),
 })
+  // Without SMTP the API prints mail, sign-in links included, to its log instead of sending it.
+  .refine(env => env.NODE_ENV !== 'production' || Boolean(env.SMTP_URL), { path: ['SMTP_URL'], message: 'Required in production' })
+  // The count decides whose address the rate limits see, so production states it, 0 included.
+  .refine(env => env.NODE_ENV !== 'production' || env.TRUST_PROXY_HOPS !== undefined, { path: ['TRUST_PROXY_HOPS'], message: 'Required in production' })
+  .transform(env => ({ ...env, TRUST_PROXY_HOPS: env.TRUST_PROXY_HOPS ?? 0 }))
 
 export type Env = z.infer<typeof schema>
 

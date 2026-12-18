@@ -1,0 +1,20 @@
+# Makes the vote-only stack (deploy/voter) a simulated machine of the rehearsal, wired as
+# machine.yaml wires the node stack.
+services:
+  machine:
+    image: ${REHEARSAL_MACHINE_IMAGE:?}
+    command: [sleep, infinity]
+    init: true
+    restart: always
+    networks:
+      cluster:
+        ipv4_address: ${NODE_ADDRESS:?}
+
+  etcd:
+    network_mode: service:machine
+    ports: !reset []
+
+networks:
+  cluster:
+    external: true
+    name: ${REHEARSAL_NETWORK:?}

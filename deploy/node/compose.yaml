@@ -1,30 +1,109 @@
-# An API node: nginx (`web`) serving the public site and the signed-in app, and proxying /api
-# to `api`. Runs on every machine named in DEPLOY_NODES.
+# The stack every homelab machine runs, the same on all of them: the app (`web`, `api`), a copy
+# of the database (`db`), the way to its leader (`router`), the nightly backup (`backup`), what
+# keeps the machine on the current release (`keeper`) and, on the machines that vote, etcd.
+# The machine's .env says which machine it is (see .env.example and docs/DEPLOY.md).
 #
-# deploy/rollout.sh copies this file to ~/pebble/compose.yaml on the node with ${API_IMAGE} and
-# ${WEB_IMAGE} replaced by the release's images, so the copy on a node names exactly what that
-# node runs. Every other setting comes from the node's ~/pebble/.env (see .env.example).
+# A release is this file with ${API_IMAGE}, ${WEB_IMAGE} and ${NODE_IMAGE} written in, and its
+# commit named on the first line (deploy/release.sh). The keeper puts it at compose.yaml, so the
+# file on a machine names exactly what that machine runs.
 name: pebble-node
 
+x-node-image: &node-image
+  image: ${NODE_IMAGE}
+  # `always` is the one policy that Docker and every Podman version bring back after a reboot.
+  restart: always
+
+x-cluster: &cluster
+  NODE_NAME: ${NODE_NAME:?}
+  NODE_ADDRESS: ${NODE_ADDRESS:?}
+  VOTERS: ${VOTERS:?}
+  DB_PASSWORD: ${DB_PASSWORD:?}
+
 services:
+  # One of the three etcd members the machines vote through. Only on machines with
+  # COMPOSE_PROFILES=voter, and the same as on the vote-only machine (deploy/voter).
+  etcd:
+    profiles: [voter]
+    image: gcr.io/etcd-development/etcd:v3.6.18
+    restart: always
+    environment:
+      ETCD_NAME: ${NODE_NAME:?}
+      ETCD_DATA_DIR: /var/lib/etcd
+      ETCD_LISTEN_PEER_URLS: http://0.0.0.0:2380
+      ETCD_LISTEN_CLIENT_URLS: http://0.0.0.0:2379
+      ETCD_INITIAL_ADVERTISE_PEER_URLS: http://${NODE_ADDRESS:?}:2380
+      ETCD_ADVERTISE_CLIENT_URLS: http://${NODE_ADDRESS:?}:2379
+      # Read only on the first start, when the data directory is empty.
+      ETCD_INITIAL_CLUSTER: ${VOTERS:?}
+      ETCD_INITIAL_CLUSTER_STATE: ${ETCD_INITIAL_CLUSTER_STATE:-new}
+      ETCD_INITIAL_CLUSTER_TOKEN: pebble
+      # Keeps an hour of history; the keepers write a little every few seconds.
+      ETCD_AUTO_COMPACTION_RETENTION: 1h
+    ports:
+      - ${NODE_ADDRESS:?}:2379:2379
+      - ${NODE_ADDRESS:?}:2380:2380
+    volumes:
+      - etcd:/var/lib/etcd
+    healthcheck:
+      test: [CMD, etcdctl, endpoint, health]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+
+  # Postgres 17 + PostGIS under Patroni (image/db.sh).
+  db:
+    <<: *node-image
+    command: [db]
+    environment:
+      <<: *cluster
+      DB_SHARED_BUFFERS: ${DB_SHARED_BUFFERS:-512MB}
+    ports:
+      - ${NODE_ADDRESS:?}:5432:5432
+      # Patroni's REST API: the routers and the keepers read it.
+      - ${NODE_ADDRESS:?}:8008:8008
+    # Parallel queries allocate here, and fail when the 64 MB default runs out.
+    shm_size: 256mb
+    volumes:
+      - data:/var/lib/postgresql/data
+    # Time for a clean shutdown; a kill would mean crash recovery on the next start.
+    stop_grace_period: 1m
+    healthcheck:
+      # Patroni's own loop runs; Postgres may still be copying the leader's data.
+      test: [CMD, curl, -sf, -o, /dev/null, http://127.0.0.1:8008/liveness]
+      interval: 5s
+      timeout: 3s
+      retries: 6
+
+  # HAProxy on router:5432, which always leads to the database's leader (image/router.sh).
+  router:
+    <<: *node-image
+    command: [router]
+    environment:
+      VOTERS: ${VOTERS:?}
+
   api:
     image: ${API_IMAGE}
-    # `always` is the one policy that Docker and every Podman version bring back after a reboot.
     restart: always
     env_file: .env
     environment:
       NODE_ENV: production
       PORT: 3001
+      DATABASE_URL: postgres://pebble:${DB_PASSWORD:?}@router:5432/pebble
     # On SIGTERM pg-boss gives running jobs up to 30 s to finish.
     stop_grace_period: 35s
     healthcheck:
+      # Liveness: the process serves. /api/ready, which also needs the leader, is what decides
+      # whether this machine gets traffic and whether a release is good.
       test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:3001/api/health]
       interval: 5s
       timeout: 3s
       retries: 12
       # The API applies pending migrations before it listens.
       start_period: 60s
+    depends_on:
+      - router
 
+  # nginx finds the API by name at each request, so it starts and serves before the API does.
   web:
     image: ${WEB_IMAGE}
     restart: always
@@ -37,5 +116,40 @@ services:
       interval: 5s
       timeout: 3s
       retries: 12
-    depends_on:
-      api: { condition: service_healthy }
+
+  # The nightly offsite dump, taken by whichever machine leads (image/backup.sh). `docker ps`
+  # shows it healthy while the latest daily backup is offsite.
+  backup:
+    <<: *node-image
+    command: [backup, schedule]
+    env_file: .env
+    environment:
+      <<: *cluster
+      PGHOST: router
+      PGUSER: pebble
+      PGPASSWORD: ${DB_PASSWORD:?}
+      PGDATABASE: pebble
+    healthcheck:
+      test: [CMD, test, -e, /tmp/backup-ok]
+      interval: 1m
+      timeout: 5s
+      retries: 1
+      start_period: 15m
+
+  # Keeps this machine on the current release and its copy of the database usable
+  # (image/keeper.sh). It runs Compose on this directory, which it sees at the same path.
+  keeper:
+    <<: *node-image
+    command: [keeper, run]
+    user: root
+    environment:
+      <<: *cluster
+      PEBBLE_DIR: ${PEBBLE_DIR:-/srv/pebble}
+      DOCKER_SOCKET: ${DOCKER_SOCKET:-/var/run/docker.sock}
+    volumes:
+      - ${DOCKER_SOCKET:-/var/run/docker.sock}:/var/run/docker.sock
+      - ${PEBBLE_DIR:-/srv/pebble}:${PEBBLE_DIR:-/srv/pebble}
+
+volumes:
+  etcd:
+  data:
