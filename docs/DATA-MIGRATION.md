@@ -265,6 +265,10 @@ Straight copies of `usage_private.daily` and `usage_private.presence`.
 
 A straight copy of `public.blocks`. A null `created_at` becomes the time of the import.
 
+A row whose `blocker_id` equals its `blocked_id` is left out. The old table accepted one until
+its guard trigger was installed, the new `blocks_not_self_check` refuses it, and a block on
+oneself never had an effect.
+
 ### `reports`
 
 From `safety_private.reports`.
@@ -403,6 +407,11 @@ belongs to a conversation one of whose users was deleted, which is not carried o
 Dropped: `conversations.kind` and `source_key`; `conversation_participants.joined_at`,
 `joined_after_seq` (always 0 in a direct conversation) and `left_at` (whether a conversation is
 shown follows from the connection, in `rules/connections.ts`).
+
+Every accepted connection needs its conversation. The API opens one only when a request is
+accepted, so an accepted pair that arrives without one gets a conversation with `last_seq` 0
+and a participant row for each of the two; otherwise they would be connected and unable to
+write to each other.
 
 ### `events`, `event_sources`, `event_photo_lookups` and `ingestion_runs`
 

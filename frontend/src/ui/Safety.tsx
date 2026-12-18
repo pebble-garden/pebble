@@ -1,11 +1,24 @@
 import { useCallback, useRef, useState } from "react";
 import {
-  SafetyReportReasonSchema,
-  type SubmitSafetyReport,
-} from "../../../shared/safety";
+  REPORT_CONTEXT_MAX,
+  ReportReasonSchema,
+  type SubmitReport,
+} from "../../../shared/reports";
+import { ApiRequestError } from "../auth/authorizedRequest";
 import { safetyClient } from "../features/account/safety-client";
 import { useAction, useLoad } from "./hooks";
 import { ActionButton, ErrorMessage, Icon, Modal, ResourceState } from "./common";
+
+// A send can fail without saying whether the report arrived: no answer, an answer that is not
+// the API's, or an error on the server's side. Every other failure is the API refusing it.
+function outcomeUnknown(failure: unknown) {
+  return (
+    !(failure instanceof ApiRequestError) ||
+    failure.status === 0 ||
+    failure.status >= 500 ||
+    failure.code === "invalid_response"
+  );
+}
 
 export function SafetyActions({ id, name, iconOnly = false }: { id: string; name: string; iconOnly?: boolean }) {
   const [open, setOpen] = useState(false);
@@ -24,19 +37,21 @@ export function SafetyActions({ id, name, iconOnly = false }: { id: string; name
 }
 function SafetyForm({ id }: { id: string }) {
   const state = useLoad(
-      useCallback((signal) => safetyClient.state(id, signal), [id]),
+      useCallback((signal) => safetyClient.blockState(id, signal), [id]),
     ),
     action = useAction();
   const [reason, setReason] =
-      useState<SubmitSafetyReport["reason"]>("Harassment"),
+      useState<SubmitReport["reason"]>("Harassment"),
     [context, setContext] = useState(""),
     [reported, setReported] = useState(false),
     [confirm, setConfirm] = useState(false);
-  const pendingReport = useRef<{
-    value: SubmitSafetyReport;
-    uncertain: boolean;
-  } | null>(null);
-  const [uncertain, setUncertain] = useState(false);
+  // The report last sent without success. The same words go out again under the same request
+  // id, so a report that did arrive is never stored twice.
+  const attempt = useRef<SubmitReport | null>(null);
+  // Whether that report may have arrived all the same. Nothing else is sent until its receipt
+  // has been checked.
+  const [unconfirmed, setUnconfirmed] = useState(false);
+  const blocked = state.value?.blocked;
   return (
     <>
       <ResourceState
@@ -46,34 +61,37 @@ function SafetyForm({ id }: { id: string }) {
       />
       <ErrorMessage>{action.error}</ErrorMessage>
       <p className="account-note">
-        Blocking prevents new contact actions. Existing history may remain
-        visible.
+        Blocking hides you and this account from each other and ends any
+        connection or request between you. Unblocking does not bring a
+        connection back.
       </p>
       {state.value && !confirm && (
         <button
           type="button"
-          className={`btn light ${state.value.outgoingBlocked ? '' : 'danger-outline'}`}
+          className={`btn light ${blocked ? '' : 'danger-outline'}`}
           disabled={action.busy}
           onClick={() => setConfirm(true)}
         >
-          {state.value.outgoingBlocked ? "Unblock account" : "Block account"}
+          {blocked ? "Unblock account" : "Block account"}
         </button>
       )}
       {confirm && (
         <div className="notice safety-confirm">
           <p>
-            {state.value?.outgoingBlocked
+            {blocked
               ? "Allow future contact actions again?"
               : "Prevent new contact actions from this account?"}
           </p>
           <button
             type="button"
-            className={`btn ${state.value?.outgoingBlocked ? '' : 'danger'}`}
+            className={`btn ${blocked ? '' : 'danger'}`}
             disabled={action.busy}
             onClick={() => {
               void action.run(async () => {
                 try {
-                  await safetyClient.block(id, !state.value!.outgoingBlocked);
+                  await (blocked
+                    ? safetyClient.unblock(id)
+                    : safetyClient.block(id));
                 } finally {
                   setConfirm(false);
                   state.reload();
@@ -82,7 +100,7 @@ function SafetyForm({ id }: { id: string }) {
               });
             }}
           >
-            {state.value?.outgoingBlocked ? "Unblock" : "Block"}
+            {blocked ? "Unblock" : "Block"}
           </button>
           <ActionButton
             secondary
@@ -103,30 +121,26 @@ function SafetyForm({ id }: { id: string }) {
           onSubmit={(event) => {
             event.preventDefault();
             void action.run(async () => {
-              if (uncertain) return;
-              const value: SubmitSafetyReport = {
-                requestId: crypto.randomUUID(),
-                targetId: id,
-                reason,
-                context,
-              };
-              pendingReport.current = { value, uncertain: true };
-              setUncertain(true);
-              const receipt = await safetyClient.report(value);
-              if (
-                receipt.requestId !== value.requestId ||
-                receipt.targetId !== id
-              )
-                throw new Error("Report receipt could not be confirmed.");
-              setUncertain(false);
-              setReported(true);
+              const last = attempt.current;
+              const report =
+                last && last.reason === reason && last.context === context
+                  ? last
+                  : { requestId: crypto.randomUUID(), targetId: id, reason, context };
+              attempt.current = report;
+              try {
+                await safetyClient.report(report);
+                setReported(true);
+              } catch (failure) {
+                if (outcomeUnknown(failure)) setUnconfirmed(true);
+                throw failure;
+              }
             });
           }}
         >
-          <fieldset disabled={action.busy || uncertain}>
+          <fieldset disabled={action.busy || unconfirmed}>
             <fieldset className="choice-list">
               <legend>Reason</legend>
-              {SafetyReportReasonSchema.options.map((option) => (
+              {ReportReasonSchema.options.map((option) => (
                 <label key={option} className={reason === option ? "is-selected" : ""}>
                   <input
                     type="radio"
@@ -142,7 +156,7 @@ function SafetyForm({ id }: { id: string }) {
             <label>
               Details (optional)
               <textarea
-                maxLength={1000}
+                maxLength={REPORT_CONTEXT_MAX}
                 value={context}
                 onChange={(event) => setContext(event.target.value)}
               />
@@ -151,23 +165,25 @@ function SafetyForm({ id }: { id: string }) {
           </fieldset>
         </form>
       )}
-      {uncertain && (
+      {unconfirmed && (
         <ActionButton
           secondary
           disabled={action.busy}
           onClick={() => {
             void action.run(async () => {
-              if (!pendingReport.current) return;
-              const receipt = await safetyClient.receipt(
-                pendingReport.current.value.requestId,
-              );
-              if (
-                receipt.targetId !== id ||
-                receipt.requestId !== pendingReport.current.value.requestId
-              )
-                throw new Error("Report receipt could not be confirmed.");
+              const sent = attempt.current;
+              if (!sent) return;
+              const receipt = await safetyClient
+                .receipt(sent.requestId)
+                .catch((failure: unknown) => {
+                  if (failure instanceof ApiRequestError && failure.code === "not_found")
+                    return null;
+                  throw failure;
+                });
+              setUnconfirmed(false);
+              if (!receipt)
+                throw new Error("That report was not received. You can send it again.");
               setReported(true);
-              setUncertain(false);
             });
           }}
         >
@@ -178,7 +194,7 @@ function SafetyForm({ id }: { id: string }) {
   );
 }
 export function Blocklist() {
-  const state = useLoad(useCallback((signal) => safetyClient.list(signal), [])),
+  const state = useLoad(useCallback((signal) => safetyClient.blocks(signal), [])),
     action = useAction(),
     [confirm, setConfirm] = useState<string | null>(null);
   return (
@@ -190,14 +206,14 @@ export function Blocklist() {
         reload={state.reload}
       />
       <ErrorMessage>{action.error}</ErrorMessage>
-      {state.value && !state.value.blocks.length && <p>No blocked accounts.</p>}
-      {state.value?.blocks.map((block) => (
-        <div key={block.targetId} className="row between item">
-          <span>Account {block.targetId.slice(0, 8)}</span>
+      {state.value && !state.value.length && <p>No blocked accounts.</p>}
+      {state.value?.map((block) => (
+        <div key={block.userId} className="row between item">
+          <span>Account {block.userId.slice(0, 8)}</span>
           <ActionButton
             secondary
             disabled={action.busy}
-            onClick={() => setConfirm(block.targetId)}
+            onClick={() => setConfirm(block.userId)}
           >
             Unblock
           </ActionButton>
@@ -220,7 +236,7 @@ export function Blocklist() {
             onClick={() => {
               void action.run(async () => {
                 try {
-                  await safetyClient.block(confirm, false);
+                  await safetyClient.unblock(confirm);
                 } finally {
                   setConfirm(null);
                   state.reload();

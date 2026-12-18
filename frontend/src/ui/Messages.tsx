@@ -7,17 +7,14 @@ import {
   useState,
   type FormEvent,
 } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Link, useSearchParams } from "react-router";
-import {
-  ConversationsSchema,
-  HistorySchema,
-  MessageSchema,
-  ReadStateSchema,
-  MessagingActivitySchema,
-  type Message,
-  type TypingEvent,
-} from "../../../shared/messaging";
-import { messagingRequest } from "../features/messaging/client";
+import type { Person } from "../../../shared/api";
+import type { RelationshipMode } from "../../../shared/connections";
+import { MESSAGE_MAX_LENGTH, type Conversation, type Message } from "../../../shared/messaging";
+import type { TypingEvent } from "../../../shared/realtime";
+import { ApiRequestError } from "../auth/authorizedRequest";
+import { messaging } from "../features/messaging/client";
 import { useMessagingRealtime } from '../features/messaging/useMessagingRealtime';
 import { useConversationTyping } from '../features/messaging/useConversationTyping';
 import { useCachedLoad } from "../data/useCachedLoad";
@@ -43,6 +40,7 @@ import {
 import { useCurrent } from "./current";
 import { SafetyActions } from "./Safety";
 import { connections } from '../features/connections/client';
+import { personName } from '../features/connections/person';
 import { PageSkeleton } from './loading/PageSkeleton';
 
 function inboxTime(value: string | undefined) {
@@ -59,27 +57,23 @@ export function Messages() {
     [search] = useSearchParams(),
     selected = search.get("conversation"),
     [query, setQuery] = useState(''),
-    [page, setPage] = useState(1);
+    // The cursor each page so far was read with; the first page has none. Previous steps back through them.
+    [pages, setPages] = useState<(string | null)[]>([null]);
+  const cursor = pages[pages.length - 1];
   const realtime = useMessagingRealtime(current.session.user.id);
   const inbox = useCachedLoad(
-    useCallback(
-      (signal) =>
-        messagingRequest(`?page=${page}`, ConversationsSchema, { signal }),
-      [page],
-    ),
-    ["inbox", page], 5000,
+    useCallback((signal) => messaging.inbox(cursor, signal), [cursor]),
+    ["inbox", cursor], 5000,
   );
-  const activity = useCachedLoad(useCallback(signal => messagingRequest('/activity', MessagingActivitySchema, { signal }), []), ['activity'],2000);
+  const activity = useCachedLoad(useCallback(signal => messaging.activity(signal), []), ['activity'],2000);
   const reloadInbox=inbox.reload,reloadActivity=activity.reload
   const changed=useCallback(()=>{reloadInbox();reloadActivity()},[reloadInbox,reloadActivity])
   useEffect(()=>{window.addEventListener('pebble:matching-changed',changed);return()=>window.removeEventListener('pebble:matching-changed',changed)},[changed])
-  const rows = (inbox.value?.conversations ?? []).map(conversation => {
-    const peer = conversation.participants.filter(person => person.id !== current.session.user.id).map(named)[0];
-    return { id: conversation.id, title: peer?.display_name ?? 'Conversation', peer,
-      preview: conversation.latest_message ? eventMessageText(conversation.latest_message.body) : 'Say hello', date: conversation.latest_message?.created_at ?? conversation.created_at,
-      unread: conversation.unread_count, label: conversation.mode === 'friends' ? 'Friends' : conversation.mode === 'dating' ? 'Dating' : '',
-    };
-  }).sort((a, b) => (Date.parse(b.date ?? '') || 0) - (Date.parse(a.date ?? '') || 0) || a.id.localeCompare(b.id));
+  const rows = (inbox.value?.items ?? []).map(conversation => ({
+    id: conversation.id, title: personName(conversation.person), person: conversation.person,
+    preview: conversation.latestMessage ? eventMessageText(conversation.latestMessage.body) : 'Say hello', date: conversation.latestMessage?.createdAt ?? conversation.createdAt,
+    unread: conversation.unreadCount, label: modeLabel(conversation.mode),
+  }));
   const filtered = rows.filter(row => `${row.title} ${row.preview}`.toLocaleLowerCase().includes(query.trim().toLocaleLowerCase()));
   const draftKey = `${current.session.user.id}:${selected}`;
   return (
@@ -102,7 +96,7 @@ export function Messages() {
             reload={inbox.reload}
             skeleton={<PageSkeleton view="inbox" label="Loading conversations"/>}
           />
-          {inbox.value && !inbox.value.conversations.length && (
+          {inbox.value && !inbox.value.items.length && (
             <Empty title="Your next conversation starts with a hello.">
               <Link to="/matchmaking">Find people</Link>
             </Empty>
@@ -111,13 +105,13 @@ export function Messages() {
             return (
               <SwipeReveal
                 key={row.id}
-                action={row.peer ? <SafetyActions id={row.peer.id} name={row.title} /> : null}
+                action={<SafetyActions id={row.person.id} name={row.title} />}
               >
               <Link
                 className={`conversation-row contact-row ${selected === row.id ? "selected" : ""}`}
                 to={`/messages/chat?conversation=${encodeURIComponent(row.id)}`}
               >
-                {row.peer ? <MemberPhoto person={row.peer} /> : <Avatar name={row.title} />}
+                <MemberPhoto person={row.person} />
                 <span className="contact-copy">
                   <span className="contact-top"><b>{row.title}</b><small><time dateTime={row.date}>{inboxTime(row.date)}</time></small></span>
                   <span className="contact-bottom"><span className={`contact-preview ${row.unread ? 'unread' : ''}`}>{row.preview}</span>
@@ -130,20 +124,20 @@ export function Messages() {
             );
           })}
           {query.trim() && rows.length > 0 && !filtered.length && <p className="contact-empty">No conversations match “{query.trim()}”.</p>}
-          {query.trim() && inbox.value?.hasMore && <p className="contact-empty">Search is limited to this page of conversations.</p>}
-          {inbox.value && (page > 1 || inbox.value.hasMore) && (
+          {query.trim() && inbox.value?.nextCursor && <p className="contact-empty">Search is limited to this page of conversations.</p>}
+          {inbox.value && (pages.length > 1 || inbox.value.nextCursor) && (
             <div className="row pagination">
               <ActionButton
                 secondary
-                disabled={page <= 1 || inbox.loading}
-                onClick={() => setPage((value) => value - 1)}
+                disabled={pages.length <= 1 || inbox.loading}
+                onClick={() => setPages(pages.slice(0, -1))}
               >
                 Previous
               </ActionButton>
               <ActionButton
                 secondary
-                disabled={!inbox.value.hasMore || inbox.loading}
-                onClick={() => setPage((value) => value + 1)}
+                disabled={!inbox.value.nextCursor || inbox.loading}
+                onClick={() => setPages([...pages, inbox.value!.nextCursor])}
               >
                 Next
               </ActionButton>
@@ -151,7 +145,7 @@ export function Messages() {
           )}
         </aside>
         {selected ? (
-          <Chat key={draftKey} draftKey={draftKey} id={selected} changed={changed} connectionLabel={rows.find(row => row.id === selected)?.label ?? ''} typing={realtime.typing} />
+          <Chat key={draftKey} draftKey={draftKey} id={selected} changed={changed} typing={realtime.typing} />
         ) : (
           <div className="chat-empty">
             <Icon name="Messages"/>
@@ -162,13 +156,17 @@ export function Messages() {
     </section>
   );
 }
-// The server names people it can no longer show "Account <id>"; never show that id as a name.
-const unavailable = (person: { display_name: string }) => /^(Account [0-9a-f-]{36}|Unavailable account)$/i.test(person.display_name)
-const named = <T extends { display_name: string }>(person: T): T => unavailable(person) ? { ...person, display_name: 'Unavailable account' } : person
-function MemberPhoto({ person }: { person: { id: string; display_name: string; avatar_url?: string | null } }) {
-  return unavailable(person) ? <Avatar name={person.display_name} /> : <PersonPhoto id={person.id} name={person.display_name} fallback={person.avatar_url} />
+const modeLabel = (mode: RelationshipMode | null) => mode === 'friends' ? 'Friends' : mode === 'dating' ? 'Dating' : ''
+// Someone whose name the user may not see has no photo to show either.
+function MemberPhoto({ person }: { person: Person }) {
+  return person.displayName === null ? <Avatar name={personName(person)} /> : <PersonPhoto id={person.id} name={person.displayName} />
 }
-function Chat({ id, changed, connectionLabel='', draftKey, typing }: { id: string; changed: () => void; connectionLabel?: string; draftKey: string; typing: TypingEvent[] }) {
+// What a chat has loaded: the conversation, and a run of its messages without gaps, oldest
+// first, that ends with the newest. `olderCursor` reads the page before the run, if there is one.
+type History = { conversation: Conversation | null; messages: Message[]; olderCursor: string | null }
+// A conversation the user cannot open: the two are no longer in contact, or it was never theirs.
+const UNAVAILABLE: History = { conversation: null, messages: [], olderCursor: null }
+function Chat({ id, changed, draftKey, typing }: { id: string; changed: () => void; draftKey: string; typing: TypingEvent[] }) {
   const [removeOpen, setRemoveOpen] = useState(false);
   const [peopleOpen, setPeopleOpen] = useState(false);
   const historyElement = useRef<HTMLDivElement>(null), lastVisibleMessage = useRef<string | null>(null);
@@ -187,25 +185,38 @@ function Chat({ id, changed, connectionLabel='', draftKey, typing }: { id: strin
     observer.observe(element); observer.observe(content);
     return () => observer.disconnect();
   }, []);
-  const current = useCurrent()
+  const current = useCurrent(), me = current.session.user.id
+  const cache = useQueryClient()
   const action = useAction(),
     history = useCachedLoad(
-      useCallback(signal => messagingRequest(`/${encodeURIComponent(id)}/messages`, HistorySchema, { signal }), [id]),
+      useCallback(async (signal): Promise<History> => {
+        const read = await Promise.all([messaging.conversation(id, signal), messaging.messages(id, null, signal)]).catch((error: unknown) => {
+          if (error instanceof ApiRequestError && error.code === 'not_found') return null
+          throw error
+        })
+        if (!read) return UNAVAILABLE
+        const [conversation, page] = read
+        const newest = [...page.items].reverse()
+        // A new message pushes the oldest one off the newest page. What was loaded before stays
+        // when that page continues it, so that nothing the reader has on screen goes missing.
+        const loaded = cache.getQueryData<History>(["message-history", id])
+        const earlier = newest.length ? loaded?.messages.filter(message => message.seq < newest[0].seq) ?? [] : []
+        const continues = earlier.length > 0 && earlier[earlier.length - 1].seq === newest[0].seq - 1
+        return { conversation, messages: continues ? [...earlier, ...newest] : newest, olderCursor: continues ? loaded!.olderCursor : page.nextCursor }
+      }, [id, cache]),
       ["message-history", id], 0,
       { retainDataOnError: true },
     );
+  const conversation = history.value?.conversation ?? null, peer = conversation?.person ?? null;
   // Display data survives a failed refresh, but never grants stale send permissions.
-  const canSend = !!history.value?.canSend && !history.error && !history.refreshing;
-  const historyPage = (before: number) => messagingRequest(`/${encodeURIComponent(id)}/messages?before=${before}`, HistorySchema)
+  const canSend = !!conversation && !history.error && !history.refreshing;
 
   const { draft, store } = useMessageDraft(draftKey);
   const { body, confirmed } = draft;
   const sending = draft.status === 'pending', uncertain = draft.status === 'uncertain';
-  const closed = !!history.value && !history.value.canSend;
-  const announceTyping = useConversationTyping(id, !!history.value?.canSend && !history.error && !sending, current.session.user.id)
-  const [older, setOlder] = useState<Message[]>([]),
-    [cursor, setCursor] = useState<number | null>(null),
-    [readError, setReadError] = useState("");
+  const closed = !!history.value && !conversation;
+  const announceTyping = useConversationTyping(id, !!conversation && !history.error && !sending, me)
+  const [readError, setReadError] = useState("");
   const composer = useRef<HTMLTextAreaElement>(null),
     focusAfterSend = useRef(false);
   useEffect(() => {
@@ -221,28 +232,18 @@ function Chat({ id, changed, connectionLabel='', draftKey, typing }: { id: strin
       live.current = false;
     };
   }, []);
-  const reloadHistory = history.reload;
-  const historyVersion = useRef(0);
-  const refreshHistory = useCallback(() => {
-    historyVersion.current += 1;
-    setOlder([]);
-    setCursor(null);
-    reloadHistory();
-  }, [reloadHistory, setOlder, setCursor]);
-  useEffect(() => {
-    window.addEventListener('pebble:matching-changed', refreshHistory);
-    return () => window.removeEventListener('pebble:matching-changed', refreshHistory);
-  }, [refreshHistory]);
-  const messages = [
+  // A message the user just sent shows from the API's answer, before the next read brings it.
+  const messages = conversation ? [
     ...new Map(
-      [...older, ...(history.value?.messages ?? []), ...confirmed].map(
+      [...(history.value?.messages ?? []), ...confirmed].map(
         (message) => [message.id, message],
       ),
     ).values(),
-  ].sort((a, b) => a.seq - b.seq);
+  ].sort((a, b) => a.seq - b.seq) : [];
   // Messages that arrive after the conversation opens animate in.
   const [openedAt] = useState(() => Date.now());
   const newest = history.value?.messages.at(-1)?.seq ?? 0;
+  const available = !!conversation, readSeq = conversation?.lastReadSeq ?? 0, peerReadSeq = conversation?.peerLastReadSeq ?? 0;
   const acknowledgedRead = useRef(0);
   const pendingRead = useRef<{ seq: number; controller: AbortController } | null>(null);
   useEffect(() => () => { pendingRead.current?.controller.abort(); }, []);
@@ -250,19 +251,20 @@ function Chat({ id, changed, connectionLabel='', draftKey, typing }: { id: strin
   useLayoutEffect(() => {
     const element = historyElement.current;
     if (!element || !lastMessage || lastVisibleMessage.current === lastMessage.id) return;
-    if (!lastVisibleMessage.current || followLatest.current || lastMessage.sender_id === current.session.user.id) {
+    if (!lastVisibleMessage.current || followLatest.current || lastMessage.senderId === me) {
       followLatest.current = true;
       element.scrollTop = element.scrollHeight;
     }
     lastVisibleMessage.current = lastMessage.id;
-  }, [lastMessage, current.session.user.id]);
+  }, [lastMessage, me]);
   useEffect(() => {
-    if (history.refreshing || history.error || history.value?.canSend === false || !newest || newest <= acknowledgedRead.current || document.visibilityState !== "visible") return;
+    // Nothing to record when the API already has this position: the user's own message, or one read elsewhere.
+    if (history.refreshing || history.error || !available || newest <= Math.max(readSeq, acknowledgedRead.current) || document.visibilityState !== "visible") return;
     if (pendingRead.current && pendingRead.current.seq >= newest) return;
     pendingRead.current?.controller.abort();
     const controller = new AbortController();
     pendingRead.current = { seq: newest, controller };
-    void messagingRequest(`/${encodeURIComponent(id)}/read`, ReadStateSchema, { body: { seq: newest }, signal: controller.signal })
+    void messaging.markRead(id, newest, controller.signal)
       .then(() => {
         if (!controller.signal.aborted) {
           acknowledgedRead.current = newest;
@@ -279,30 +281,24 @@ function Chat({ id, changed, connectionLabel='', draftKey, typing }: { id: strin
       }).finally(() => {
         if (pendingRead.current?.controller === controller) pendingRead.current = null;
       });
-  }, [id, newest, changed, history.refreshing, history.error, history.value?.canSend, history.updatedAt]);
+  }, [id, newest, changed, history.refreshing, history.error, available, readSeq, history.updatedAt]);
   async function send(event: FormEvent) {
     event.preventDefault();
     if (action.busy) return;
     announceTyping(false)
-    const saved = await store.send(draftKey, id, current.session.user.id, canSend, operation =>
-      messagingRequest(`/${encodeURIComponent(id)}/messages`, MessageSchema, { body: operation }));
+    const saved = await store.send(draftKey, id, me, canSend, operation => messaging.send(id, operation));
     if (saved && live.current) {
       haptic('light');
       history.reload();
       changed();
     }
   }
-  const others =
-    history.value?.participants.filter(
-      (person) => person.id !== current.session.user.id,
-    ).map(named) ?? [];
-  const olderCursor = cursor ?? history.value?.nextCursor;
-  const typists = history.value?.canSend && !history.error ? others.filter(person => typing.some(event => event.conversationId === id && event.userId === person.id)) : []
-  const typingLabel = typists.length === 1 ? `${typists[0].display_name} is typing` : `${typists.length} people are typing`
+  const olderCursor = history.value?.olderCursor ?? null;
+  const peerName = peer ? personName(peer) : 'them'
+  const connectionLabel = modeLabel(conversation?.mode ?? null)
+  const peerTyping = !!peer && !history.error && typing.some(event => event.conversationId === id && event.userId === peer.id)
   // Event picks wait until the history confirms a peer.
-  const me = current.session.user.id
-  const direct = !!others[0]
-  const peerName = others[0]?.display_name ?? 'them'
+  const direct = !!peer
   const picks = useEventPicks(id)
   const shared = sharedEvents(messages, me)
   const [picksSignal, setPicksSignal] = useState(0)
@@ -326,9 +322,9 @@ function Chat({ id, changed, connectionLabel='', draftKey, typing }: { id: strin
         <Link className="chat-back" to="/messages" aria-label="Back to conversations">
           <Icon name="Back" />
         </Link>
-        {others[0] && <MemberPhoto person={others[0]} />}
-        <button className="chat-identity-button" type="button" aria-label="View conversation members" onClick={() => setPeopleOpen(true)}><h3>
-          {others[0]?.display_name ?? "Conversation"}
+        {peer && <MemberPhoto person={peer} />}
+        <button className="chat-identity-button" type="button" aria-label="View conversation members" disabled={!peer} onClick={() => setPeopleOpen(true)}><h3>
+          {peer ? peerName : "Conversation"}
         </h3>{connectionLabel && <span className={`connection-kind ${connectionLabel === 'Dating' ? 'dating' : ''}`}>{connectionLabel}</span>}</button>
         <details className="chat-options" ref={optionsMenu} onKeyDown={event => {
           if (event.key === 'Escape') {
@@ -342,7 +338,7 @@ function Chat({ id, changed, connectionLabel='', draftKey, typing }: { id: strin
             if (optionsMenu.current) optionsMenu.current.open = false
             setPicksSignal(value => value + 1)
           }}>Event ideas</ActionButton>}
-          <ActionButton secondary onClick={() => setPeopleOpen(true)}>View people</ActionButton>
+          {peer && <ActionButton secondary onClick={() => setPeopleOpen(true)}>View people</ActionButton>}
           <ActionButton
           secondary
           disabled={action.busy}
@@ -352,19 +348,22 @@ function Chat({ id, changed, connectionLabel='', draftKey, typing }: { id: strin
         >
           Refresh messages
         </ActionButton>
-        {others[0] && (
-          <><SafetyActions id={others[0].id} name={others[0].display_name} />
+        {peer && (
+          <><SafetyActions id={peer.id} name={peerName} />
           <ActionButton secondary onClick={() => setRemoveOpen(true)}>Remove connection</ActionButton></>
         )}
           </div>
         </details>
       </header>
-      {peopleOpen && <Modal variant="sheet" title="Conversation members" close={() => setPeopleOpen(false)}><div className="conversation-members">{history.value?.participants.map(named).map(person => <div className="row item" key={person.id}><MemberPhoto person={person}/><div><b>{person.id === current.session.user.id ? 'You' : person.display_name}</b></div>{person.id !== current.session.user.id && <SafetyActions id={person.id} name={person.display_name}/>}</div>)}</div></Modal>}
-      {removeOpen && others[0] && <Modal variant="sheet" title="Remove connection?" close={() => setRemoveOpen(false)}>
-        <p>Remove your connection with {others[0].display_name}? This does not block the account or erase saved messages.</p>
+      {peopleOpen && peer && <Modal variant="sheet" title="Conversation members" close={() => setPeopleOpen(false)}><div className="conversation-members">
+        <div className="row item"><PersonPhoto id={me} name={current.account?.profile?.display_name ?? 'You'}/><div><b>You</b></div></div>
+        <div className="row item"><MemberPhoto person={peer}/><div><b>{peerName}</b></div><SafetyActions id={peer.id} name={peerName}/></div>
+      </div></Modal>}
+      {removeOpen && peer && <Modal variant="sheet" title="Remove connection?" close={() => setRemoveOpen(false)}>
+        <p>Remove your connection with {peerName}? This does not block the account or erase saved messages.</p>
         <ErrorMessage>{action.error}</ErrorMessage>
         <ActionButton disabled={action.busy} onClick={() => { void action.run(async () => {
-          await connections.remove(others[0].id);
+          await connections.disconnect(peer.id);
           if (!live.current) return;
           setRemoveOpen(false); history.reload(); changed(); window.dispatchEvent(new Event('pebble:activity-changed'));
         }); }}>Remove connection</ActionButton>
@@ -391,54 +390,52 @@ function Chat({ id, changed, connectionLabel='', draftKey, typing }: { id: strin
           skeleton={<PageSkeleton view="chat" label="Loading conversation"/>}
         />
         <ErrorMessage>{readError}</ErrorMessage>
-        {olderCursor !== null &&
-          olderCursor !== undefined &&
-          olderCursor >= 0 && (
+        {olderCursor !== null && (
             <ActionButton
               secondary
               disabled={action.busy}
               onClick={() => {
                 void action.run(async () => {
-                  const version = historyVersion.current;
-                  const value = await historyPage(olderCursor);
-                  if (!live.current || version !== historyVersion.current) return;
-                  setOlder((items) => [...value.messages, ...items]);
-                  setCursor(value.nextCursor ?? -1);
+                  const page = await messaging.messages(id, olderCursor);
+                  // Unless a read in between started the run over.
+                  cache.setQueryData<History>(["message-history", id], loaded => loaded?.olderCursor === olderCursor
+                    ? { ...loaded, messages: [...[...page.items].reverse(), ...loaded.messages], olderCursor: page.nextCursor }
+                    : loaded);
                 });
               }}
             >
               Load earlier messages
             </ActionButton>
           )}
-        {history.value && !messages.length && (
+        {conversation && !messages.length && (
           <p>No messages yet. Say hello.</p>
         )}
         {messages.map((message, index) => (
           <Fragment key={message.id}>
-          {(index === 0 || new Date(messages[index - 1].created_at).toDateString() !== new Date(message.created_at).toDateString()) && <div className="chat-date">{new Date(message.created_at).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}</div>}
+          {(index === 0 || new Date(messages[index - 1].createdAt).toDateString() !== new Date(message.createdAt).toDateString()) && <div className="chat-date">{new Date(message.createdAt).toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}</div>}
           <div
-            className={`live-message ${message.sender_id === current.session.user.id ? "mine" : ""} ${Date.parse(message.created_at) > openedAt ? "is-new" : ""}`}
+            className={`live-message ${message.senderId === me ? "mine" : ""} ${Date.parse(message.createdAt) > openedAt ? "is-new" : ""}`}
           >
             {eventLinkId(message.body)
               ? <EventMessageCard eventId={eventLinkId(message.body)!} body={message.body} open={openEvent} />
               : <p>{message.body}</p>}
-            <time dateTime={message.created_at}>
-              {new Date(message.created_at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
-              {message.sender_id === current.session.user.id && ` · ${others.length > 0 && others.every(person => person.last_read_seq >= message.seq) ? 'Read' : 'Sent'}`}
+            <time dateTime={message.createdAt}>
+              {new Date(message.createdAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}
+              {message.senderId === me && ` · ${peerReadSeq >= message.seq ? 'Read' : 'Sent'}`}
             </time>
           </div>
           </Fragment>
         ))}
         </div>
       </div>
-      {!!typists.length && <div className="chat-typing" role="status" aria-label={typingLabel}>
+      {peerTyping && <div className="chat-typing" role="status" aria-label={`${peerName} is typing`}>
         <span className="typing-dots" aria-hidden="true"><span/><span/><span/></span>
-        <span>{typingLabel}…</span>
+        <span>{peerName} is typing…</span>
       </div>}
       <ErrorMessage>{action.error}</ErrorMessage>
       <ErrorMessage>{draft.error}</ErrorMessage>
       {closed && (
-        <p className="account-note">This conversation is closed. You can still read earlier messages.</p>
+        <p className="account-note">This conversation is unavailable.</p>
       )}
       <form className="live-composer" onSubmit={(event) => void send(event)}>
         <label className="sr-only" htmlFor="message">
@@ -448,7 +445,7 @@ function Chat({ id, changed, connectionLabel='', draftKey, typing }: { id: strin
           ref={composer}
           id="message"
           required
-          maxLength={2000}
+          maxLength={MESSAGE_MAX_LENGTH}
           rows={1}
           placeholder="Message…"
           value={body}

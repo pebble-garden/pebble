@@ -17,16 +17,16 @@ work goes on top of clutter.
 | --- | --- |
 | Supabase | Removed entirely: Auth, Realtime, PostgREST, edge functions, pg_cron, Vault. |
 | Auth | **Better Auth**, replacing the hand-written auth scaffolded in `0932a38`. Email/password (sign-up, confirmation, reset, email change) and Google. Migrated bcrypt hashes keep working through a custom password verify. |
-| Photos | **Garage** (S3-compatible object storage), behind a small storage interface. Not stored in Postgres. |
+| Photos | Stored in **Postgres**, as bytes in a table of the photos module, so a photo and its row change in one transaction and there is one thing to run, replicate and back up. Decided 2026-12-17; it reverses the earlier choice of Garage, and the object store is removed with the photos port. |
 | Database | Postgres 17 + PostGIS. Business logic in TypeScript services, not SQL functions. |
 | ORM | **Drizzle** (was Kysely). All code here is AI-written, so one schema file is the source of truth for tables, types and migrations, instead of hand-kept types next to hand-written migrations. |
 | Local dev, CI, deploy | `compose.yaml` for dev and CI. Production runs the two images it builds, from one Compose stack per machine role in `deploy/` (PEB-34, [DEPLOY.md](DEPLOY.md)). |
-| Hosting | A VPS runs Pangolin in front of the homelab machines. Every machine runs the same stack, with the database replicated between them by consensus. **Open** (PEB-41): the database setup that provides this; see the open questions. |
-| Mobile shell | **Open** (PEB-35): Capacitor vs Expo, decided with both teammates. Blocks only mobile Google sign-in and push, nothing else. |
+| Hosting | A VPS runs Pangolin in front of the homelab machines. Every homelab machine runs the same stack, database included: Postgres replicated under **Patroni with etcd**, with three always-on voters (the two servers and one more always-on machine). Decided 2026-12-17 (PEB-41). The stacks in `deploy/` are being reworked for it. |
+| Mobile shell | **Capacitor stays** (PEB-35, decided 2026-12-17). No Expo migration. Mobile Google sign-in is built on Capacitor, with Custom Tabs and a deep-link return; push stays on FCM. |
 | API shape | Clean, uniform API. The frontend's API clients are rewritten to match; UI stays. |
 | Compatibility | Behavior follows the contract docs **except** where they record a bug; each deliberate change is listed under *Behavior changes* below. |
 | Dropped | Unused routes (legacy queue, `POST /api/connections/:id`, `/api/dining`, listing-compatibility, always-503 conversation routes, unused search-location routes), Active Friends, the event-group queue, Ticketmaster and dining ingestion, `dating_matches`. |
-| Data | Production users and data are migrated: bcrypt hashes, Google identities, ids, garden ledger, photos byte-for-byte (into Garage), search areas with their expiry, and connections that a block ended. [DATA-MIGRATION.md](DATA-MIGRATION.md) maps every old table to its new one. |
+| Data | Production users and data are migrated: bcrypt hashes, Google identities, ids, garden ledger, photos byte-for-byte, search areas with their expiry, and connections that a block ended. [DATA-MIGRATION.md](DATA-MIGRATION.md) maps every old table to its new one. |
 
 ## Stack
 
@@ -44,8 +44,8 @@ work goes on top of clutter.
   with its tables in the same schema.
   Mail via SMTP (nodemailer, already in `backend/src/mail/`). Features read the signed-in
   user only through the auth middleware, so they don't depend on Better Auth directly.
-- **Storage:** Garage, accessed through an S3 client behind a storage interface. One
-  node in dev; replicas on the always-on machines in production (not the desktops).
+- **Photos:** bytes in Postgres, in a table of the photos module, served through the API
+  under the rules for who may see them. No object store.
 - **Realtime:** WebSocket at `/api/realtime`, authenticated with the Better Auth session,
   fed by Postgres `LISTEN/NOTIFY` after commit. Same `changed` / `typing` semantics.
 - **Jobs:** pg-boss (Postgres-backed queue and cron) for push dispatch, SB Engaged
@@ -93,16 +93,19 @@ checks pass.
    `.github/workflows/ci.yml` runs the checks and builds both images. A first deploy half is
    written: the stacks, rollout script and offsite backups in `deploy/`, the release and
    deploy jobs in CI, and the runbook [DEPLOY.md](DEPLOY.md). It has been rehearsed on one
-   machine only, and it assumes one database server and nodes that are always on. Both
-   assumptions are wrong for the intended hosting (see the open questions), so the database
-   stack and the rollout are to be reworked once the database setup is chosen.
+   machine only, and it was built for one database server, a Garage cluster and nodes that
+   are always on. It is being reworked for the hosting decided on 2026-12-17: the same stack
+   on every machine with the database under Patroni and etcd, no Garage, and releases that a
+   machine which was off picks up by itself.
 5. **Better Auth (PEB-36).** Done: Better Auth replaces the hand-written `backend/src/auth/`,
    with email/password and web Google, behind the same auth middleware and mail templates
    (see [backend/README.md](../backend/README.md#auth)), and the frontend signs in, keeps its
    session and calls the API through it (`frontend/src/auth/`). Not yet run on a device: the
-   Android app's bearer-token path. Mobile Google sign-in waits for PEB-35.
-6. **Garage storage (PEB-36).** Done: Garage is in Compose and photos go through the storage
-   interface in `backend/src/storage/`.
+   Android app's bearer-token path. Still to build: mobile Google sign-in, on Capacitor
+   (PEB-35 is decided).
+6. **Photo storage (PEB-36).** Garage and a storage interface were added first. On 2026-12-17
+   photos moved into Postgres, so the object store is removed again together with the photos
+   port (step 7.1).
 7. **Port the domains (PEB-36),** test-first against `docs/contract/`. The shared foundation
    is done: every kept table, the rules more than one domain applies
    (`backend/src/rules/`), locks, revisions, idempotent requests, queued jobs and an empty
@@ -118,35 +121,23 @@ checks pass.
 
    Then remove `@supabase/supabase-js`, the `supabase/` folder, and the `access_token` field
    the frontend's session still carries for clients that are not ported yet.
-8. **Get off GCP (PEB-37).** Maps (MapLibre + Photon) can happen any time; push
-   needs PEB-35.
+8. **Get off GCP (PEB-37).** Maps (MapLibre + Photon) are part of the locations port. Push
+   needs a Firebase project the team owns.
 9. **Remove class and demo leftovers (PEB-38).**
 10. **Frontend dead code and structure (PEB-39).**
 11. **Production data migration and cutover (PEB-40).** Needs a read-only dump of the
     **live** schema first (production was installed from the legacy bigint bundle,
     not only from migrations).
 
-In parallel: **decide the mobile shell (PEB-35)** with both teammates. It gates only
-mobile Google sign-in (step 5) and push (steps 7.6 and 8).
-
 ## Open questions
 
-- **Mobile shell** (PEB-35): Capacitor or Expo. Better Auth has an Expo plugin; on
-  Capacitor it would use the bearer plugin plus Custom Tabs and a deep-link return.
-- **Hosting** (PEB-34, PEB-41): every homelab machine is to run the same stack, with the
-  database replicated between them by consensus. Still to decide:
-  - The database setup. Postgres has no consensus mode of its own. Postgres under Patroni
-    with etcd keeps PostGIS, pg-boss and `LISTEN/NOTIFY`, which this backend relies on, and
-    needs three voting machines that are always on.
-  - How a machine that was off catches up to the current release before it serves traffic.
-    The rollout in `deploy/` pushes over SSH and stops when a machine cannot be reached.
-  - Whether photos stay in Garage or move into the replicated database.
-  - Docker or Podman on every machine, the offsite backup target (Backblaze B2 or
-    Cloudflare R2), and the trusted proxy hop count for Pangolin → Newt → nginx. Each of
-    these is one value, listed at the top of [DEPLOY.md](DEPLOY.md).
+- **iOS:** finish it or drop it. Only the Android project exists.
+- **Hosting values** (PEB-34): Docker or Podman on every machine, the offsite backup target
+  (Backblaze B2 or Cloudflare R2), and the trusted proxy hop count for Pangolin → Newt →
+  nginx. Each is one value, listed at the top of [DEPLOY.md](DEPLOY.md).
 
-  `deploy/` holds the earlier design until then: one database server, and nodes that are
-  always on.
+  `deploy/` holds the earlier design until its rework is merged: one database server, a
+  Garage cluster, and nodes that are always on.
 
 ## Behavior changes from the old backend
 
@@ -244,3 +235,63 @@ named.
   again within 30 days.
 - **SB Engaged ingestion** (social-events.md §2.7) no longer splits into a producer and a
   mirror.
+
+The entries below come from the domain ports, one group per area.
+
+Blocks and reports ([contract/matchmaking-safety.md](contract/matchmaking-safety.md)):
+
+- **The safety routes** (§1.10) are `/api/blocks` and `/api/reports`; they replace
+  `/api/matchmaking/safety/*`. Answers no longer carry `enforcement`, `displayName` or
+  `outgoingBlocked`. Unblocking answers 204 and a new report 201. The block list is paged,
+  newest first. The 502 and 503 "could not be confirmed" answers are gone, and a query string
+  or a body on a block or unblock is no longer refused.
+- **Blocking an id that belongs to no account** (§2.6) answers 404. It was 400.
+- **The report limit** (§2.6) answers 429 `report_limit` with `Retry-After` and, in `details`,
+  the moment the next report fits. It was `rate_limited` with a fixed sentence.
+- **Block and report routes are rate limited** (§1.0): 30 blocks or unblocks a minute, and 30
+  reports a minute.
+- **Timestamps** (§5.2 item 6): `receivedAt` and `blockedAt` are ISO with milliseconds, and
+  `blockedAt` is never null. A report's receipt is identical on the first answer, a replay and
+  a later readback.
+- **The report form recovers.** A refusal leaves it open, and a receipt check that finds
+  nothing reopens it. Any failure used to lock it for good.
+- **The note under "Block"** reads "Blocking hides you and this account from each other and
+  ends any connection or request between you. Unblocking does not bring a connection back."
+
+Connections, conversations and live updates
+([contract/social-events.md](contract/social-events.md)):
+
+- **Errors** (§1.2) use the API's `{ error: { code, message } }`. A conversation or connection
+  the viewer cannot use answers 404 `not_found` on every route. It was 403, and the
+  conversation's `canSend` flag is gone.
+- **The connection lists** (§1.3 C2) are three paged lists (connections, incoming requests,
+  sent requests) instead of one document. Connections are ordered by when the two connected,
+  and timestamps are to the millisecond.
+- **The request allowance** (§1.3 C1) is read at `/api/connections/requests/allowance`.
+- **Decline, cancel and disconnect** (§1.3 C6, C7) are three routes, and each removes only what
+  it names: declining or cancelling a request that was accepted meanwhile answers 409
+  `request_already_accepted` (it used to delete the connection), and disconnecting leaves a
+  waiting request alone. Each answers 204, also when there was nothing to remove; cancelling
+  something already gone used to be 409, and cancel no longer takes `requestedAt`.
+- **Accepting with no incoming request** (§1.3 C5) answers 409 `no_incoming_request`. It was 403.
+- **Asking about your own connection to yourself** (§1.3 C3) answers 400 `invalid_target`.
+- **The Requests screen** (§2.1.8) accepts through one route. It used to choose a Friends or a
+  Dating route by mode.
+- **The inbox** (§1.4 M2) is paged by cursor instead of `?page=N` and `hasMore`. A conversation
+  names the other person as `person`; `kind` and `participants` are gone, and fields are
+  camelCase. An empty conversation sorts by when it was created.
+- **A conversation's history** (§1.4 M3) is two reads: the conversation, and its messages
+  newest first with a cursor. `before` and `after` are gone.
+- **Sending a message** (§1.4 M4) takes `requestId` (was `clientRequestId`) and answers 201.
+  The same id with other content answers 409 `request_conflict`, and a retry after a block or a
+  disconnect answers 404. The limit of 30 a minute counts requests, refused ones and replays
+  included, and answers 429 `rate_limited` with `Retry-After`; it used to count stored messages.
+- **A read position with no message** (§1.4 M5) answers 400 `invalid_read_position`. It was 403.
+- **Typing** (§1.4 M6) takes `{ typing }` only and answers 204. The event carries no `isGroup`.
+- **A message always has a sender** (§2.2.4), since deleting an account deletes its messages.
+- **Live updates** (platform-auth.md §3.4) are best effort. The API tells every open app to
+  read again after it lost and regained its subscription in the database, and the app reads
+  again whenever its socket opens. A lost subscription used to leave the server deaf or end the
+  process, and a publish to many people could exceed the size limit of a notification.
+- **The chat** no longer loses a message once earlier pages are loaded, and no longer re-posts
+  the read position on every refetch.

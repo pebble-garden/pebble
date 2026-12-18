@@ -7,7 +7,7 @@ const PICKS_HIDE_AFTER_MS = 3 * 24 * 60 * 60 * 1000
 export type EventPicksView = 'open' | 'chip' | 'hidden'
 export function eventPicksView(input: {
   remaining: number
-  messages: readonly { sender_id: string | null; created_at: string }[]
+  messages: readonly { senderId: string; createdAt: string }[]
   me: string
   sentPick: boolean
   dismissed: boolean
@@ -17,11 +17,11 @@ export function eventPicksView(input: {
   if (!input.remaining) return 'hidden'
   if (input.peek) return 'open'
   if (input.dismissed || input.messages.length >= PICKS_HIDE_TOTAL) return 'hidden'
-  const first = Date.parse(input.messages[0]?.created_at ?? '')
+  const first = Date.parse(input.messages[0]?.createdAt ?? '')
   if (Number.isFinite(first) && input.now - first > PICKS_HIDE_AFTER_MS) return 'hidden'
   if (input.sentPick) return 'chip'
-  const mine = input.messages.filter(message => message.sender_id === input.me).length
-  const theirs = input.messages.filter(message => message.sender_id !== null && message.sender_id !== input.me).length
+  const mine = input.messages.filter(message => message.senderId === input.me).length
+  const theirs = input.messages.length - mine
   return mine >= PICKS_COLLAPSE_EACH && theirs >= PICKS_COLLAPSE_EACH ? 'chip' : 'open'
 }
 

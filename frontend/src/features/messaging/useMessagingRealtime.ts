@@ -1,16 +1,30 @@
 import { useCallback, useEffect, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import type { RealtimeChannel } from '@supabase/supabase-js'
-import { supabase } from '../../supabase'
-import { TypingEventSchema, type TypingEvent } from '../../../../shared/messaging'
+import { z } from 'zod'
+import { RealtimeEventSchema, type TypingEvent } from '../../../../shared/realtime'
+import { ApiRequestError } from '../../auth/authorizedRequest'
+import { openRealtimeSocket } from '../../auth/realtime-socket'
 
 const messagingKeys = new Set(['inbox', 'activity', 'message-history', 'connections'])
-// The SDK reuses channels with the same topic. Await the previous leave before
-// rejoining, including rapid navigation, explicit reconnect and Strict Mode.
-let channelRemoval: Promise<unknown> = Promise.resolve()
+const RETRY_FIRST_MS = 1_000
+const RETRY_MAX_MS = 30_000
 
-/** Change broadcasts refresh display reads; typing flags expire in memory.
- * The API still owns permissions, content, read acknowledgements and sends. */
+const Frame = z.object({ type: z.literal('event') }).and(RealtimeEventSchema)
+
+function parse(data: unknown): unknown {
+  try { return JSON.parse(String(data)) } catch { return null }
+}
+
+/**
+ * Keeps the realtime socket open while a messaging screen is. `changed` refreshes the display
+ * reads; typing flags expire in memory. The API still owns permissions, content, read
+ * acknowledgements and sends.
+ *
+ * Events are not kept for a socket that is away, so everything is read again each time one
+ * opens. A socket that closes is replaced, with waits that grow while the API cannot be reached;
+ * `error` is set once an attempt has failed and cleared when one succeeds. `reconnect` tries
+ * again at once. Nothing is retried after the session has ended.
+ */
 export function useMessagingRealtime(userId: string) {
   const client = useQueryClient()
   const [error, setError] = useState('')
@@ -24,8 +38,6 @@ export function useMessagingRealtime(userId: string) {
   }, [typing])
   const reconnect = useCallback(() => setAttempt(value => value + 1), [])
   useEffect(() => {
-    if (!supabase) return
-    const sdk = supabase
     let active = true, dirty = false, running = false
     let timer: ReturnType<typeof setTimeout> | undefined
     const visible = () => document.visibilityState !== 'hidden'
@@ -52,48 +64,74 @@ export function useMessagingRealtime(userId: string) {
       // A send also updates its sender's read sequence; combine that burst.
       timer = setTimeout(() => { timer = undefined; void flush() }, 30)
     }
+
+    // Either a socket is open, or an attempt to open one is under way, or `retry` waits to make one.
+    let socket: WebSocket | undefined
+    let retry: ReturnType<typeof setTimeout> | undefined
+    let failures = 0
+    const leaving = new AbortController()
+    function retryLater() {
+      // Spread out, so that the sockets one API instance drops do not all come back in the same instant.
+      const wait = Math.min(RETRY_MAX_MS, RETRY_FIRST_MS * 2 ** failures) * (0.5 + Math.random() / 2)
+      failures += 1
+      retry = setTimeout(connect, wait)
+    }
+    function connect() {
+      retry = undefined
+      openRealtimeSocket(leaving.signal).then(opened => {
+        if (!active) return opened.close()
+        socket = opened
+        failures = 0
+        setError('')
+        // Whatever was sent before this socket opened never reached it.
+        refresh()
+        opened.addEventListener('message', message => {
+          const frame = Frame.safeParse(parse(message.data))
+          if (!active || !frame.success) return
+          if (frame.data.event === 'changed') return refresh()
+          const event = frame.data.data
+          if (!visible() || event.userId === userId) return
+          setTyping(value => {
+            const peers = (value.owner === userId ? value.peers : []).filter(peer => peer.expires > Date.now() &&
+              !(peer.conversationId === event.conversationId && peer.userId === event.userId))
+            return { owner: userId, peers: event.typing ? [...peers.slice(-63), { ...event, expires: Date.now() + 5000 }] : peers }
+          })
+        })
+        opened.addEventListener('close', () => {
+          if (!active) return
+          socket = undefined
+          setTyping({ owner: userId, peers: [] })
+          retryLater()
+        })
+      }, (failure: unknown) => {
+        if (!active) return
+        // The session has ended and the app is signing out: there is nothing to come back to.
+        if (failure instanceof ApiRequestError && failure.code === 'unauthenticated') return
+        setError('Live updates are unavailable.')
+        setTyping({ owner: userId, peers: [] })
+        retryLater()
+      })
+    }
     const foreground = () => {
       setTyping(value => ({ owner: userId, peers: visible() && value.owner === userId ? value.peers.filter(peer => peer.expires > Date.now()) : [] }))
-      if (visible()) refresh()
+      if (!visible()) return
+      refresh()
+      // Back in front or back online: the rest of a long wait is not sat out.
+      if (retry !== undefined) { clearTimeout(retry); connect() }
     }
-    let channel: RealtimeChannel | undefined
-    void channelRemoval.then(() => {
-      if (!active) return
-      channel = sdk.channel(`messaging:${userId}`, { config: { private: true } })
-      .on('broadcast', { event: 'changed' }, refresh)
-      .on('broadcast', { event: 'typing' }, ({ payload }: { payload: unknown }) => {
-        if (!active || !visible()) return
-        const parsed = TypingEventSchema.safeParse(payload)
-        if (!parsed.success || parsed.data.userId === userId) return
-        const event = parsed.data
-        setTyping(value => {
-          const peers = (value.owner === userId ? value.peers : []).filter(peer => peer.expires > Date.now() &&
-            !(peer.conversationId === event.conversationId && peer.userId === event.userId))
-          return { owner: userId, peers: event.typing ? [...peers.slice(-63), { ...event, expires: Date.now() + 5000 }] : peers }
-        })
-      })
-      .subscribe(status => {
-        if (!active) return
-        if (status === 'SUBSCRIBED') {
-          setError('')
-          // Also closes the read/subscribe gap and catches up after reconnects.
-          refresh()
-        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT' || status === 'CLOSED') {
-          setError('Live updates are unavailable.')
-          setTyping({ owner: userId, peers: [] })
-        }
-      })
-    }).catch(() => { if (active) setError('Live updates are unavailable.') })
+    connect()
     window.addEventListener('focus', foreground)
     window.addEventListener('online', foreground)
     document.addEventListener('visibilitychange', foreground)
     return () => {
       active = false
-      if (timer !== undefined) clearTimeout(timer)
+      clearTimeout(timer)
+      clearTimeout(retry)
       window.removeEventListener('focus', foreground)
       window.removeEventListener('online', foreground)
       document.removeEventListener('visibilitychange', foreground)
-      if (channel) channelRemoval = sdk.removeChannel(channel).catch(() => undefined)
+      leaving.abort()
+      socket?.close()
     }
   }, [client, userId, attempt])
   return { error, reconnect, typing: typing.owner === userId ? typing.peers : [] }

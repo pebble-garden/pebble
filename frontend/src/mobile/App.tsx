@@ -13,8 +13,7 @@ import {
   useNavigate,
 } from "react-router";
 import { useCachedLoad } from "../data/useCachedLoad";
-import { MessagingActivitySchema } from "../../../shared/messaging";
-import { messagingRequest } from "../features/messaging/client";
+import { messaging } from "../features/messaging/client";
 import { useSession } from "../auth/useSession";
 import { signOutOfApp } from "../auth/signOut";
 import NativeBridge from "../platform/NativeBridge";
@@ -87,11 +86,7 @@ function Shell() {
     );
   }, [location.pathname, location.search]);
   const activity = useCachedLoad(
-    useCallback(
-      (signal) =>
-        messagingRequest("/activity", MessagingActivitySchema, { signal }),
-      [],
-    ),
+    useCallback((signal) => messaging.activity(signal), []),
     ["activity"], 2000,
   );
   useEffect(() => {

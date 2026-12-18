@@ -1,8 +1,7 @@
 import { createContext, useContext, useSyncExternalStore } from 'react'
-import type { Message } from '../../../shared/messaging'
+import type { Message, SendMessage } from '../../../shared/messaging'
 
-type Operation = { body: string; clientRequestId: string }
-type Draft = { body: string; status: 'draft' | 'pending' | 'uncertain' | 'confirmed'; operation: Operation | null; confirmed: Message[]; error: string }
+type Draft = { body: string; status: 'draft' | 'pending' | 'uncertain' | 'confirmed'; operation: SendMessage | null; confirmed: Message[]; error: string }
 const empty: Draft = { body: '', status: 'draft', operation: null, confirmed: [], error: '' }
 
 // Memory only: no message text or request identifiers enter browser storage.
@@ -25,16 +24,16 @@ export function createMessageDrafts(scope: string) {
       const draft = get(key)
       if (draft.status !== 'pending') put(key, { ...draft, body: '', operation: null, status: 'draft', error: '' })
     },
-    async send(key: string, id: string, account: string, allowed: boolean, write: (operation: Operation) => Promise<Message>) {
+    async send(key: string, id: string, account: string, allowed: boolean, write: (operation: SendMessage) => Promise<Message>) {
       const draft = get(key)
       if (account !== scope || !allowed || draft.status === 'pending' || !draft.body.trim()) return false
-      const operation = draft.operation ?? { body: draft.body.trim(), clientRequestId: crypto.randomUUID() }
+      const operation = draft.operation ?? { body: draft.body.trim(), requestId: crypto.randomUUID() }
       const started = generation
       put(key, { ...draft, operation, status: 'pending', error: '' })
       try {
         const saved = await write(operation)
         if (started !== generation) return false
-        if (saved.conversation_id !== id || saved.sender_id !== account || saved.body !== operation.body)
+        if (saved.conversationId !== id || saved.senderId !== account || saved.body !== operation.body)
           throw new Error('The message response could not be confirmed. Refresh messages before retrying.')
         put(key, { body: '', operation: null, status: 'confirmed', confirmed: [...draft.confirmed, saved], error: '' })
         return true
