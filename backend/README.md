@@ -714,3 +714,17 @@ most tests start from:
 where fixtures put people, and `milesNorth(point, miles)` puts someone a known distance away.
 Fixtures write rows directly. Add one to `test/fixtures.ts` only when several modules' tests need
 the state; a state that only your module's tests need is a helper in your own test file.
+
+## Tools
+
+Scripts under `tools/` run once against a whole database; they are not part of the API and
+keep no business rules of their own: the importer copies rows by the mapping, and the seed acts
+through the services.
+
+- `pnpm --filter @pebble/backend import:legacy --from <old url> --to <new url>` imports the old
+  Supabase database into a migrated, empty one in one transaction, checks the result and prints
+  a report per table. What becomes what is in [docs/DATA-MIGRATION.md](../docs/DATA-MIGRATION.md),
+  which also says how to run it. Its tests (`test/legacy-import`) build a small database with the
+  old schema (`test/legacy-import/old-schema.sql`) next to the test database.
+- `pnpm --filter @pebble/backend seed:dev` fills an empty dev database (`DATABASE_URL` from
+  `../.env`) with made-up people through the services; see the root README.

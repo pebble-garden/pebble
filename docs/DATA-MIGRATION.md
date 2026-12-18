@@ -5,6 +5,27 @@ Where every table of the old Supabase database goes in the new schema
 cutover importer (PEB-40). It is a mapping: it says what becomes what, not how or in which order
 to run the import.
 
+## Running the import
+
+```sh
+pnpm --filter @pebble/backend migrate              # with DATABASE_URL set to the new database
+pnpm --filter @pebble/backend import:legacy --from <old database url> --to <new database url>
+```
+
+The importer is `backend/tools/legacy-import`. It reads the old database in one read-only,
+repeatable-read transaction, so it sees one moment and changes nothing there. It refuses a new
+database with a migration not yet applied or a row in any table, and writes everything in one
+transaction. Before committing it checks the result against the old data: rows per table and
+per user, each Garden wallet's balance and ledger sum, the SHA-256 of every photo's bytes, and
+every password hash. A failed check rolls everything back. It prints, for each old table, the
+rows read, written and skipped with the reason, the old tables dropped with their row counts,
+the rows reported for a decision, and the checks.
+
+A row "reported for a decision" is listed by table and id with the reason, and is not imported;
+the run still succeeds. Settle each one in the old database before the real run, or by hand in
+the new one before opening the service. Two runs over the same old data write the same rows with
+the same ids, so the import can be rehearsed and the results compared.
+
 "Old" means the database the migration chain in `supabase/migrations` builds (commit
 `ba0600f`): 75 tables in 13 schemas, plus Supabase's own `auth` schema. Production was not built
 from that chain alone. [What production may hold instead](#what-production-may-hold-instead)
@@ -24,8 +45,9 @@ lists the known differences; check all of this against a schema dump of the live
 - **Values the new checks refuse.** The new tables check the same lengths and choices the old
   API enforced, so old rows fit. The exception is a `public.profiles` row with no
   `public.account_profiles` row, which may be older than that validation. A value there that a
-  new check refuses (an empty or over-long name, a bio over 1000 characters) has no automatic
-  mapping, and the row is reported for a decision instead of being altered.
+  new check refuses (an empty or over-long name, a bio over 1000 characters, a city over 120
+  characters) has no automatic mapping, and the row is reported for a decision instead of being
+  altered. The importer applies the same test to every profile row.
 - **Records of past requests.** The old tables that only remember which client requests were
   already answered (`garden_private.receipts`, `photo_private.requests`,
   `location_private.requests`, `social_private.send_requests`) are not carried over: no client
@@ -36,7 +58,8 @@ lists the known differences; check all of this against a schema dump of the live
 ## Accounts
 
 `auth.users` becomes `users`. A user is carried over unless `deleted_at` is set,
-`is_anonymous` is true or `email` is null.
+`is_anonymous` is true or `email` is null. `users.email` is unique in lower case, so users whose
+addresses differ only in case are all reported for a decision.
 
 | `users` column | Source |
 | --- | --- |
@@ -45,7 +68,7 @@ lists the known differences; check all of this against a schema dump of the live
 | `email_verified` | `email_confirmed_at is not null` |
 | `name` | `''`: names are kept in `profiles` |
 | `image` | null |
-| `banned_until` | `banned_until`; `infinity` becomes `9999-12-31 00:00:00+00`, since the column takes only finite times |
+| `banned_until` | `banned_until`; `infinity` becomes `9999-12-31 00:00:00+00`, since the column takes only finite times, and `-infinity` null |
 | `created_at` | `created_at` (the Garden's seven-day rule reads it) |
 | `updated_at` | `updated_at`, or `created_at` when null |
 
@@ -54,7 +77,8 @@ Everything else in `auth.users` is dropped: tokens of flows in progress (`confir
 `raw_app_meta_data` and `raw_user_meta_data` (nothing reads them), phone columns,
 `last_sign_in_at`, `is_sso_user`, `is_super_admin`.
 
-The ways of signing in become `accounts` rows, each with a new uuid `id`:
+The ways of signing in become `accounts` rows, each with a new uuid `id` derived from the user
+and the provider:
 
 | Source | `accounts` row |
 | --- | --- |
@@ -62,6 +86,7 @@ The ways of signing in become `accounts` rows, each with a new uuid `id`:
 | `auth.identities` row with `provider = 'google'` | `provider_id` `'google'`, `account_id` the identity's `provider_id` (the Google subject), `created_at` and `updated_at` from the identity |
 | `auth.identities` row with `provider = 'email'` | none: the password above is the whole of it |
 
+A user whose `encrypted_password` is set but is not a bcrypt hash is reported for a decision.
 The token and scope columns of `accounts` stay null. A user with no password hash and no Google
 identity (one who only ever used a sign-in link) gets no `accounts` row and sets a password
 through "forgot password": Better Auth creates the credential account on a reset when there is
@@ -161,7 +186,8 @@ Dropped: `avatar_url` (a photo is addressed by its id), `profiles.latitude` and 
 `profiles.is_active` (see `settings` below for the rows where it is false).
 
 The new table has one unique index on `lower(username)`; each old table had its own. Two users
-whose chosen names collide only across the two old tables need a decision by hand.
+whose chosen names collide only across the two old tables, or only in case, need a decision by
+hand: the profiles of all of them are reported for a decision.
 
 ### `profile_interests`
 
@@ -170,7 +196,7 @@ From `public.user_interests`, rows with a `profile_id`.
 | Column | Source |
 | --- | --- |
 | `user_id` | `profile_id` |
-| `label` | `text`, trimmed. Two labels of one user that are equal once trimmed are one row, the older. A label over 120 characters never counted as an interest and is not carried over. |
+| `label` | `text`, trimmed. Two labels of one user that are equal once trimmed are one row, the one with the smaller old id. A label over 120 characters never counted as an interest and is not carried over. |
 | `created_at` | `created_at`; when null, the profile's |
 | `id` | New, in the order of the old ids: that order is the order interests are shown in |
 
@@ -212,7 +238,7 @@ with the array unnested in order.
 
 | Column | Source |
 | --- | --- |
-| `photo_bytes.photo_id` and `photos.id` | One new uuid for both |
+| `photo_bytes.photo_id` and `photos.id` | One new uuid for both, derived from the user and the position |
 | `photo_bytes.user_id` and `photos.user_id` | `user_id` |
 | `photo_bytes.bytes` | The image, byte for byte |
 | `photos.position` | 1 for `jpeg`; 2, 3, 4 for the elements of `extra_jpegs` in order |
@@ -225,7 +251,8 @@ with the array unnested in order.
 The old API accepted an image only after its own processing (a baseline JPEG of at most 512 by
 512 pixels and 262,144 bytes) and processed it again on every read. The new one serves the
 stored bytes as they are, so an image the import finds outside that profile is reported for a
-decision instead of being copied.
+decision instead of being copied, and the rest of that user's gallery with it: a gallery with a
+gap in its positions is not one the API could have made.
 
 ### `settings`
 
@@ -237,14 +264,14 @@ One row per user who has a row in `public.account_settings` or `public.detailed_
 | `messages`, `matches` | The same keys of `detailed_settings.settings`; the column default when the user has no row there |
 | `friends_discovery`, `dating_discovery` | `detailed_settings.settings.friendsDiscovery`, `.datingDiscovery`; the column default when there is no row |
 | `revision` | `detailed_settings.revision`; 1 when the user has no row there |
-| `updated_at` | `account_settings.updated_at` |
+| `updated_at` | `account_settings.updated_at`; the time of the import when there is no row there |
 
 A user without a `settings` row has the defaults, which include `discoverable` on. The old rule
 hid some users whom that default would now show, so each of them gets a `settings` row that
 keeps them hidden until they choose otherwise:
 
-- a user with a profile but no `account_settings` row, or one whose `settings` is not exactly
-  the four booleans: `discoverable` and `notifications` false (the old rules read an unknown
+- a user with a `public.profiles` or `detailed_settings` row but no `account_settings` row, or
+  one whose `settings` is not exactly the four booleans: `discoverable` and `notifications` false (the old rules read an unknown
   master as off), `location` false, `availability` at its default;
 - a user whose `profiles.is_active` is false: `discoverable` false.
 
@@ -266,6 +293,9 @@ From `garden_private.wallets` and `garden_private.ledger`.
 `created_at` are straight copies. The ledger keys keep their meaning: `welcome`, `daily:<date>`,
 `weekly:<monday>`, `profile`, `connection:<user id>`, `touch:<monday>`, `action:<request id>`.
 
+A ledger row of a user with no wallet is not carried over. A wallet whose balance differs from
+the sum of its ledger is copied as it is, and the import prints a note naming it.
+
 ### `usage_days` and `usage_presence`
 
 Straight copies of `usage_private.daily` and `usage_private.presence`.
@@ -284,11 +314,12 @@ From `safety_private.reports`.
 
 | Column | Source |
 | --- | --- |
-| `reporter_id` | `actor_id` |
+| `reporter_id` | `actor_id`; null when that user is not carried over |
 
 A report is carried over whether or not the account it is about still exists: `target_id` has no
 foreign key. Reports by deleted accounts are not in the source, because the old foreign key
-deleted them with their author; the new one keeps them and clears `reporter_id`.
+deleted them with their author; the new one keeps them and clears `reporter_id`. A report whose
+`actor_id` equals its `target_id` is left out: `reports_not_self_check` refuses it.
 
 ### `search_locations`
 
@@ -331,7 +362,8 @@ transaction, or while no API node runs.
 
 One rule differs for what is carried over: a location whose `origin` is `'device-assisted'` is
 usable only while its owner's `location` setting is on. The old rule checked that setting once,
-when the area was chosen.
+when the area was chosen, so a `device-reported` ref is carried over only when its owner's new
+`location` setting is on.
 
 Dropped: the refs' `source` (`home` or `temporary`; a home area was tied to the profile's city
 through the place catalogue, which is gone), `assertions.place_id` and `accuracy_meters`,
@@ -380,7 +412,8 @@ From `public.availability`, rows with a `profile_id`.
 | --- | --- |
 | `user_id` | `profile_id` |
 | `day_of_week` | `dow` |
-| `id` | New |
+| `id` | New, in the order of the smallest old id among the rows a window comes from |
+| `created_at` | The earliest `created_at` among those rows |
 
 Windows of one user on one day do not overlap in the new table. The old API refused overlaps,
 but the old table did not, so rows from before that check may overlap: windows of one user and
@@ -416,7 +449,7 @@ Group conversations (`kind = 'event_group'`) are dropped with their participants
 | --- | --- |
 | `conversations.user_a`, `user_b` | The two user ids in `source_key`, which reads `direct:<smaller id>:<greater id>` |
 | `conversation_participants.last_read_seq` | `last_read_seq`, and no greater than the conversation's `last_seq` |
-| `messages.client_request_id` | `client_request_id`. It is unique per sender in the new table and was unique per sender and conversation in the old one; should two messages of one sender share one, the later gets a new uuid. |
+| `messages.client_request_id` | `client_request_id`. It is unique per sender in the new table and was unique per sender and conversation in the old one; should two messages of one sender share one, the later by `created_at` gets a new uuid derived from its message id. |
 
 `conversations.id`, `last_seq` and `created_at`, and `messages.id`, `conversation_id`, `seq`,
 `sender_id`, `body` and `created_at`, are straight copies. A message with a null `sender_id`
@@ -429,7 +462,8 @@ shown follows from the connection, in `rules/connections.ts`).
 Every accepted connection needs its conversation. The API opens one only when a request is
 accepted, so an accepted pair that arrives without one gets a conversation with `last_seq` 0
 and a participant row for each of the two; otherwise they would be connected and unable to
-write to each other.
+write to each other. Its id is derived from the two users, and its `created_at` is the
+connection's `responded_at`, or its `created_at` when that is null.
 
 ### `events`, `event_sources`, `event_photo_lookups` and `ingestion_runs`
 

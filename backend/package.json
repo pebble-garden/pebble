@@ -12,6 +12,8 @@
     "db:generate": "tsx scripts/migrations.ts generate",
     "db:custom": "tsx scripts/migrations.ts custom",
     "db:check": "tsx scripts/migrations.ts check",
+    "import:legacy": "tsx tools/legacy-import/cli.ts",
+    "seed:dev": "tsx --env-file-if-exists=../.env tools/dev-seed/cli.ts",
     "test": "vitest run"
   },
   "dependencies": {
