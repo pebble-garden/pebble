@@ -311,6 +311,15 @@ A ref is carried over only while the old rule (`location_private.usable`) would 
 Preferences that point at a ref that is not carried over lose their search area, as they would
 have under the old rule.
 
+Only carried-over locations have an `expires_at`. One chosen after the cutover has none and
+lasts until its owner chooses another.
+
+The purge job also deletes a location that is more than a day old once no `friends_preferences`
+or `dating_profiles` row points at it, and every carried-over location is that old. A ref that
+no preferences point at is therefore not worth carrying over. The ones that are pointed at must
+not be seen by the purge before the rows that point at them are: import the three tables in one
+transaction, or while no API node runs.
+
 One rule differs for what is carried over: a location whose `origin` is `'device-assisted'` is
 usable only while its owner's `location` setting is on. The old rule checked that setting once,
 when the area was chosen.

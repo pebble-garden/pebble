@@ -2,6 +2,7 @@ import type { Auth } from './auth/auth.js'
 import type { Db } from './db/index.js'
 import type { Env } from './env.js'
 import type { Jobs } from './jobs/runner.js'
+import type { Geocoder } from './locations/geocoder.js'
 import type { Mailer } from './mail/mailer.js'
 import type { Realtime } from './realtime/hub.js'
 import type { Storage } from './storage/storage.js'
@@ -15,6 +16,7 @@ export interface Deps {
   storage: Storage
   auth: Auth
   jobs: Jobs
+  geocoder: Geocoder
 }
 
 export interface AuthedUser {
