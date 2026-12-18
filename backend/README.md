@@ -653,8 +653,8 @@ export async function findUser(db: Queryable, id: string) {
 
 [Better Auth](https://better-auth.com) serves every route under `/api/auth`: email and password
 with a required confirmation, password reset, email change, Google sign-in and sessions.
-`src/auth/auth.ts` is all of its configuration and `src/auth/routes.ts` mounts it behind our
-rate limits. Its four tables (`users`, `sessions`, `accounts`, `verifications`) are declared in
+`src/auth/auth.ts` is all of its configuration, `src/auth/native-google.ts` adds Google sign-in for
+the Android app, and `src/auth/routes.ts` mounts it behind our rate limits. Its four tables (`users`, `sessions`, `accounts`, `verifications`) are declared in
 `src/auth/schema.ts` and migrated like every other table; it never changes the database itself.
 
 - **In a feature,** put `requireUser` (`src/auth/middleware.ts`) in front of the route and read
@@ -671,6 +671,11 @@ rate limits. Its four tables (`users`, `sessions`, `accounts`, `verifications`) 
   header is not the app's or one of `CORS_ORIGINS`. Keep state changes out of `GET` routes.
 - **A ban** is a time in `users.banned_until`. Until then the user cannot sign in, and the
   sessions they have stop working everywhere, sockets included.
+- **Google in the Android app** runs the web flow in a Custom Tab with the same OAuth client.
+  The browser returns to the app's URL scheme (`garden.pebble.android`, or `.dev` for the
+  sandbox build) with a code that lives a minute, is single use and stands for one session; the
+  app trades it, with the PKCE-style verifier only it holds, at `POST /api/auth/native/google/exchange`
+  for its bearer token. The browser never keeps the session.
 - **Mail links** point at pages of the web app, which then call the API (see `appLink` in
   `auth.ts`). No address gets more than five auth mails an hour.
 - **The property names** in `src/auth/schema.ts` are Better Auth's field names. Column names,

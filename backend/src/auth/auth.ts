@@ -10,6 +10,7 @@ import { allowedOrigins } from '../http/origins.js'
 import { take } from '../http/rate-limit.js'
 import type { Mail, Mailer } from '../mail/mailer.js'
 import * as templates from '../mail/templates.js'
+import { nativeGoogle } from './native-google.js'
 import { hashPassword, verifyPassword } from './passwords.js'
 import { accounts, sessions, users, verifications } from './schema.js'
 
@@ -150,6 +151,6 @@ export function createAuth({ env, db, mailer }: { env: Env, db: Db, mailer: Mail
       }),
     },
     // Native clients send the token from the `set-auth-token` response header as a bearer token.
-    plugins: [bearer({ requireSignature: true }), bans],
+    plugins: [bearer({ requireSignature: true }), bans, ...(google ? [nativeGoogle()] : [])],
   })
 }

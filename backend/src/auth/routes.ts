@@ -15,6 +15,8 @@ const limits: Record<string, Limit> = {
   '/sign-in/email': credentials,
   '/sign-up/email': credentials,
   '/sign-in/social': credentials,
+  '/native/google': credentials,
+  '/native/google/exchange': credentials,
   '/change-password': credentials,
   '/verify-password': credentials,
   '/verify-email': links,
