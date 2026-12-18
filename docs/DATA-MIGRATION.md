@@ -45,7 +45,7 @@ lists the known differences; check all of this against a schema dump of the live
 | `email_verified` | `email_confirmed_at is not null` |
 | `name` | `''`: names are kept in `profiles` |
 | `image` | null |
-| `banned_until` | `banned_until` |
+| `banned_until` | `banned_until`; `infinity` becomes `9999-12-31 00:00:00+00`, since the column takes only finite times |
 | `created_at` | `created_at` (the Garden's seven-day rule reads it) |
 | `updated_at` | `updated_at`, or `created_at` when null |
 

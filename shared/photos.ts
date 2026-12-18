@@ -1,5 +1,6 @@
 import { z } from 'zod'
 import { RequestIdSchema, RevisionSchema, UuidSchema } from './api.js'
+import { storedText } from './text.js'
 
 /** How many photos a gallery holds. */
 export const photoLimit = 4
@@ -10,7 +11,7 @@ export const photoUploadTypes = ['image/jpeg', 'image/png', 'image/webp'] as con
 /** Short enough to sit on a photo without covering it. */
 export const photoCaptionLimit = 40
 
-const caption = z.string().trim().min(1).max(photoCaptionLimit)
+const caption = z.string().trim().pipe(storedText(photoCaptionLimit).min(1))
   .refine(value => !/\p{Cc}/u.test(value), 'Remove control characters.')
 
 /** One photo of a gallery. `GET /api/photos/:id` serves the image. */

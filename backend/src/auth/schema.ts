@@ -23,6 +23,8 @@ export const users = pgTable('users', {
 }, table => [
   // Better Auth looks addresses up in lower case, so one stored in any other case could never sign in.
   check('users_email_lowercase', sql`${table.email} = lower(${table.email})`),
+  // 'infinity' would read as banned in SQL and as an invalid Date, so not banned, in the API.
+  check('users_banned_until_finite', sql`isfinite(${table.bannedUntil})`),
 ])
 
 export const sessions = pgTable('sessions', {

@@ -1,10 +1,12 @@
 import bcrypt from 'bcryptjs'
 import { createEmailVerificationToken } from 'better-auth/api'
-import { eq } from 'drizzle-orm'
+import { eq, sql } from 'drizzle-orm'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { requireUser } from '../src/auth/middleware.js'
 import { accounts, sessions, users, verifications } from '../src/auth/schema.js'
 import { deleteUser, pruneAuth } from '../src/auth/store.js'
+import { inGoodStanding } from '../src/rules/discovery.js'
+import { holds } from '../src/rules/sql.js'
 import { createHarness, tokenFromMail } from './harness.js'
 
 const h = createHarness()
@@ -185,6 +187,18 @@ describe('password sign-in', () => {
     await ban(new Date(Date.now() - 1000))
     expect((await whoAmI(token)).status).toBe(200)
     expect((await signIn('ada@example.edu')).status).toBe(200)
+  })
+
+  it('takes a ban however far ahead, the same in the API and in the rules, and refuses one without an end', async () => {
+    const token = await signUpAndConfirm()
+    const [{ id }] = await h.db.select({ id: users.id }).from(users) as [{ id: string }]
+    await h.db.update(users).set({ bannedUntil: new Date('9999-12-31T00:00:00Z') })
+    expect((await whoAmI(token)).status).toBe(401)
+    expect(await holds(h.db, inGoodStanding(id))).toBe(false)
+
+    const endless = await h.db.update(users).set({ bannedUntil: sql`'infinity'` }).catch((error: unknown) => error)
+    expect(endless).toBeInstanceOf(Error)
+    expect((endless as Error).cause).toMatchObject({ code: '23514', constraint: 'users_banned_until_finite' })
   })
 
   it('lets a banned user sign out', async () => {

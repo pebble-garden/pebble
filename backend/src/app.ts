@@ -5,7 +5,7 @@ import { accountRoutes } from './account/routes.js'
 import { authRoutes } from './auth/routes.js'
 import { blocksRoutes } from './blocks/routes.js'
 import { connectionsRoutes } from './connections/routes.js'
-import type { AppEnv, Deps } from './context.js'
+import type { AppEnv, AuthedUser, Deps } from './context.js'
 import { conversationsRoutes } from './conversations/routes.js'
 import { datingRoutes } from './dating/routes.js'
 import { eventPicksRoutes } from './event-picks/routes.js'
@@ -13,7 +13,8 @@ import { eventsRoutes } from './events/routes.js'
 import { friendsRoutes } from './friends/routes.js'
 import { gardenRoutes } from './garden/routes.js'
 import { limitBody } from './http/body-limit.js'
-import { ApiError, errorBody, forbidden } from './http/errors.js'
+import { liveSessionIds } from './auth/store.js'
+import { ApiError, databaseError, errorBody, forbidden, unauthorized } from './http/errors.js'
 import { allowedOrigins } from './http/origins.js'
 import { locationsRoutes } from './locations/routes.js'
 import { photosRoutes } from './photos/routes.js'
@@ -34,6 +35,16 @@ function clientIp(c: Parameters<typeof getConnInfo>[0], trustedHops: number) {
     if (candidate) return candidate
   }
   try { return getConnInfo(c).remote.address ?? 'unknown' } catch { return 'unknown' }
+}
+
+/**
+ * Whether a request failed because the caller's account was deleted while it ran: a write that
+ * refers to them fails its foreign key, and their session is gone with the account. Such a
+ * request is answered as the caller's next one would be, with 401.
+ */
+async function callerDeleted(deps: Deps, user: AuthedUser | undefined, error: Error) {
+  if (!user || !databaseError(error, '23503')) return false
+  return !(await liveSessionIds(deps.db, [user.sessionId])).has(user.sessionId)
 }
 
 export function createApp(deps: Deps) {
@@ -89,10 +100,11 @@ export function createApp(deps: Deps) {
   app.route('/api/push', pushRoutes())
 
   app.notFound(c => c.json(errorBody(new ApiError(404, 'not_found', 'Not found.')), 404))
-  app.onError((error, c) => {
-    if (error instanceof ApiError) {
-      for (const [name, value] of Object.entries(error.headers ?? {})) c.header(name, value)
-      return c.json(errorBody(error), error.status)
+  app.onError(async (error, c) => {
+    const known = error instanceof ApiError ? error : await callerDeleted(deps, c.var.user, error) ? unauthorized() : null
+    if (known) {
+      for (const [name, value] of Object.entries(known.headers ?? {})) c.header(name, value)
+      return c.json(errorBody(known), known.status)
     }
     console.error(`[${c.var.requestId}] ${c.req.method} ${c.req.path}`, error)
     return c.json(errorBody(new ApiError(500, 'internal_error', 'Something went wrong. Please try again.')), 500)

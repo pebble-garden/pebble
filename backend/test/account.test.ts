@@ -4,14 +4,19 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { AccountSummarySchema } from '../../shared/account.js'
 import { usernameRuleMessage } from '../../shared/username.js'
 import { createApp } from '../src/app.js'
-import { sessions, users } from '../src/auth/schema.js'
+import { accounts, sessions, users } from '../src/auth/schema.js'
 import { blocks } from '../src/blocks/schema.js'
 import { connections } from '../src/connections/schema.js'
 import { conversations, messages } from '../src/conversations/schema.js'
 import * as schema from '../src/db/schema.js'
+import { gardenLedger, gardenWallets } from '../src/garden/schema.js'
+import { idempotencyKeys } from '../src/http/schema.js'
 import { photoBytes, photos } from '../src/photos/schema.js'
 import { profileCustomizations, profileDetails, profileInterests, profiles } from '../src/profile/schema.js'
+import { notifyUser } from '../src/push/outbox.js'
 import { reports } from '../src/reports/schema.js'
+import { availabilityWindows, scheduleSettings } from '../src/schedule/schema.js'
+import { usageDays, usagePresence } from '../src/usage/schema.js'
 import { createFixtures, turns, type TestUser } from './fixtures.js'
 import { createHarness } from './harness.js'
 
@@ -200,6 +205,49 @@ describe('DELETE /api/account', () => {
     expect(await h.db.select().from(sessions).where(eq(sessions.userId, user.id))).toEqual([])
     expect((await h.request('GET', '/api/account', { token: user.token })).status).toBe(401)
     expect((await account(other)).onboarded).toBe(true)
+  })
+
+  it('leaves no row in any table that refers to the account, but for the reports they filed', async () => {
+    const user = await f.friend()
+    const [contact, asked, blocked] = [await f.onboarded(), await f.onboarded(), await f.onboarded()]
+    await f.inDating(user)
+    await f.saveSettings(user, { location: true })
+    await f.device(user)
+    const conversationId = await f.conversation(user, contact, [{ from: user, body: 'Hello' }, { from: contact, body: 'Hi' }])
+    await notifyUser(h.db, user.id, contact.id, { kind: 'message', conversationId })
+    await f.request(user, asked)
+    await f.block(user, blocked)
+    await h.db.insert(reports).values({ requestId: crypto.randomUUID(), reporterId: user.id, targetId: blocked.id, reason: 'Harassment', context: '' })
+    await h.db.insert(accounts).values({ userId: user.id, providerId: 'credential', accountId: user.id })
+    await h.db.insert(gardenWallets).values({ userId: user.id })
+    await h.db.insert(gardenLedger).values({ userId: user.id, key: 'daily:2026-12-18', amount: 10 })
+    await h.db.insert(usageDays).values({ userId: user.id, day: '2026-12-18', seconds: 60 })
+    await h.db.insert(usagePresence).values({ userId: user.id, lastBeat: new Date() })
+    await h.db.insert(scheduleSettings).values({ userId: user.id, revision: 1, timeZone: 'America/New_York', showAvailability: true })
+    await h.db.insert(availabilityWindows).values({ userId: user.id, dayOfWeek: 1, startTime: '09:00:00', endTime: '12:00:00' })
+    await h.db.insert(idempotencyKeys).values({ userId: user.id, scope: 'garden', requestId: crypto.randomUUID(), fingerprint: '0'.repeat(64) })
+    await h.db.insert(profileDetails).values({ userId: user.id, revision: 1, education: 'Biology' })
+    await h.db.insert(profileCustomizations).values({ userId: user.id, revision: 1 })
+
+    // Every column of every table that refers to users, as the database has them.
+    const { rows: references } = await h.db.execute<{ table: string, columns: string[], cascades: boolean }>(sql`
+      select c.conrelid::regclass::text as table, array_agg(a.attname::text order by a.attname) as columns, bool_and(c.confdeltype = 'c') as cascades
+      from pg_constraint c join pg_attribute a on a.attrelid = c.conrelid and a.attnum = any(c.conkey)
+      where c.contype = 'f' and c.confrelid = 'users'::regclass group by 1 order by 1`)
+    const referring = async () => Object.fromEntries(await Promise.all(references.map(async ({ table, columns }) => {
+      const { rows } = await h.db.execute<{ n: number }>(sql`select count(*)::int as n from ${sql.identifier(table)} where ${sql.join(columns.map(column => sql`${sql.identifier(column)} = ${user.id}`), sql` or `)}`)
+      return [table, rows[0]!.n] as const
+    })))
+
+    const before = await referring()
+    expect(Object.entries(before).filter(([, n]) => n === 0).map(([table]) => table)).toEqual([])
+    expect((await remove(user)).status).toBe(204)
+    const after = await referring()
+    expect(Object.entries(after).filter(([, n]) => n > 0)).toEqual([])
+    expect(references.filter(reference => !reference.cascades).map(reference => reference.table)).toEqual(['reports'])
+    expect(await h.db.select({ reporterId: reports.reporterId }).from(reports)).toEqual([{ reporterId: null }])
+    // Rows that belong to the account through another of its rows go with it.
+    expect([await count(messages), await count(gardenLedger)]).toEqual([0, 0])
   })
 
   it('takes every row of theirs along and leaves everyone else’s', async () => {

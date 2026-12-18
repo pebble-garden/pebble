@@ -111,9 +111,8 @@ where id = '00000000-0000-0000-0000-000000000000'
 returning id, email, banned_until;
 ```
 
-Give a time, however far ahead (`now() + interval '100 years'`), and never `infinity`: the
-API does not read `infinity` as a time, so the account would keep working while discovery
-hides it.
+Give a time, however far ahead (`now() + interval '100 years'`). The database refuses
+`infinity`.
 
 To lift a suspension:
 

@@ -2,8 +2,11 @@ import { Hono } from 'hono'
 import { describe, expect, it } from 'vitest'
 import { z } from 'zod'
 import { BigintIdSchema, ErrorResponseSchema, PageQuerySchema, pageSchema, RevisionConflictDetailsSchema, TimestampSchema, UuidSchema } from '../../shared/api.js'
+import { createApp } from '../src/app.js'
 import { requireUser } from '../src/auth/middleware.js'
+import { deleteUser } from '../src/auth/store.js'
 import type { AppEnv } from '../src/context.js'
+import type { Db } from '../src/db/index.js'
 import { largerBody } from '../src/http/body-limit.js'
 import { decodeCursor, pageOf } from '../src/http/pagination.js'
 import { rateLimit } from '../src/http/rate-limit.js'
@@ -142,5 +145,46 @@ describe('values on the wire', () => {
   it('reads a uuid in lower case and refuses what is not one', () => {
     expect(UuidSchema.parse('7D0D3C53-7F6E-4F2A-9D43-3F1F8F6F0001')).toBe('7d0d3c53-7f6e-4f2a-9d43-3f1f8f6f0001')
     expect(UuidSchema.safeParse('7d0d3c53').success).toBe(false)
+  })
+})
+
+describe('a request whose account is deleted while it runs', () => {
+  /** The app, with every transaction opened by a request run after `before`. */
+  const appWith = (before: () => Promise<void>) => createApp({
+    ...h.deps,
+    db: new Proxy(h.deps.db, {
+      get(db, key) {
+        if (key === 'transaction') return async (...args: Parameters<Db['transaction']>) => { await before(); return db.transaction(...args) }
+        const value = Reflect.get(db, key, db) as unknown
+        return typeof value === 'function' ? value.bind(db) : value
+      },
+    }),
+  })
+  const send = async (app: ReturnType<typeof createApp>, token: string, method: string, path: string, body?: unknown) => {
+    const response = await app.request(path, {
+      method,
+      headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
+      body: body === undefined ? undefined : JSON.stringify(body),
+    })
+    return { status: response.status, body: await response.json() as unknown }
+  }
+
+  it('answers 401, as the next request would, in any module', async () => {
+    for (const [path, read] of [['/api/settings', 'settings'], ['/api/profile/details', 'facts']] as const) {
+      const user = await h.user()
+      const current = await h.request('GET', path, { token: user.token })
+      const write = { expectedRevision: 0, [read]: current.body[read] }
+      const answer = await send(appWith(() => deleteUser(h.db, user.id)), user.token, 'PUT', path, write)
+      expect(answer).toEqual({ status: 401, body: { error: { code: 'unauthenticated', message: 'Sign in to continue.' } } })
+      expect((await h.request('GET', path, { token: user.token })).status).toBe(401)
+    }
+  })
+
+  it('leaves any other foreign-key failure an internal error', async () => {
+    const user = await h.user()
+    const current = await h.request('GET', '/api/settings', { token: user.token })
+    const failing = appWith(async () => { throw new Error('insert failed', { cause: Object.assign(new Error('fk'), { code: '23503' }) }) })
+    const answer = await send(failing, user.token, 'PUT', '/api/settings', { expectedRevision: 0, settings: current.body.settings })
+    expect(answer).toEqual({ status: 500, body: { error: { code: 'internal_error', message: 'Something went wrong. Please try again.' } } })
   })
 })

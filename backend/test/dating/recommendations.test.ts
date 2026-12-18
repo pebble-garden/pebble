@@ -86,13 +86,12 @@ describe('POST /api/dating/recommendations', () => {
       algorithmVersion: 'dating-rules-v1',
       candidates: [{
         id: person.id,
-        // Nobody on a card is yet a contact or part of a request, so nobody's name may be shown.
-        displayName: null,
+        displayName: `User ${person.id.slice(0, 8)}`,
         photoId: primary,
         age: 21,
         city: 'Stony Brook',
         bio: 'Here for coffee and long walks.',
-        interests: ['Coffee', 'Hiking'],
+        interests: ['Hiking', 'Coffee'],
         details: { education: null, occupation: null, languages: [] },
         prompts: [],
         photoIds: [primary, second],

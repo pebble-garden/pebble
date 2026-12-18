@@ -14,11 +14,10 @@ import { discoveryAllowed, friendsDiscoveryOn, onboarded, profileReady } from '.
 import { friendsEligible, friendsPairAllowed } from '../rules/friends.js'
 import { hasSearchArea } from '../rules/location.js'
 import { holds, ref } from '../rules/sql.js'
-import type { CardContent } from './card-content.js'
 import { discoveryCards, scoringPool, type DiscoveryRules } from './discovery.js'
 import { friendsPreferences } from './schema.js'
 import { friendsConfig, rankFriendsPool, type FriendsSignals } from './scoring.js'
-import { holdSearchArea, requireUsableSearchArea, savedSearchArea } from './search-area.js'
+import { claimSearchArea, savedSearchArea } from './search-area.js'
 
 const setupRequired = () => conflict('friends_setup_required', 'Friends discovery requires an eligible adult profile and current search preferences. Review your profile and Friends preferences.')
 
@@ -47,12 +46,11 @@ export async function saveFriendsPreferences({ db, realtime }: Pick<Deps, 'db' |
     await lockUsers(tx, userId)
     const [current] = await tx.select({ revision: friendsPreferences.revision }).from(friendsPreferences).where(eq(friendsPreferences.userId, userId))
     checkRevision(current?.revision ?? 0, expectedRevision)
-    if (values.searchLocationId !== null) await holdSearchArea(tx, 'friends', userId, values.searchLocationId)
+    if (values.searchLocationId !== null) await claimSearchArea(tx, 'friends', userId, values.searchLocationId)
     await tx.insert(friendsPreferences).values({ userId, revision: 1, ...values }).onConflictDoUpdate({
       target: friendsPreferences.userId,
       set: { ...values, revision: sql`${friendsPreferences.revision} + 1`, updatedAt: sql`now()` },
     })
-    if (values.searchLocationId !== null) await requireUsableSearchArea(tx, 'friends', userId)
     await realtime.publish(tx, [userId], { event: 'changed' })
     return getFriendsPreferences(tx, userId)
   })
@@ -108,7 +106,7 @@ const friends: DiscoveryRules = { mode: 'friends', takesPart: friendsEligible, p
  * (`scoring.ts`), and the best of them become cards. Refused with 409 `friends_setup_required`
  * when the viewer does not take part in Friends.
  */
-export async function friendsRecommendations(db: Queryable, cardContent: CardContent, viewerId: string, request: FriendsRecommendationsRequest): Promise<FriendsRecommendations> {
+export async function friendsRecommendations(db: Queryable, viewerId: string, request: FriendsRecommendationsRequest): Promise<FriendsRecommendations> {
   const g = alias(friendsPreferences, 'pool_goals')
   const pool = await scoringPool<Pick<FriendsSignals, 'goals'>>(db, friends, {
     viewerId,
@@ -119,7 +117,7 @@ export async function friendsRecommendations(db: Queryable, cardContent: CardCon
   if (!pool) throw setupRequired()
   const rankedIds = rankFriendsPool(pool.viewer, pool.candidates).slice(0, friendsConfig.maxProjectionCandidates).map(candidate => candidate.id)
   return {
-    candidates: await discoveryCards(db, friends, cardContent, { viewerId, rankedIds, limit: request.limit }),
+    candidates: await discoveryCards(db, friends, { viewerId, rankedIds, limit: request.limit }),
     algorithmVersion: friendsConfig.version,
   }
 }
