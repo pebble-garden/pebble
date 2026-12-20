@@ -43,6 +43,9 @@ jobs:
         run: pnpm --filter @pebble/backend db:check
       - name: Frontend unit tests
         run: pnpm test
+      - name: Restore synthetic PostGIS archives and reject a corrupt dump
+        if: runner.environment == 'github-hosted'
+        run: bash deploy/lxc/backup/test.sh
       - name: Start Postgres
         run: docker compose up -d --wait db
       - name: Backend integration tests
