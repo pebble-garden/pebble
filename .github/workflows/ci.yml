@@ -65,7 +65,7 @@ jobs:
         run: |
           set -euo pipefail
           verify() {
-            local url="https://$1.captnuu.online"
+            local url="https://$1.garden"
             local opts=(-fsS --max-time 8)
             [[ "$(curl "${opts[@]}" "$url/dev-revision.txt?run=$GITHUB_RUN_ID")" == "$GITHUB_SHA" ]] &&
               curl "${opts[@]}" "$url/api/ready" | jq -e '.status == "ok"' >/dev/null &&

@@ -89,8 +89,8 @@ END
 SQL
 chmod 755 init.sh
 stage=dev
-mobile=dev.mobile.pebble.captnuu.online
-web=dev.pebble.captnuu.online
+mobile=dev.mobile.pebble.garden
+web=dev.pebble.garden
 port=18080
 if [[ ! -e $stage.env ]]; then
   cat > "$stage.env" <<ENV

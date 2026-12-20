@@ -4,8 +4,8 @@ Run setup.sh as root inside a dedicated Debian LXC with Git, OpenSSL, curl and D
 
 | HTTPS host | Local HTTP upstream |
 |---|---|
-| dev.mobile.pebble.captnuu.online | 127.0.0.1:18081 |
-| dev.pebble.captnuu.online | 127.0.0.1:18080 |
+| dev.mobile.pebble.garden | 127.0.0.1:18081 |
+| dev.pebble.garden | 127.0.0.1:18080 |
 
 Caddy terminates TLS on Oracle. Only the two nginx ports go through the tunnel. Loopback inside an ordinary container points to that container. Forward the original Host, HTTPS scheme and WebSocket upgrades. Verify the proxy count following docs/DEPLOY.md and set HOPS in each env file before routing users. Keep Mailpit (18082) private. Dev captures email, including password reset links. Local SSH users can access loopback. Keep developer shells and Docker access off this guest before introducing sensitive data. Use a separate dev guest for shared shell access.
 
