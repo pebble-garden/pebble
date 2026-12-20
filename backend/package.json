@@ -4,16 +4,16 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "tsx watch --env-file-if-exists=../.env src/main.ts",
+    "dev": "tsx watch --env-file=../.env src/main.ts",
     "start": "node dist/backend/src/main.js",
     "build": "rm -rf dist && tsc -p tsconfig.build.json && mkdir -p dist/backend/migrations && cp migrations/*.sql dist/backend/migrations/",
     "typecheck": "tsc --noEmit",
-    "migrate": "tsx --env-file-if-exists=../.env src/db/migrate-cli.ts",
+    "migrate": "tsx --env-file=../.env src/db/migrate-cli.ts",
     "db:generate": "tsx scripts/migrations.ts generate",
     "db:custom": "tsx scripts/migrations.ts custom",
     "db:check": "tsx scripts/migrations.ts check",
     "import:legacy": "tsx tools/legacy-import/cli.ts",
-    "seed:dev": "tsx --env-file-if-exists=../.env tools/dev-seed/cli.ts",
+    "seed:dev": "tsx --env-file=../.env tools/dev-seed/cli.ts",
     "test": "vitest run"
   },
   "dependencies": {
