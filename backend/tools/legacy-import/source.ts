@@ -1,4 +1,5 @@
 import pg from 'pg'
+import { countsRequestsFromConnections, hasBigintMessages, readBigintMessages, readRequestsFromConnections } from './bigint-messages.js'
 
 // Reads the old Supabase database. Everything is read in one `repeatable read`, `read only`
 // transaction, so the whole import sees one snapshot and cannot write to it.
@@ -218,6 +219,8 @@ export interface Snapshot {
   connections: OldConnection[]
   relationshipModes: OldRelationshipMode[]
   requestLog: OldRequestLog[]
+  // Where `requestLog` was read from: the log, or the connections where the log is stale.
+  requestLogFrom: string
   conversations: OldConversation[]
   participants: OldParticipant[]
   messages: OldMessage[]
@@ -319,6 +322,14 @@ async function readSnapshot(client: pg.Client): Promise<Snapshot> {
     dropped.set(table, present ? (await all<{ n: number }>(`select count(*) as n from ${table}`))[0]!.n : null)
   }
 
+  const bigintMessages = await hasBigintMessages(client)
+    ? await readBigintMessages(client)
+    : {
+        conversations: await all<OldConversation>('select id, kind, source_key, last_seq, created_at from public.conversations order by id'),
+        participants: await all<OldParticipant>('select conversation_id, user_id, last_read_seq from public.conversation_participants order by conversation_id, user_id'),
+        messages: await all<OldMessage>('select id, conversation_id, seq, sender_id, body, created_at, client_request_id from public.messages order by conversation_id, seq'),
+      }
+
   return {
     now,
     dropped,
@@ -358,10 +369,10 @@ async function readSnapshot(client: pg.Client): Promise<Snapshot> {
       ) b
       order by c.id`),
     relationshipModes: await all('select user_a, user_b, connection_id from social_private.relationship_modes order by user_a, user_b'),
-    requestLog: await all('select initiated_by, created_at from public.connection_request_log order by created_at, initiated_by'),
-    conversations: await all('select id, kind, source_key, last_seq, created_at from public.conversations order by id'),
-    participants: await all('select conversation_id, user_id, last_read_seq from public.conversation_participants order by conversation_id, user_id'),
-    messages: await all('select id, conversation_id, seq, sender_id, body, created_at, client_request_id from public.messages order by conversation_id, seq'),
+    ...(await countsRequestsFromConnections(client)
+      ? { requestLog: await readRequestsFromConnections(client), requestLogFrom: 'public.connections (the log is stale)' }
+      : { requestLog: await all<OldRequestLog>('select initiated_by, created_at from public.connection_request_log order by created_at, initiated_by'), requestLogFrom: 'public.connection_request_log' }),
+    ...bigintMessages,
     locationRefs: await all(`
       select r.mode, r.id, r.user_id, r.source, r.area_label, r.latitude, r.longitude, r.usable,
         a.method, a.actor_id, a.issued_at, a.expires_at, s.origin as map_origin,

@@ -544,7 +544,7 @@ export function mapSnapshot(old: Snapshot, report: Report): { plan: Plan, expect
     }
   }
   {
-    const step = report.step('public.connection_request_log', 'sent_connection_requests')
+    const step = report.step(old.requestLogFrom, 'sent_connection_requests')
     const since = now.getTime() - 24 * 60 * 60 * 1000
     for (const entry of old.requestLog) {
       step.read()

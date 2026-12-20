@@ -7,7 +7,8 @@ import { importLegacy } from '../../tools/legacy-import/import.js'
 import { ADMIN_URL, TEST_DB_NAME, testDatabaseUrl } from '../db-url.js'
 
 // A database with the old schema (`old-schema.sql`), built afresh for each test file and emptied
-// before each test, and builders for the old rows the import reads.
+// before each test, and builders for the old rows the import reads. The `production` variant
+// replaces the tables production holds differently (`old-schema-production.sql`).
 
 const NAME = `${TEST_DB_NAME}_legacy`
 const SCHEMAS = ['auth', 'public', 'photo_private', 'garden_private', 'usage_private', 'safety_private', 'social_private', 'matching_private', 'location_private', 'ingestion_private']
@@ -29,7 +30,7 @@ export function oldJpeg(options: { width?: number, height?: number, progressive?
   return sharp({ create: { width, height, channels: 3, background: { r: red, g: 120, b: 80 } } }).jpeg({ quality: 80, progressive }).toBuffer()
 }
 
-export function createLegacy() {
+export function createLegacy(options: { variant?: 'migrations' | 'production' } = {}) {
   let client: pg.Client
   let tables: string[] = []
 
@@ -45,6 +46,7 @@ export function createLegacy() {
     await client.connect()
     await client.query(`drop schema if exists ${SCHEMAS.join(', ')} cascade; create schema public`)
     await client.query(await readFile(new URL('./old-schema.sql', import.meta.url), 'utf8'))
+    if (options.variant === 'production') await client.query(await readFile(new URL('./old-schema-production.sql', import.meta.url), 'utf8'))
     const { rows } = await client.query<{ name: string }>(
       "select format('%I.%I', schemaname, tablename) as name from pg_tables where schemaname = any($1)", [SCHEMAS])
     tables = rows.map(row => row.name)
