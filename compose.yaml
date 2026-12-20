@@ -1,0 +1,84 @@
+# Local development and CI. Production runs the images built here from the stacks in deploy/.
+#
+#   docker compose up -d --wait                  db and mail (what `pnpm dev` starts)
+#   docker compose --profile app up -d --wait    plus the built api and web images
+#
+# Every host port and credential has a default matching .env.example, so the file also works
+# without a .env (CI).
+name: pebble
+
+services:
+  db:
+    image: docker.io/postgis/postgis:17-3.5
+    environment:
+      POSTGRES_USER: pebble
+      POSTGRES_PASSWORD: pebble
+      POSTGRES_DB: pebble
+    ports:
+      - 127.0.0.1:${DB_PORT:-54329}:5432
+    volumes:
+      - db:/var/lib/postgresql/data
+    healthcheck:
+      # -h forces TCP: the socket is up during the image's init phase, before the real start.
+      test: [CMD, pg_isready, -U, pebble, -d, pebble, -h, 127.0.0.1]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  # Catches outgoing mail in development. UI: http://127.0.0.1:8025
+  mail:
+    image: docker.io/axllent/mailpit:v1.35.1
+    ports:
+      - 127.0.0.1:${MAIL_SMTP_PORT:-1025}:1025
+      - 127.0.0.1:${MAIL_UI_PORT:-8025}:8025
+
+  api:
+    profiles: [app]
+    image: ${API_IMAGE:-pebble-api}
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    env_file:
+      - path: .env
+        required: false
+    # After .env, so the container reaches its neighbours by service name.
+    environment:
+      NODE_ENV: production
+      PORT: 3001
+      DATABASE_URL: postgres://pebble:pebble@db:5432/pebble
+      SMTP_URL: smtp://mail:1025
+      # The app as `web` serves it below, instead of the Vite dev servers .env points at.
+      APP_URL: http://127.0.0.1:${APP_PORT:-8082}
+      CORS_ORIGINS: http://127.0.0.1:${WEB_PORT:-8080},https://localhost
+      # nginx (`web`) is the one proxy in front.
+      TRUST_PROXY_HOPS: 1
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:3001/api/health]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      db: { condition: service_healthy }
+
+  web:
+    profiles: [app]
+    image: ${WEB_IMAGE:-pebble-web}
+    build:
+      context: .
+      dockerfile: frontend/Dockerfile
+      args:
+        VITE_MAP_STYLE_URL: ${VITE_MAP_STYLE_URL:-}
+    ports:
+      # The public site and the signed-in app.
+      - 127.0.0.1:${WEB_PORT:-8080}:8080
+      - 127.0.0.1:${APP_PORT:-8082}:8081
+    healthcheck:
+      test: [CMD, wget, -q, -O, /dev/null, http://127.0.0.1:8080/healthz]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    depends_on:
+      api: { condition: service_healthy }
+
+volumes:
+  db:

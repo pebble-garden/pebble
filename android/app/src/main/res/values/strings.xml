@@ -1,5 +1,0 @@
-<?xml version='1.0' encoding='utf-8'?>
-<resources>
-    <!-- app_name, title_activity_main and custom_url_scheme come from the product flavour in app/build.gradle. -->
-    <string name="package_name">garden.pebble.android</string>
-</resources>

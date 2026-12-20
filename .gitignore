@@ -1,46 +1,27 @@
 node_modules/
-# Local Android SDK, Java, emulator data, and build caches.
+dist/
+*.tsbuildinfo
+.vite/
+*.log
+
+# Environment and secrets
+.env
+.env.*
+!.env.example
+*.local
+
+# Android build output and signing material
 /.android-build/
 /Pebble-APKs/
-# Local Cloud CLI and authentication state (never commit credentials).
-/.gcloud-local/
 /.android-signing/
 *.jks
 *.keystore
-dist/
-.env
-.env.*
-env.*
-!.env.example
-*.local
-.vite/
-*.tsbuildinfo
-playwright-report/
-test-results/
+
+# Tool state
+.idea/
+.direnv/
 .agents/
 .playwright-mcp/
-worktree/
-.firebase/
-firebase-debug*.log
-# Generated runtime and test logs stay local.
-*.log
-qa/**/log-*.txt
-gha-creds-*.json
-hosting/deployment/
-firebase.deploy.json
-# QA browser helper caches local sign-in tokens here.
-qa/.sessions/
-# QA screenshots stay local; reports reference them by path.
-qa/**/*.png
-# Generated QA run snapshots stay local.
-qa/runs/**/*.json
-# Per-worktree Supabase stack identity.
-/.pebble/
-# Local event-picks QA tests.
-/tests/browser/event-picks.spec.ts
-/tests/integration/sql/event-picks.sql
-/tests/unit/event-message-link.test.ts
-/tests/unit/event-picks-api.test.ts
-/tests/unit/event-picks-scoring.test.ts
-/tests/unit/event-picks-state.test.ts
-/tests/unit/event-read-limits.test.ts
+/qa/
+test-results/
+playwright-report/

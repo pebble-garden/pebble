@@ -1,58 +1,90 @@
-# Android production release
+# Building the Android app
 
-The first direct-download APK uses package `garden.pebble.android`. Keep its signing
-identity for future updates. Play submission is a separate run: decide Play App
-Signing import/enrollment so direct-download and Play-installed signing continuity
-is deliberate. Do not create a new signing key for each build.
+The Android app is the mobile web bundle (`frontend/vite.mobile.config.ts`) inside a Capacitor
+shell (`frontend/android/`). No script wraps the build: it is the three steps below, run from the
+repository root inside the Nix shell (`direnv exec . …`), plus a JDK 21 and an Android SDK with
+platform 36 for Gradle (`JAVA_HOME`, `ANDROID_HOME`). Neither comes from the flake.
 
-Private material is in ignored `.android-signing/`: `pebble-release.jks` and
-`release.json` (credentials). Both are owner-only; back them up together to an
-encrypted, access-controlled offline/password-manager location. Do not upload them
-to a GitHub release, issue, repository, APK directory or chat. Losing the signing
-key can prevent updating existing direct-download installations. No off-device
-backup is created by this build process.
+## Flavours
 
-Prerequisites: the `production` entry of `shared/targets.json` (the script refuses
-while its `androidMapsKey` is null), `.android-build/` JDK/SDK, and the private
-signing files. Run from the project root:
+`frontend/android/app/build.gradle` builds two flavours from the same code:
 
-```sh
-PEBBLE_VERSION_CODE=1 PEBBLE_VERSION_NAME=1.0.0 node scripts/build-android-release.mjs
-```
+| Flavour | Application id | Name | Google sign-in returns to |
+|---|---|---|---|
+| `production` (default) | `garden.pebble.android` | Pebble | `garden.pebble.android://google` |
+| `sandbox` | `garden.pebble.android.dev` | Pebble Dev | `garden.pebble.android.dev://google` |
 
-## Production and sandbox flavours
+They install side by side. The manifest registers the application id as the app's URL scheme, so
+each build receives only its own Google sign-ins. Which API an APK talks to is decided when the
+web bundle is built, not by the flavour.
 
-`android/app/build.gradle` has two product flavours built from the same code:
+## Steps
 
-| Flavour | Package | Name | URL scheme | Endpoints from |
-|---|---|---|---|---|
-| `production` (default) | `garden.pebble.android` | Pebble | `com.cse416.meetpeople` | `production` in `shared/targets.json` |
-| `sandbox` | `garden.pebble.android.dev` | Pebble Dev | `com.cse416.meetpeople.dev` | `sandbox` in `shared/targets.json` |
+1. **Build the web bundle** for the API the app will use. The mobile config reads no `.env`, so
+   every value is passed on the command line:
 
-Different packages install side by side. Each environment's API URL, Supabase URL,
-publishable key, URL scheme and Maps key come from its entry in `shared/targets.json`;
-no env file is involved. Build a sandbox release with:
+   ```sh
+   VITE_API_BASE_URL=https://pebble.example pnpm --filter @pebble/frontend build:mobile
+   ```
 
-```sh
-PEBBLE_ENVIRONMENT=sandbox PEBBLE_VERSION_CODE=1 PEBBLE_VERSION_NAME=1.0.0 node scripts/build-android-release.mjs
-```
+   `VITE_API_BASE_URL` is the origin of the API, which is also the web app's origin. Optional:
+   `VITE_MAP_STYLE_URL` (the area picker's map style).
 
-Outputs are named `Pebble-<environment>-<version>-<code>`. The script sets `VITE_APP_SCHEME`
-to match the flavour and rejects a bundle containing the other environment's Supabase URL.
-`pnpm android --target sandbox|production` bundles the matching values and URL scheme.
-Android Studio Run defaults to `productionDebug`; pick `sandboxDebug` in Build Variants for
-Pebble Dev so the package matches the sandbox scheme. `android/app/google-services.json`
-holds Firebase clients for both packages.
+2. **Copy it into the Android project:**
 
-Increment versionCode for every published update; never overwrite a delivered
-release. The script outputs a signed APK and AAB plus checksums/source metadata in
-ignored `Pebble-APKs/`. The AAB is not uploaded anywhere. Only public frontend
-settings reach Vite; signing passwords enter only the Gradle child environment.
-Checks reject private env/key files, any `.env` secret found in the APK, the other
-environment's Supabase URL, missing settings and debuggable APKs. Test installation and all real
-service flows before publishing; these checks alone do not certify release readiness.
+   ```sh
+   pnpm --filter @pebble/frontend exec cap sync android
+   ```
 
-System Android backup is disabled to avoid backing up private WebView sessions.
-Existing debug APK installations use a different certificate and cannot be updated
-in place by this release identity. Explicit uninstall loses local app data; do not
-uninstall anyone's app automatically. Server-owned account data is separate.
+   Set `CAP_CLEARTEXT=1` for this step only when the APK must reach a plain-HTTP API, such as
+   one on the emulator's host at `http://10.0.2.2:3001`. Never for a release.
+
+3. **Run Gradle** in `frontend/android`:
+
+   ```sh
+   ./gradlew assembleSandboxDebug          # or assembleProductionDebug
+   ```
+
+   A release needs its version and the signing key in the environment, and Gradle refuses a
+   release task without all of them:
+
+   ```sh
+   PEBBLE_VERSION_CODE=2 PEBBLE_VERSION_NAME=1.1.0 \
+   PEBBLE_KEYSTORE_PATH=… PEBBLE_KEYSTORE_PASSWORD=… PEBBLE_KEY_ALIAS=… PEBBLE_KEY_PASSWORD=… \
+   ./gradlew assembleProductionRelease bundleProductionRelease
+   ```
+
+   The APK and the AAB land in `frontend/android/app/build/outputs/`. Release builds are not
+   debuggable.
+
+Increase `PEBBLE_VERSION_CODE` for every published update; never overwrite a delivered release.
+
+## What the API must allow
+
+- `CORS_ORIGINS` includes `https://localhost`, the WebView's origin.
+- Google sign-in in the app uses the API's web OAuth client: no Android client is needed in the
+  Google console. The browser starts the flow at `VITE_API_BASE_URL` and Google returns to
+  `<APP_URL>/api/auth/callback/google`, so both must be the same origin.
+
+## Push and Firebase
+
+`frontend/android/app/google-services.json` holds the Firebase clients for both application ids.
+Gradle applies the Google services plugin because the file exists, and push registration
+(`@capacitor/push-notifications`) needs it. The API sends with the service account in
+`FCM_SERVICE_ACCOUNT_JSON`, which must belong to the same Firebase project.
+
+## Signing key
+
+The first direct-download APK used package `garden.pebble.android`. Keep its signing identity for
+every later update: an APK signed with another key cannot update an installed one, and the
+only way out is an uninstall that loses the app's local data. Do not create a new key per build.
+Play submission is a separate decision: choose Play App Signing import or enrollment so that
+direct-download and Play-installed signing stay continuous on purpose.
+
+Keep the keystore and its passwords in the ignored `.android-signing/`, and back them up together
+to an encrypted, access-controlled offline or password-manager location. Never put them in a
+GitHub release, an issue, the repository, an APK folder or a chat. Losing the key can make
+existing installations impossible to update.
+
+System Android backup is disabled (`android:allowBackup="false"`) so the app's session token is
+not copied off the device.

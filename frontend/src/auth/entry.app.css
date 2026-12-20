@@ -1,0 +1,20 @@
+/* Signed-out and first-run screens, plus the small standalone pages. */
+:root body:has(.auth-page), :root body:has(main.onboarding) { background: linear-gradient(180deg, #e3eeea 0, #f6efe6 340px, var(--cream) 100%) fixed; }
+:root .auth-page, :root main.onboarding { background: transparent; }
+:root .auth-centered-logo { flex-direction: column; margin-bottom: 20px; }
+:root .auth-centered-logo::before { content: ''; width: 184px; height: 130px; margin-bottom: 4px; background: url('/pebble/square-garden-cutout.png') center / contain no-repeat; image-rendering: pixelated; filter: drop-shadow(0 16px 14px #2a39301f); }
+@media (max-height: 780px) { :root .auth-centered-logo::before { display: none; } }
+:root .auth-form-wrap h1 { margin-bottom: 10px; text-align: center; font-size: 28px; font-weight: 800; }
+:root .auth-form-wrap .auth-introduction { margin: 0 0 6px; text-align: center; font-size: 15px; }
+:root .auth-form-wrap h1 + form { margin-top: 18px; }
+:root .auth-form-wrap :is(.auth-submit, .auth-google) { min-height: 52px; border-radius: var(--pill); font-size: 15px; font-weight: 700; }
+:root .auth-form-wrap .auth-google { background: var(--surface); box-shadow: var(--shadow-card); border: 0; }
+:root .auth-account-link { font-size: 14px; font-weight: 600; color: var(--green); }
+:root main.onboarding > h1 { font-size: 30px; font-weight: 800; }
+:root main.onboarding .btn { min-height: 52px; }
+
+:root main.auth-screen { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; width: 100%; max-width: 420px; min-height: 100dvh; margin: 0 auto; padding: 32px 24px; text-align: center; }
+:root main.auth-screen h1 { margin: 12px 0 8px; font-size: 28px; line-height: 1.2; letter-spacing: -.8px; }
+:root main.auth-screen > .btn { width: 100%; margin: 0; }
+:root main.auth-screen > a:last-child { display: inline-flex; align-items: center; justify-content: center; min-height: 48px; min-width: 120px; font-weight: 700; color: var(--green); }
+:root main .card.blank { display: grid; justify-items: center; gap: 12px; margin-top: 18dvh; padding: 32px 24px; background-image: url('/pebble/pebble.png'); background-repeat: no-repeat; background-position: center 24px; background-size: 96px; padding-top: 120px; }

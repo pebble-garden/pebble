@@ -1,0 +1,65 @@
+name: Deploy
+
+# Makes a published commit the current release (deploy/release.sh): it hands the release to one
+# homelab machine over SSH, and the machines then bring themselves to it, one at a time, a
+# sleeping machine when it wakes. CI calls this after it has pushed the images of a merge to
+# main. To roll back, run it by hand with the SHA of an earlier release:
+#
+#   gh workflow run deploy.yml -f sha=<full commit sha>
+on:
+  workflow_call:
+    inputs:
+      sha:
+        description: Commit whose images to deploy
+        type: string
+        required: true
+  workflow_dispatch:
+    inputs:
+      sha:
+        description: Full SHA of a commit on main whose images CI has published
+        type: string
+        required: true
+
+jobs:
+  release:
+    runs-on: self-hosted
+    # deploy/release.sh waits up to 30 minutes for the machines.
+    timeout-minutes: 35
+    # Holds the node list and the SSH credentials. Required reviewers on the environment turn
+    # every deploy into an approval.
+    environment: production
+    # One release at a time: a second one waits for the first instead of interleaving with it.
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The release script and node Compose file of the release itself, so a rollback
+          # restores them along with the images.
+          ref: ${{ inputs.sha }}
+      - name: Release
+        env:
+          SHA: ${{ inputs.sha }}
+          IMAGE_REPOSITORY: ghcr.io/${{ github.repository_owner }}
+          DEPLOY_NODES: ${{ vars.DEPLOY_NODES }}
+          SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ vars.DEPLOY_SSH_KNOWN_HOSTS }}
+          SSH_CONFIG: ${{ vars.DEPLOY_SSH_CONFIG }}
+        run: |
+          # The runner empties RUNNER_TEMP when the job ends, key included.
+          ssh_dir=$RUNNER_TEMP/deploy-ssh
+          install -d -m 700 "$ssh_dir"
+          (umask 077 && printf '%s\n' "$SSH_KEY" > "$ssh_dir/key")
+          printf '%s\n' "$SSH_KNOWN_HOSTS" > "$ssh_dir/known_hosts"
+          # ssh takes the first value it finds for an option, so DEPLOY_SSH_CONFIG (ports,
+          # users, a jump host) goes before the defaults for every host.
+          {
+            printf '%s\n' "$SSH_CONFIG"
+            echo 'Host *'
+            echo "  IdentityFile $ssh_dir/key"
+            echo '  IdentitiesOnly yes'
+            echo "  UserKnownHostsFile $ssh_dir/known_hosts"
+            echo '  StrictHostKeyChecking yes'
+          } > "$ssh_dir/config"
+          DEPLOY_SSH_CONFIG=$ssh_dir/config deploy/release.sh "$SHA"

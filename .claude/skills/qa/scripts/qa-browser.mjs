@@ -1,4 +1,4 @@
-// Browser helper for QA agents. Drives the running local app with Playwright as a seeded user.
+// Browser helper for QA agents. Drives the running local app with Playwright as a QA user.
 //
 // Command line (quick look at one page):
 //   node qa-browser.mjs look <user|guest> <path> [WIDTHxHEIGHT] [screenshot.png]
@@ -7,71 +7,73 @@
 //   console errors, page errors, failed requests and 5xx responses.
 //
 // Library (multi-step checks): write a small .mjs script in your run's scratch folder:
-//   import { openAs, latestEmailLinks } from '/abs/path/.claude/skills/qa/scripts/qa-browser.mjs'
+//   import { openAs, createUser, latestEmailLinks } from '/abs/path/.claude/skills/qa/scripts/qa-browser.mjs'
 //   const { page, problems, shot, close } = await openAs('alice', { width: 390, height: 844 })
 //   await page.goto('/messages'); ...; await shot('qa/runs/<run>/screenshots/x.png'); console.log(problems); await close()
 //
-// Seeded users all use password "password123" and have finished onboarding. Sign-in here uses the
-// password grant directly and caches tokens in qa/.sessions/, so it never touches the
-// rate-limited /api/auth/email endpoint (10 attempts per IP per 10 minutes).
+// The database has no seed. `createUser('alice')` registers alice@example.com with password
+// "password123" (or QA_PASSWORD), confirms the address through Mailpit and finishes onboarding;
+// it does nothing for a user who already exists. `openAs` signs in through the API, which allows
+// 30 password sign-ins per 5 minutes per address, so reuse a page rather than signing in per step.
+//
+// Playwright: `playwright-core` is not a dependency of the repo. Install it once under the ignored
+// qa/ folder: `mkdir -p qa/.tools && echo '{"private":true}' > qa/.tools/package.json &&
+// pnpm add --dir qa/.tools --ignore-workspace playwright-core`. Chromium is PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH,
+// or `chromium` on PATH.
+import { execFileSync } from 'node:child_process'
 import { createRequire } from 'node:module'
-import { existsSync, mkdirSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { homedir } from 'node:os'
+import { mkdirSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
-import { requireStack, stackKeys } from '../../../../scripts/lib/stack.mjs'
 import { fileURLToPath } from 'node:url'
 
 const project = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
-const require = createRequire(join(project, 'package.json'))
-const { chromium } = require('@playwright/test')
-const stack = requireStack(project, {})
-const keys = stackKeys(stack)
-export const BASE = process.env.QA_BASE_URL ?? 'http://127.0.0.1:3000'
-const SUPABASE = keys.apiUrl
-const STORAGE_KEY = `sb-${new URL(SUPABASE).hostname.split('.')[0]}-auth-token`
-const MAIL = `http://127.0.0.1:${stack.ports.mail}`
-const SESSIONS = join(project, 'qa/.sessions')
+const { chromium } = createRequire(join(project, 'qa/.tools/package.json'))('playwright-core')
+// The signed-in app (the mobile entry), with the API under /api.
+export const BASE = process.env.QA_BASE_URL ?? 'http://127.0.0.1:3002'
+const MAIL = process.env.QA_MAIL_URL ?? 'http://127.0.0.1:8025'
+const PASSWORD = process.env.QA_PASSWORD ?? 'password123'
+const emailOf = user => user.includes('@') ? user : `${user}@example.com`
 
-// Playwright 1.63 expects a Chromium build that may not be downloaded; use the newest cached one.
 function chromiumPath() {
   if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
-  const cache = join(homedir(), '.cache/ms-playwright')
-  const builds = existsSync(cache) ? readdirSync(cache).filter(name => /^chromium-\d+$/.test(name)).sort((a, b) => Number(b.split('-')[1]) - Number(a.split('-')[1])) : []
-  for (const build of builds) {
-    const path = join(cache, build, 'chrome-linux64/chrome')
-    if (existsSync(path)) return path
-  }
-  return undefined
+  try { return execFileSync('which', ['chromium'], { encoding: 'utf8' }).trim() } catch { return undefined }
 }
 
-async function session(user) {
-  mkdirSync(SESSIONS, { recursive: true })
-  const file = join(SESSIONS, `${user}.json`)
-  if (existsSync(file)) {
-    const saved = JSON.parse(readFileSync(file, 'utf8'))
-    if (saved.expires_at * 1000 - Date.now() > 5 * 60_000) return saved
-  }
-  const email = user.includes('@') ? user : `${user}@example.com`
-  const response = await fetch(`${SUPABASE}/auth/v1/token?grant_type=password`, {
-    method: 'POST', headers: { apikey: keys.publishableKey, 'Content-Type': 'application/json' },
-    body: JSON.stringify({ email, password: process.env.QA_PASSWORD ?? 'password123' }),
-  })
-  const data = await response.json()
-  if (!response.ok) throw new Error(`Could not sign in ${email}: ${JSON.stringify(data)}`)
-  writeFileSync(file, JSON.stringify(data))
-  return data
+async function api(path, init = {}) {
+  const response = await fetch(`${BASE}${path}`, { ...init, headers: { 'Content-Type': 'application/json', Origin: BASE, ...init.headers } })
+  return { response, body: await response.json().catch(() => null) }
 }
 
-// user: a seeded name ("alice"), a full email, or "guest" for signed out.
+// Registers, confirms and onboards a QA user unless they can already sign in.
+export async function createUser(user, { displayName = user[0].toUpperCase() + user.slice(1), birthdate = '2000-01-15' } = {}) {
+  const email = emailOf(user)
+  const signIn = await api('/api/auth/sign-in/email', { method: 'POST', body: JSON.stringify({ email, password: PASSWORD }) })
+  if (signIn.response.ok) return
+  const since = new Date()
+  const signUp = await api('/api/auth/sign-up/email', { method: 'POST', body: JSON.stringify({ email, password: PASSWORD, name: '' }) })
+  if (!signUp.response.ok) throw new Error(`Could not register ${email}: ${JSON.stringify(signUp.body)}`)
+  let link
+  for (let tries = 0; !link && tries < 20; tries++) {
+    link = (await latestEmailLinks(email, since)).find(href => href.includes('/auth/confirm'))
+    if (!link) await new Promise(done => setTimeout(done, 500))
+  }
+  if (!link) throw new Error(`No confirmation mail for ${email} in Mailpit`)
+  const token = new URL(link).searchParams.get('token')
+  const confirm = await fetch(`${BASE}/api/auth/verify-email?${new URLSearchParams({ token })}`, { headers: { Origin: BASE } })
+  const cookie = confirm.headers.getSetCookie().map(value => value.split(';')[0]).join('; ')
+  const username = user.replace(/[^a-z0-9._]/gi, '_').slice(0, 30)
+  const onboarding = await api('/api/account/onboarding', { method: 'POST', headers: { Cookie: cookie }, body: JSON.stringify({ username, displayName, birthdate }) })
+  if (!onboarding.response.ok) throw new Error(`Could not onboard ${email}: ${JSON.stringify(onboarding.body)}`)
+}
+
+// user: a QA name ("alice"), a full email, or "guest" for signed out.
 export async function openAs(user, viewport = { width: 1280, height: 860 }) {
   const browser = await chromium.launch({ executablePath: chromiumPath() })
   const context = await browser.newContext({ viewport, baseURL: BASE })
   if (user !== 'guest') {
-    const value = JSON.stringify(await session(user))
-    // Seed the session once per tab, so testing "Log out" is not undone on the next navigation.
-    await context.addInitScript(([key, value]) => {
-      if (!sessionStorage.getItem('qa-seeded')) { localStorage.setItem(key, value); sessionStorage.setItem('qa-seeded', '1') }
-    }, [STORAGE_KEY, value])
+    // The session cookie lands in the browser context, as when the user signs in on the page.
+    const response = await context.request.post('/api/auth/sign-in/email', { data: { email: emailOf(user), password: PASSWORD }, headers: { Origin: BASE } })
+    if (!response.ok()) throw new Error(`Could not sign in ${emailOf(user)}: ${await response.text()}`)
   }
   const page = await context.newPage()
   const problems = []
@@ -101,7 +103,7 @@ if (process.argv[2] === 'look') {
   try {
     await page.goto(path)
     await page.waitForLoadState('networkidle', { timeout: 10_000 }).catch(() => {})
-    // Polling pages never go fully idle; give data loads a moment before reading the page.
+    // The messaging socket keeps the page from going fully idle; give data loads a moment.
     await page.waitForTimeout(1500)
     console.log(`URL: ${page.url()}  (${width}x${height}, ${user})`)
     console.log(`Horizontal overflow: ${await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)}`)

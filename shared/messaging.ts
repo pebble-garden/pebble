@@ -1,45 +1,63 @@
 import { z } from 'zod'
+import { PersonSchema, RequestIdSchema, TimestampSchema, UuidSchema, pageSchema } from './api.js'
 import { RelationshipModeSchema } from './connections.js'
+import { storedText } from './text.js'
 
 export const MESSAGE_MAX_LENGTH = 2000
-const seq = z.number().int().nonnegative()
-export const ParticipantSchema = z.object({
-  id: z.string().uuid(), display_name: z.string(),
-  // https only; render with no referrer.
-  avatar_url: z.string().nullable(),
-  last_read_seq: seq,
-})
+
+/** An inbox row stops counting unread messages here. */
+export const UNREAD_COUNT_CAP = 99
+
+/**
+ * A position in a conversation. Messages are numbered 1, 2, 3, … without gaps, and a read
+ * position of 0 means nothing has been read.
+ */
+const SeqSchema = z.number().int().nonnegative().safe()
+const CountSchema = z.number().int().nonnegative().safe()
+
 export const MessageSchema = z.object({
-  id: z.string().uuid(), conversation_id: z.string().uuid(), seq,
-  // Null once the sender has deleted their account.
-  sender_id: z.string().uuid().nullable(),
-  body: z.string(), created_at: z.string(),
+  id: UuidSchema,
+  conversationId: UuidSchema,
+  seq: SeqSchema,
+  senderId: UuidSchema,
+  body: z.string(),
+  createdAt: TimestampSchema,
 })
-export const ConversationKindSchema = z.enum(['direct', 'event_group', 'friends_group'])
+
+/** The conversation between the signed-in user and one other person, as the user sees it. */
 export const ConversationSchema = z.object({
-  mode: RelationshipModeSchema.nullable().optional(),
-  id: z.string().uuid(), kind: ConversationKindSchema, created_at: z.string(),
-  participants: z.array(ParticipantSchema), latest_message: MessageSchema.nullable(), unread_count: seq,
+  id: UuidSchema,
+  // The other participant.
+  person: PersonSchema,
+  // Where the two met. Null for a connection made before modes were recorded.
+  mode: RelationshipModeSchema.nullable(),
+  createdAt: TimestampSchema,
+  latestMessage: MessageSchema.nullable(),
+  // Messages from the other person that the user has not read, counted up to `UNREAD_COUNT_CAP`.
+  unreadCount: CountSchema.max(UNREAD_COUNT_CAP),
+  // The newest message the user has read, and the newest the other person has read.
+  lastReadSeq: SeqSchema,
+  peerLastReadSeq: SeqSchema,
 })
-export const ConversationsSchema = z.object({ conversations: z.array(ConversationSchema), hasMore: z.boolean() })
-export const HistorySchema = z.object({
-  kind: ConversationKindSchema, canSend: z.boolean(),
-  messages: z.array(MessageSchema), participants: z.array(ParticipantSchema), nextCursor: seq.nullable(),
-})
-export const ConversationIdSchema = z.object({ conversationId: z.string().uuid() })
+export const ConversationPageSchema = pageSchema(ConversationSchema)
+
+/** A page of a conversation's messages, newest first. */
+export const MessagePageSchema = pageSchema(MessageSchema)
+
 export const SendMessageSchema = z.object({
-  body: z.string().trim().min(1).max(MESSAGE_MAX_LENGTH), clientRequestId: z.string().uuid(),
+  body: z.string().trim().pipe(storedText(MESSAGE_MAX_LENGTH).min(1)),
+  requestId: RequestIdSchema,
 }).strict()
-export const MarkReadSchema = z.object({ seq }).strict()
-export const TypingRequestSchema = z.object({ typing: z.boolean(), isGroup: z.boolean() }).strict()
-export const TypingResponseSchema = z.object({ ok: z.literal(true) }).strict()
-export const TypingEventSchema = z.object({
-  conversationId: z.uuid(), userId: z.uuid(), isGroup: z.boolean(), typing: z.boolean(),
-})
-export type TypingEvent = z.infer<typeof TypingEventSchema>
-export const ReadStateSchema = z.object({ lastReadSeq: seq })
-export const MessagingActivitySchema = z.object({ unreadConversations: seq, incomingRequests: seq })
+
+/** `seq` is the newest message the user has seen. */
+export const MarkReadSchema = z.object({ seq: SeqSchema }).strict()
+export const ReadStateSchema = z.object({ lastReadSeq: SeqSchema })
+
+export const TypingSchema = z.object({ typing: z.boolean() }).strict()
+
+/** What waits for the user in Messages. */
+export const MessagingActivitySchema = z.object({ unreadConversations: CountSchema, incomingRequests: CountSchema })
+
 export type Message = z.infer<typeof MessageSchema>
 export type Conversation = z.infer<typeof ConversationSchema>
-export type Participant = z.infer<typeof ParticipantSchema>
-export type History = z.infer<typeof HistorySchema>
+export type SendMessage = z.infer<typeof SendMessageSchema>

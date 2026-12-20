@@ -1,88 +1,106 @@
 name: CI
 
 on:
-  workflow_call:
+  push:
+    branches: [main, rebuild]
+  pull_request:
 
-permissions:
-  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  # A newer commit replaces the run of a branch or pull request. A run on main is left to
+  # finish, because it ends in a deploy.
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
-  quick:
-    name: Static, unit and container checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm verify
-      - uses: docker/setup-buildx-action@v4
-      - name: Validate API image
-        uses: docker/build-push-action@v7
-        with:
-          context: .
-          cache-from: type=gha,scope=api
-          cache-to: type=gha,scope=api,mode=max
-
-  browser:
-    name: Source browser journeys
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:browser --workers=4
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: source-browser-results
-          path: |
-            test-results/
-            playwright-report/
-          retention-days: 7
-
-  integration:
-    name: Database and built browser checks
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    steps:
-      - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm test:integration
-      - uses: actions/upload-artifact@v7
-        if: failure()
-        with:
-          name: integration-results
-          path: |
-            test-results/
-            playwright-report/
-          retention-days: 7
-
   check:
-    # Preserve the branch-protection context: Checks / CI.
-    name: CI
-    needs: [quick, browser, integration]
-    if: always()
-    runs-on: ubuntu-latest
-    timeout-minutes: 1
+    runs-on: self-hosted
+    timeout-minutes: 30
+    env:
+      # The runner is a shared machine: use a Compose project, host ports and image tags of
+      # our own so a run never touches a development or production stack on the same host.
+      # The ports are fixed, so two runners on one host must not run this job at the same time.
+      COMPOSE_PROJECT_NAME: pebble-ci-${{ github.run_id }}
+      DB_PORT: 56329
+      API_IMAGE: pebble-api:ci
+      WEB_IMAGE: pebble-web:ci
+      TEST_DATABASE_ADMIN_URL: postgres://pebble:pebble@127.0.0.1:56329/pebble
     steps:
-      - name: Require every CI lane to pass
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - name: No unused frontend files, exports or dependencies
+        run: pnpm exec knip
+      - name: Schema and migrations are in sync
+        run: pnpm --filter @pebble/backend db:check
+      - name: Frontend unit tests
+        run: pnpm test
+      - name: Start Postgres
+        run: docker compose up -d --wait db
+      - name: Backend integration tests
+        run: pnpm test:backend
+      - name: Build the api and web images
+        run: docker compose --profile app build
+      - name: Remove the Compose project
+        if: always()
+        run: docker compose --profile app down --volumes --remove-orphans
+
+  # Once the repository variable DEPLOY_ENABLED is "true", every merge to main publishes the two
+  # images, tagged with the commit SHA, and deploys them. Until production is set up
+  # (docs/DEPLOY.md) the variable stays unset and a merge only runs the checks.
+  release:
+    needs: check
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
+    runs-on: self-hosted
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+    env:
+      # The images every homelab machine runs (deploy/release.sh writes these names into the
+      # release). The registry wants them lowercase, which the organisation's name is.
+      API_IMAGE: ghcr.io/${{ github.repository_owner }}/pebble-api:${{ github.sha }}
+      WEB_IMAGE: ghcr.io/${{ github.repository_owner }}/pebble-web:${{ github.sha }}
+      NODE_REPOSITORY: ghcr.io/${{ github.repository_owner }}/pebble-node
+      # VITE_* values are compiled into the web bundle (the build args in compose.yaml), so
+      # they are set here, as repository variables, and not on the machines. Changing one takes
+      # a new release.
+      VITE_MAP_STYLE_URL: ${{ vars.VITE_MAP_STYLE_URL }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Log in to the GitHub Container Registry
         env:
-          RESULTS: ${{ toJSON(needs) }}
-        run: node -e 'const jobs = JSON.parse(process.env.RESULTS); if (!Object.values(jobs).every(job => job.result === "success")) process.exit(1)'
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: echo "$GITHUB_TOKEN" | docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin
+      - name: Build and push the api and web images
+        run: |
+          docker compose --profile app build
+          docker push "$API_IMAGE"
+          docker push "$WEB_IMAGE"
+      - name: Build and push the node image, unless this version of it is already published
+        run: |
+          # Tagged with the git tree id of its directory: a release that leaves the directory
+          # alone reuses the published image, and no machine restarts its database.
+          node_image=$NODE_REPOSITORY:$(git rev-parse HEAD:deploy/node/image)
+          if docker manifest inspect "$node_image" > /dev/null 2>&1; then
+            echo "$node_image is already published"
+          else
+            docker build --tag "$node_image" deploy/node/image
+            docker push "$node_image"
+          fi
+
+  deploy:
+    needs: release
+    permissions:
+      contents: read
+    uses: ./.github/workflows/deploy.yml
+    with:
+      sha: ${{ github.sha }}
+    # The release job reads the secrets of the `production` environment, which reach a called
+    # workflow only when the caller passes its secrets on.
+    secrets: inherit

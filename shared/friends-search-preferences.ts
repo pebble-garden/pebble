@@ -1,35 +1,46 @@
 import { z } from 'zod'
-import { ProfileFactsSchema, ProfileDetailsErrorSchema, profileLanguageKey } from './profile-details.js'
+import { RevisionSchema, UuidSchema } from './api.js'
+import { ProfileFactsSchema, profileLanguageKey } from './profile-details.js'
 
-// Reuse the pinned scalar/length/whitespace policy; never rewrite saved labels.
+/** A label its owner wrote: at most 120 characters and not blank. Saved exactly as written. */
 export const FriendsLabelSchema = ProfileFactsSchema.shape.education.refine(value => profileLanguageKey(value).length > 0, 'Enter a nonblank label.')
-const reference = z.uuid().length(36).nullable()
-export const FriendsSearchAreaSchema = z.discriminatedUnion('source', [
-  z.object({ source: z.literal('home'), resolvedLocationRef: reference }).strict(),
-  z.object({ source: z.literal('temporary'), areaLabel: FriendsLabelSchema, resolvedLocationRef: reference }).strict(),
-])
-export const FriendsPreferencesSchema = z.object({
+
+/**
+ * The search area a person's Friends or Dating preferences point at. Only its owner ever sees
+ * it. `usable` turns false when the area has expired or may no longer be used; the person is
+ * then shown to nobody in that mode until they choose an area again.
+ */
+export const SearchAreaSchema = z.object({ id: UuidSchema, areaLabel: z.string(), usable: z.boolean() })
+
+/** Who a search looks for: an age range, and how many miles around the search area. */
+export const searchBounds = {
   ageMin: z.number().int().min(18).max(99),
   ageMax: z.number().int().min(18).max(99),
   radiusMiles: z.number().int().min(1).max(100),
-  goals: z.array(FriendsLabelSchema).max(20).refine(values => new Set(values).size === values.length, 'Choose unique exact goal labels.'),
-  searchArea: FriendsSearchAreaSchema,
-}).strict().refine(value => value.ageMin <= value.ageMax, 'Minimum age must not exceed maximum age.')
-const revision = z.number().int().min(0).max(Number.MAX_SAFE_INTEGER)
-export const FriendsSearchPreferencesSchema = z.object({ revision, preferences: FriendsPreferencesSchema.nullable() }).strict()
-  .refine(value => (value.revision === 0) === (value.preferences === null), 'Revision zero means preferences have not been chosen.')
+}
+export const orderedAges = (value: { ageMin: number, ageMax: number }) => value.ageMin <= value.ageMax
+
+export const FriendsPreferencesSchema = z.object({
+  ...searchBounds,
+  goals: z.array(z.string()),
+  searchArea: SearchAreaSchema.nullable(),
+})
+
+/** The signed-in user's Friends preferences: null at revision 0, before the first save. */
+export const FriendsSearchPreferencesSchema = z.object({ revision: RevisionSchema, preferences: FriendsPreferencesSchema.nullable() })
+
+/**
+ * Saves the whole of the Friends preferences. `searchLocationId` names a search area the user
+ * chose for Friends, or is null for none. Saving never starts Friends discovery.
+ */
 export const SaveFriendsSearchPreferencesSchema = z.object({
-  expectedRevision: revision.max(Number.MAX_SAFE_INTEGER - 1),
-  preferences: FriendsPreferencesSchema,
-  deferDiscovery: z.literal(true).optional(),
-}).strict()
-export const FriendsSearchErrorSchema = z.object({ code: z.enum(['auth', 'invalid', 'conflict', 'unavailable', 'provider', 'malformed']), error: ProfileDetailsErrorSchema.shape.error }).strict()
+  expectedRevision: RevisionSchema,
+  ...searchBounds,
+  goals: z.array(FriendsLabelSchema).max(20).refine(values => new Set(values).size === values.length, 'Choose unique exact goal labels.'),
+  searchLocationId: UuidSchema.nullable(),
+}).strict().refine(orderedAges, 'Minimum age must not exceed maximum age.')
+
+export type SearchArea = z.infer<typeof SearchAreaSchema>
 export type FriendsPreferences = z.infer<typeof FriendsPreferencesSchema>
 export type FriendsSearchPreferences = z.infer<typeof FriendsSearchPreferencesSchema>
 export type SaveFriendsSearchPreferences = z.infer<typeof SaveFriendsSearchPreferencesSchema>
-export function sameFriendsPreferences(a: FriendsPreferences, b: FriendsPreferences) {
-  return a.ageMin === b.ageMin && a.ageMax === b.ageMax && a.radiusMiles === b.radiusMiles &&
-    a.goals.length === b.goals.length && a.goals.every((value, index) => value === b.goals[index]) &&
-    a.searchArea.source === b.searchArea.source && a.searchArea.resolvedLocationRef === b.searchArea.resolvedLocationRef &&
-    (a.searchArea.source !== 'temporary' || (b.searchArea.source === 'temporary' && a.searchArea.areaLabel === b.searchArea.areaLabel))
-}

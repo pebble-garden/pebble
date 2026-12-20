@@ -46,7 +46,7 @@ No known technical blocker remains to submitting this change for team review.
   configuration, access, retention and provider contracts still need verification.
 
 All three policies share operator, email and date in
-`src/features/public/legal-content.ts`. Contact is a working mailto link.
+`frontend/src/features/public/legal-content.ts`. Contact is a working mailto link.
 No visible draft banner, placeholder contact, consent popup or fake consent
 preferences were added. Legal routes/footer navigation remain public and relative.
 
@@ -57,7 +57,7 @@ preferences were added. Legal routes/footer navigation remain public and relativ
 | BLOCKER — Daniel + Aidan | `shared/profile-readiness.ts` requires a birthdate but no 13+ check; `shared/matchmaking.ts` accepts an ISO date. Friends search ages in `shared/friends-search-preferences.ts` and `supabase/schema-sources/friends-search-preferences-migration.sql` start at 18. | Enforce the agreed Friends policy across signup/onboarding and server operations; reconcile the exclusion of 13–17-year-olds. Test under 13, exactly 13, 17, exactly 18, direct API access, and birthdate edits. Do not mistake a policy sentence or filter for an age gate. |
 | BLOCKER — Daniel + Aidan | `MatchingViews.tsx` routes Dating to a prototype. It shows an under-18 notice but leaves the prototype accessible. `shared/dating.ts`, `supabase/schema-sources/dating-aggregate-migration.sql` and `supabase/schema-sources/dating-live-migration.sql` contain real adult-eligibility guards. | Gate all Dating entry points and verify installed backend guards with real accounts before making Dating available. Source checks do not establish production enforcement. |
 | BLOCKER — Daniel + Aidan | Gemini remains in `supabase/functions/_shared/embedding.ts`; `embed-interest/index.ts` uses GEMINI_API_KEY. The release workflow still deploys it. Interest triggers call the enrichment helper via `20261013121000_optional_interest_enrichment.sql` and `20261016130000_hosted_services.sql`. Calls depend on configuration; production activation was not checked. | Remove/disable the remaining provider calls and deployment hooks, then verify that profile saves and all matching modes send no data to Gemini. The current Friends algorithm avoiding Gemini does not remove the interest-save path. **The draft targets the agreed Gemini-free launch and must not be published unchanged if Gemini still receives user data; disclose the actual processing instead.** |
-| BLOCKER — feature owners + Yaozhou | `src/features/account/SafetyControls.tsx` says no block/report is sent without an adapter. Backend safety contracts exist, but their existence is not proof that the visible controls work. | Connect and verify launch blocking/reporting, receipt of reports, and cross-account restrictions. Until then, the terms direct users to the monitored email and acknowledge incomplete in-app tools. |
+| BLOCKER — feature owners + Yaozhou | `frontend/src/features/account/SafetyControls.tsx` says no block/report is sent without an adapter. Backend safety contracts exist, but their existence is not proof that the visible controls work. | Connect and verify launch blocking/reporting, receipt of reports, and cross-account restrictions. Until then, the terms direct users to the monitored email and acknowledge incomplete in-app tools. |
 | BLOCKER — Aidan + Yaozhou | No user-facing automatic account-deletion path was found. Manual inbox ownership is a team decision, not a verified deletion procedure. | Rehearse manual deletion with disposable accounts. Record actual outcomes for Auth, profiles, photos, connections, message content/membership, location records, logs and backups; verify sessions/access afterward. Do not promise total or immediate erasure. |
 | REVIEW — Daniel + data owners | Education/occupation/languages have saved visibility flags in `shared/profile-details.ts`, but the public projection is not connected. Dating has separate visibility flags. Candidate responses can include city/availability. `PebbleApp.tsx` keeps signed-in Garden state in memory; `PebbleGarden.tsx` has no shared-history service. | Confirm the public profile audience and every visibility control with two accounts. Do not advertise shared Garden statistics/history or a universally private city setting until implemented. Update the policy when these features change. |
 
@@ -96,7 +96,7 @@ review before launch, rather than just a statement in the terms.
 
 | Mechanism | Source / behavior |
 | --- | --- |
-| Supabase session local storage, temporary auth verification storage | `src/supabase.ts` uses default persistent Auth storage; tokens and provider expiry are not user analytics. |
+| Supabase session local storage, temporary auth verification storage | `frontend/src/supabase.ts` uses default persistent Auth storage; tokens and provider expiry are not user analytics. |
 | `pebble.matchmaking-display-preferences` | `DeviceDisplayPreferences.tsx`: explicitly saved travel-range/place display choices. No app expiry. |
 | `pebble.matchmaking-profile` | Legacy preview reader in `matchmaking-profile.ts`. Existing data may remain. |
 | `pebble:full-ui:community:v1` | Legacy guest-preview state in `economy.ts` / `PebbleApp.tsx`; public marketing/legal do not mount it. Signed-in Garden uses app memory. |
@@ -136,8 +136,8 @@ Executed October 23 in the isolated worktree:
 - `git diff --check`: PASS after trimming trailing blank lines.
 
 Focused coverage:
-`tests/browser/legal-pages.spec.ts` verifies public access, policy/footer links,
+`frontend/tests/browser/legal-pages.spec.ts` verifies public access, policy/footer links,
 contact mailto, keyboard navigation, readable mobile/desktop layout, and unchanged
-browser storage. Existing `tests/browser/public-pages.spec.ts` checks the shared
+browser storage. Existing `frontend/tests/browser/public-pages.spec.ts` checks the shared
 public experience with updated contact expectations and portable screenshot paths.
 No tests or runtime changes were made to auth, Events, matching, messaging or Garden.
