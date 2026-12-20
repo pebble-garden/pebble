@@ -11,7 +11,7 @@ when it and a ticket disagree, fix whichever is wrong in the same change.
 **Priority:** clean up the repository. Every step deletes what it replaces, and no new
 work goes on top of clutter.
 
-## Decisions (updated 2026-12-17)
+## Decisions (updated 2026-12-20)
 
 | Topic | Decision |
 | --- | --- |
@@ -20,8 +20,9 @@ work goes on top of clutter.
 | Photos | Stored in **Postgres**, as bytes in a table of the photos module, so a photo and its row change in one transaction and there is one thing to run, replicate and back up. Decided 2026-12-17; it reverses the earlier choice of Garage, and the object store is removed with the photos port. |
 | Database | Postgres 17 + PostGIS. Business logic in TypeScript services, not SQL functions. |
 | ORM | **Drizzle** (was Kysely). All code here is AI-written, so one schema file is the source of truth for tables, types and migrations, instead of hand-kept types next to hand-written migrations. |
-| Local dev, CI, deploy | `compose.yaml` for dev and CI. Production runs the two images it builds, from one Compose stack per machine role in `deploy/` (PEB-34, [DEPLOY.md](DEPLOY.md)). |
+| Local dev, CI, deploy | `compose.yaml` for dev and CI. Production runs the two images it builds, from one Compose stack per machine role in `deploy/` ([DEPLOY.md](DEPLOY.md)). Local dev is PEB-34; production hosting is PEB-41. |
 | Hosting | A VPS runs Pangolin in front of the homelab machines. Every homelab machine runs the same stack, database included: Postgres replicated under **Patroni with etcd**, with three always-on voters (the two servers and one more always-on machine). Decided 2026-12-17 (PEB-41). The stacks in `deploy/` are being reworked for it. |
+| Cloud projects | Every cloud project from the class (GCP/Firebase `cse416-meet-people`, both Supabase projects) is deleted. The one still needed, a team-owned Firebase project for FCM only, is defined with **OpenTofu** in this repo (decided 2026-12-20, PEB-37). |
 | Mobile shell | **Capacitor stays** (PEB-35, decided 2026-12-17). No Expo migration. Mobile Google sign-in is built on Capacitor, with Custom Tabs and a deep-link return; push stays on FCM. |
 | API shape | Clean, uniform API. The frontend's API clients are rewritten to match; UI stays. |
 | Compatibility | Behavior follows the contract docs **except** where they record a bug; each deliberate change is listed under *Behavior changes* below. |
@@ -87,12 +88,16 @@ Done:
 Next, in order. Each step is its own branch off `rebuild`, merged back when its
 checks pass.
 
-4. **Compose for dev, CI and deploy (PEB-34).** `compose.yaml` with `db`, `mail`
-   (dev only), and behind the `app` profile `api` and `web` (nginx). `pnpm dev`
-   is the one command for dev, the root `.env.example` the one env file, and
-   `.github/workflows/ci.yml` runs the checks and builds both images. A first deploy half is
-   written: the stacks, rollout script and offsite backups in `deploy/`, the release and
-   deploy jobs in CI, and the runbook [DEPLOY.md](DEPLOY.md). Production, as decided on
+4. **Compose for local dev (PEB-34).** Done: `compose.yaml` with `db` and `mail`, and behind
+   the `app` profile `api` and `web` (nginx) to run the built images locally. `pnpm dev` is
+   the one command for dev and the root `.env.example` the one env file. On 2026-12-20 the
+   ticket was narrowed to local dev and closed.
+
+   **Production hosting (PEB-41), not part of PEB-34.** A first version is written, but CI
+   and the deploy have never run (no self-hosted runner is registered yet).
+   `.github/workflows/ci.yml` runs the checks and builds both images; the stacks, rollout
+   script and offsite backups are in `deploy/`, and the runbook is [DEPLOY.md](DEPLOY.md).
+   Production, as decided on
    2026-12-17: every homelab machine runs the same stack (`deploy/node/`); Postgres is
    replicated under Patroni, synchronous to the other always-on server, with three etcd voters
    (the two servers and the VPS, `deploy/voter/`); the API reaches the leader through HAProxy
@@ -108,7 +113,8 @@ checks pass.
    app uses a Custom Tab and the web OAuth client: the API returns to
    `garden.pebble.android[.dev]://google` with a single-use code that the app trades, with its
    PKCE verifier, for its bearer token (`backend/src/auth/native-google.ts`). Not yet run on a
-   device: the bearer-token path and mobile Google sign-in.
+   device: the bearer-token path and mobile Google sign-in. PEB-36 is in review until a teammate
+   tests both on an Android device.
 6. **Photo storage (PEB-36).** Done: photos are stored in Postgres. Garage and a storage
    interface were added first; on 2026-12-17 photos moved into Postgres, and the photos port
    (step 7.1) removed the object store from the backend, Compose, CI and the env files.
@@ -129,10 +135,21 @@ checks pass.
    `supabase/` folder or the session's `access_token`. Every screen was walked in a browser
    against the new API with made-up users on 2026-12-18 (web and mobile entries; not yet the
    Android app).
-8. **Get off GCP (PEB-37).** Maps are done (MapLibre + Photon), and hosting leaves GCP with the
-   deploy rework. Left for the owner: a Firebase project the team owns, its
-   `google-services.json` in `frontend/android/app/` and `FCM_SERVICE_ACCOUNT_JSON`; the legal
-   copy still names Google Maps, Supabase, Firebase Hosting and Cloud Run.
+8. **Get off GCP (PEB-37).** Rescoped on 2026-12-20: delete every old cloud project and create
+   the one still needed with OpenTofu. Done in code: maps use MapLibre + Photon, no
+   `FIREBASE_*`, `*.web.app` or Google Maps references remain, push is built on FCM HTTP v1, and
+   hosting leaves GCP with PEB-41. Left:
+   1. An OpenTofu module in the repo (for example `infra/`; state kept out of git) that creates
+      a team-owned Firebase project for FCM only, without billing, with the Android apps
+      `garden.pebble.android` and `garden.pebble.android.dev` and the service account for
+      `FCM_SERVICE_ACCOUNT_JSON`. If the Google OAuth client lives in the old project, recreate
+      it in the new one; write down any step the provider cannot do.
+   2. The new `google-services.json` in `frontend/android/app/`, an app build that uses it,
+      and a rewrite of the legal copy (it still names Google Maps, Supabase, Firebase Hosting
+      and Cloud Run).
+   3. Delete `cse416-meet-people` once that build is out, and the Supabase projects
+      (production `wacgxhsdhrqigrmqaonc`, sandbox `wixdiotkntapwrbibaom`) only after the
+      cutover (step 11) and a final dump.
 9. **Remove class and demo leftovers (PEB-38).** Done in code: no `cse416`, `meetpeople` or demo
    leftovers remain outside `docs/contract/` and `google-services.json`. The Android release
    script and `shared/targets.json` are gone; [ANDROID-RELEASE.md](ANDROID-RELEASE.md) describes
@@ -158,7 +175,7 @@ checks pass.
 ## Open questions
 
 - **iOS:** finish it or drop it. Only the Android project exists.
-- **Hosting values** (PEB-34): which two machines are the always-on servers and which sleep,
+- **Hosting values** (PEB-41): which two machines are the always-on servers and which sleep,
   the WireGuard network, `DB_PASSWORD`, Docker or Podman on every machine, the offsite backup
   target (Backblaze B2 or Cloudflare R2), the trusted proxy hop count for Pangolin → Newt →
   nginx, how CI reaches a machine over SSH, the public hostnames, and public or private
