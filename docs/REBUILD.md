@@ -163,10 +163,12 @@ checks pass.
     (`pnpm --filter @pebble/backend import:legacy --from <old> --to <new>`, see
     [DATA-MIGRATION.md](DATA-MIGRATION.md)): it reads the old database in one read-only
     snapshot, writes the new one in one transaction, checks counts, Garden balances, photo bytes
-    and password hashes before it commits, and gives the same ids on every run. A dry run
-    against the local old database passed. Still needed: a read-only dump of the **live**
-    schema (production was installed from the legacy bigint bundle, not only from
-    migrations), and a rehearsal against a production dump. Cutover: stop the old API, dump the
+    and password hashes before it commits, and gives the same ids on every run. On 2026-12-20 a
+    read-only dump of the live database (kept off the repo) showed the legacy bigint messages
+    tables and the old request-allowance trigger; the importer now reads both, and a rehearsal
+    on that dump committed with every check passing and nothing left for a decision. PEB-40 is
+    done; the dashboard auth settings, the sign-out announcement and the hand checks are in
+    PEB-50, and the cutover waits on production hosting (PEB-41). Cutover: stop the old API, dump the
     old database (the rollback copy), migrate the new one, import, settle every row the report
     leaves for a decision, spot-check by signing in, then start the new API and point traffic
     at it. Rollback: stop the new API, start the old one on its unchanged database, discard the

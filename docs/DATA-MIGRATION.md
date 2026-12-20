@@ -28,8 +28,9 @@ the same ids, so the import can be rehearsed and the results compared.
 
 "Old" means the database the migration chain in `supabase/migrations` builds (commit
 `ba0600f`): 75 tables in 13 schemas, plus Supabase's own `auth` schema. Production was not built
-from that chain alone. [What production may hold instead](#what-production-may-hold-instead)
-lists the known differences; check all of this against a schema dump of the live database.
+from that chain alone. [What production holds instead](#what-production-holds-instead) lists
+the differences, checked against a dump of the live database on 2026-12-20. The importer reads
+either shape.
 
 ## Rules for every table
 
@@ -501,13 +502,19 @@ is then of no use and may be left out.
 `sessions`, `verifications`, `rate_limits`, `idempotency_keys`, `push_outbox`, and the job
 queue's own `pgboss` schema, which the API creates when it starts.
 
-## What production may hold instead
+## What production holds instead
 
-The mapping above was read from the migration chain and from a local database built from it,
-which holds a handful of test accounts and no rows at all in several tables (Dating, Friends
-preferences, profile details and customization, photos, blocks, reports). Production is
-reported to differ in the ways below (`docs/contract/matchmaking-safety.md` §0.1 and §4.5).
-None of it was seen on a live database.
+The mapping above was read from the migration chain and from a local database built from it.
+Production differs in the ways below (`docs/contract/matchmaking-safety.md` §0.1 and §4.5).
+A read-only dump of the live database, taken on 2026-12-20, confirmed the first two: every other
+query of the importer runs on it unchanged. The importer detects each one by itself
+(`backend/tools/legacy-import/bigint-messages.ts`), and `old-schema-production.sql` gives the
+tests the same shape.
+
+A rehearsal on that dump committed with every check passing and nothing reported for a
+decision; two runs gave the same rows and ids, except `updated_at` of `settings`,
+`friends_preferences` and `dating_profiles`, which is the time of the import. An imported user
+signed in and read their conversations, profile and Garden through the API.
 
 **Conversations and messages are the legacy bigint tables.**
 
@@ -523,7 +530,7 @@ None of it was seen on a live database.
 | no `conversation_participants` table | Two rows per conversation, one for each of `user_a` and `user_b` |
 | `messaging_archive.conversations`, `.messages`, `.conversation_participants` | Nothing: the bundle moved the uuid tables there only when they were empty |
 
-**The request allowance may be counted differently.** The legacy body of
+**The request allowance is counted differently.** The legacy body of
 `connections_before_insert` counts `public.connections` rows of the last 24 hours and never
 writes `connection_request_log`. Where that body is live the log is stale, and
 `sent_connection_requests` takes one row per `connections` row created in the last 24 hours
