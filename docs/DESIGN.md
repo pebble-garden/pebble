@@ -6,19 +6,20 @@ The finalized `Pebble-Garden-Asset-Work` prototype is the visual and interaction
 reference. The real React frontend from `alt-frontend`, with reviewed browser fixes
 from `wiring`, supplies the service-connected foundation. The standalone prototype
 is read-only; do not copy its simulated data or replace React with its HTML.
-React shell styles live in `src/ui/`; the integrated
-Garden renderer lives in `src/features/garden/`, with artwork in `public/garden/`.
-Other frontend assets live in `public/pebble/`. The old prototype, design-system shell
-and route screens are no longer the application entry. The retained `src/alt` reference
-is not the integrated app. Web and mobile have separate entry points in `src/web/`
-and `src/mobile/`. Web presents installation status and public events; mobile opens
+Each screen lives with its stylesheet in `frontend/src/features/<area>/` (sign-in in
+`frontend/src/auth/`, the app shell in `frontend/src/mobile/`); `frontend/src/ui/` holds the
+shared components and `ui/base.css` (tokens, reset, layout and shared components). The integrated
+Garden renderer lives in `frontend/src/features/garden/`, with artwork in `frontend/public/garden/`.
+Other frontend assets live in `frontend/public/pebble/`. The old prototype, design-system shell
+and route screens are no longer the application entry. Web and mobile have separate entry points in `frontend/src/web/`
+and `frontend/src/mobile/`. Web presents installation status and public events; mobile opens
 login when signed out. This document supersedes their earlier design directions.
 Product UI changes must follow it.
 
 The public web landing page follows the supplied `Pebble-Landing-Page.html`
 desktop composition: forest-green wordmark, split headline/profile hero, store
 badges and an interactive marketing Garden. Its React implementation and scoped
-styles live in `src/web/`. It has no Sign in link.
+styles live in `frontend/src/web/`. It has no Sign in link.
 Google Play opens the general store until an app listing exists. The illustrated
 profiles and ephemeral, single-selection Garden preview are examples, not live
 accounts or saved account Garden state. Do not import the export's unrelated
@@ -27,12 +28,13 @@ application/loading styles or embedded image data. Mobile entry remains unchange
 ## Loading and media readiness
 
 The mobile cold-start/session/initial-account gates use the rolling-Pebble design
-from `Pebble-Loading-Page.html`, implemented in `src/ui/loading/`. The same static
+from `Pebble-Loading-Page.html`, implemented in `frontend/src/ui/loading/`. The same static
 markup/CSS is included in mobile HTML before JavaScript; public web HTML remains
 unchanged. This is a real pending state, never a timed splash or a navigation
 destination. Ready content replaces it immediately. After a prolonged wait, an
 explicit reload link appears; no automatic authentication or mutation retries are
-added. Cold startup omits the demo's prototype-host Back button.
+added. Cold startup has no Back button; the one in `Pebble-Loading-Page.html` only
+returned to the prototype's own page.
 
 Normal navigation retains the app shell. Unresolved Events, Discover, Messages,
 requests/activity and profile/settings regions use matching skeleton layouts.
@@ -46,9 +48,10 @@ decorative with one status per region. Reduced motion stops decorative animation
 ## Visual direction
 
 Keep the quiet, warm composition and floating pixel garden. The mobile app's
-visual layer lives in `src/ui/refresh/` and is loaded last by
-`src/mobile/main.tsx`; the public web landing page does not use it. Layout and
-behaviour stay in the earlier sheets. Do not add another theme or CSS framework.
+visual layer is `frontend/src/mobile/theme.css` and `navigation.css` plus one `*.app.css`
+sheet beside each feature it styles; `frontend/src/mobile/main.tsx` loads them last, and the
+public web site does not use them. Layout and behaviour stay in the shared sheets that
+`frontend/src/renderProduct.tsx` loads. Do not add another theme or CSS framework.
 
 | Token | Value | Purpose |
 | --- | --- | --- |
@@ -84,31 +87,30 @@ pill behind its icon.
 ## Navigation and layout
 
 Garden, Events, Discover, Messages and Profile are the primary destinations, in
-that order. A fresh signed-in launch opens Discover. Resuming keeps the current screen. Discover defaults to Dating for eligible users, with Friends second; everyone else opens Friends. Discover is the center tab on mobile, matching the complete demo.
+that order. A fresh signed-in launch opens Discover. Resuming keeps the current screen. Discover defaults to Dating for eligible users, with Friends second; everyone else opens Friends. Discover is the center tab on mobile, as in the `Pebble-Garden-Asset-Work` prototype.
 Activity is a supporting destination; account settings live within Profile. Desktop uses the alternate
 frontend’s left navigation; at 800px and below it becomes bottom navigation.
 Compact screens reach Activity from Messages and Settings through the Profile gear, without
 an extra floating text toolbar over the page. Destination controls
 are real links and expose accessible names and current-page state.
 
-Profile and its settings sections use the demo’s focused 760px account layout.
+Profile and its settings sections use the focused 760px account layout of the
+`Pebble-Garden-Asset-Work` prototype.
 Profile opens with saved summaries, Preview, a Settings gear, and About you,
 Interests & availability, and adult-only Dating details rows. Friends and adult-only
 Dating preferences link to their real preference editors. The five existing account
 settings categories live in `/profile?section=settings`; each category returns to
 that hub. Editor sections follow the URL, including browser Back/Forward. Mobile
 profile Save/Cancel stays above bottom navigation. Compact account dialogs use
-full-screen sheets; short tasks (filters, safety, confirmations, member lists,
-Find a group) use content-sized bottom sheets with a drag handle; desktop
-retains centered dialogs.
+full-screen sheets; short tasks (filters, safety, confirmations, member lists)
+use content-sized bottom sheets with a drag handle; desktop retains centered
+dialogs.
 
 Direct Friends and Dating chats show up to three event picks in a tray under the
 chat header. It tucks into a chip once both people are talking, disappears later
 and reopens from ••• → Event ideas. A pick opens the full event as a deeper
-screen; Send shares it as an event card. See `docs/event-picks.md`.
+screen; Send shares it as an event card.
 
-Matches & Plans has Upcoming, Connections and Past tabs. Populate these only
-from supported services; unsupported plan history must not become sample history.
 Messages uses inbox/chat columns on desktop and a single selected pane on mobile.
 The message history scrolls independently of its composer. Forms must fit 320px,
 short screens, large text and the bottom safe area. Dialogs scroll internally and
@@ -139,8 +141,8 @@ password drafts without moving between screens.
 Choosing an event category or resetting it applies the choice and closes the
 filter sheet. Tapping Discover's search-area label opens the map directly; saving
 or canceling returns to Discover. Filters retain their separate entry point.
-Friends interests and weekly availability, Dating details, and group availability
-can be edited in focused dialogs within the current task. Their saves still use
+Friends interests and weekly availability and Dating details can be edited in
+focused dialogs within the current task. Their saves still use
 the canonical resources and retain revision checks and uncertain-write recovery.
 
 Selecting a gallery photo uploads it immediately, with a pending preview and
@@ -149,15 +151,11 @@ photos and matching-setup photos remain staged until their labeled Save action.
 Choosing a prompt opens its answer field immediately; the profile form saves it.
 The profile-completion photo action opens the file picker directly. Garden's
 illustrative friend islands link directly to Friends discovery. Accepting a
-connection request from Activity opens its confirmed conversation; opening an
-event notification also marks it read.
+connection request from Activity opens its confirmed conversation.
 
 Dating setup's final action is Save and start Dating, with the visibility change
-explained beside it. There is no separate ready screen. Group setup opens as soon
-as a missing prerequisite is detected after Find a group, and completed search
-areas are rechecked without an extra Finish tap. Event and group queues retain an
-explicit join action. Keep confirmations for account/photo deletion, blocking,
-removing connections, leaving groups and resetting the Garden.
+explained beside it. There is no separate ready screen. Keep confirmations for
+account/photo deletion, blocking, removing connections and resetting the Garden.
 
 ## Profile customization
 
@@ -189,9 +187,8 @@ and lets people search or use their current device timezone. Put matching setup
 beside the matching action and open it in a focused, full-screen mobile dialog.
 
 Each matching feature requires one saved profile photo, at least one interest
-and a confirmed search area. Friends and Dating have separate areas. Event and
-group matching use the Friends search area. Weekly availability is optional
-until group matching, which needs a continuous hour and a confirmed timezone.
+and a confirmed search area. Friends and Dating have separate areas. Weekly
+availability is optional.
 In matching setup, choosing a photo stages a preview. Save and continue uploads
 the selected photo and saves the interests before opening the next step.
 Profile and matching setup offer a photo manager with up to four ordered photos.
@@ -205,8 +202,8 @@ the device location. The person confirms the search area before it is saved.
 
 ## Real data and service states
 
-Supabase owns authentication and private messaging change notifications. Existing Express `/api` contracts own account,
-preferences, matching, events, connections, messages, photos and safety receipts.
+The API owns authentication, and its realtime socket delivers private messaging change notifications. Its `/api` routes, with
+the contracts in `shared/`, own account, preferences, matching, events, connections, messages, photos and safety receipts.
 Do not turn fixtures into apparently real people, notifications or saved settings.
 Loading, empty, unavailable, conflict and unconfirmed-write states stay distinct.
 A failed write never establishes success. Versioned resources retain their existing
@@ -215,9 +212,9 @@ revision checks and explicit reconciliation requirements.
 Finishing Friends or Dating setup starts discovery for that mode. State the
 visibility change on the final action and preserve existing privacy choices.
 Dating drafts and search-area confirmations do not start discovery by themselves.
-Event and group queues still require a separate join action. Device location requires an explicit action;
-Profile home and per-mode search areas stay separate. Interests and weekly
-availability use one canonical Profile resource.
+Device location requires an explicit action;
+Profile home and per-mode search areas stay separate. Interests belong to the
+profile; the time zone, the sharing choice and weekly free times to the schedule.
 
 Dating targets derive from clear gender/sexuality labels with reciprocal checks;
 only ambiguous/nonbinary combinations require clarification. Interests are capped
@@ -225,12 +222,13 @@ at five, with at least one interest (provided or custom) and at most two custom 
 Avoid persistent explanatory microcopy when labels suffice; show errors and required
 clarification only when relevant. Availability From/Until fields share a row on mobile.
 
-Search area uses one summary row and a Google map picker subview, full-screen on
+Search area uses one summary row and a map picker subview, full-screen on
 mobile. Search neighborhoods, optionally center with device location, then move the
 map beneath a fixed pin and explicitly confirm. No Home/Temporary selector, GPS on
 mount, background tracking, or public people/pins map. Keep map attribution visible;
-opening and canceling never change saved preferences. Missing configuration shows
-an unavailable state, never a synthetic production map.
+opening and canceling never change saved preferences. A map that cannot load shows
+an unavailable state with a retry, never a synthetic map; search and device location
+still choose an area without it.
 
 Garden uses the reference's #e8efed sky, pixel clouds, illustrative floating islands,
 forest-green wordmark and cream bottom Build tray. `features/garden/sky.css` loads
@@ -250,16 +248,13 @@ rewards fail closed when the service is unavailable; no local currency fallback.
 New account gardens start blank with one Pebble. Landscape stays fixed; decorations
 can be dragged. Reset refunds actual regular purchases and returns collected rocks
 to free inventory without refunding or rerolling unlocks. Previous device saves
-are retained but are not imported as trusted ownership or currency. Development
-funds enter an explicitly labeled temporary preview, never the account wallet.
-Unsupported planning, group growth,
-provider sessions, support delivery, account export and account deletion must not
+are retained but are not imported as trusted ownership or currency.
+Unsupported planning, provider sessions, support delivery and account export must not
 show simulated success. Use the existing policy contact for manual data requests.
 
 ## Prototype parity and age visibility
 
-`FRONTEND-PARITY-REPORT.md` records the screen comparisons and intentional service
-differences. The approved initial release is 18+ across the app. Onboarding/profile
-save reject under-18 birthdays; database writes enforce the same boundary. Saved
+The approved initial release is 18+ across the app. Onboarding/profile
+save reject under-18 birthdays; the API enforces the same boundary. Saved
 birthdate corrections require support. Presentation checks never replace backend
 authorization. Do not weaken backend guards in a visual parity change.

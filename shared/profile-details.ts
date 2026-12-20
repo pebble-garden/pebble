@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import { storedText } from './text.js'
 
 // Pebble comparison v1: fixed numeric case pairs, not runtime/DB locale casing.
 // All Unicode scalar labels are supported. Unlisted scalars compare exactly;
@@ -25,8 +26,8 @@ export function profileLanguageKey(value: string): string {
   const points = Array.from(value, character => character.codePointAt(0)!)
   const spaces: readonly number[] = profileLanguageWhitespace
   let start = 0, end = points.length
-  while (start < end && spaces.includes(points[start])) start++
-  while (end > start && spaces.includes(points[end - 1])) end--
+  while (start < end && spaces.includes(points[start]!)) start++
+  while (end > start && spaces.includes(points[end - 1]!)) end--
   return points.slice(start, end).map(point => {
     const exception = profileLanguageFoldExceptions[String(point)]
     if (exception !== undefined) return exception
@@ -34,15 +35,11 @@ export function profileLanguageKey(value: string): string {
     return String.fromCodePoint(range ? point + range[3] : point)
   }).join('')
 }
-// /u treats a valid surrogate pair as one scalar; only unpaired surrogates match.
-const validText = (value: string) => !value.includes('\0') && !/[\uD800-\uDFFF]/u.test(value)
-const text = (max: number) => z.string().refine(validText, 'Use valid Unicode text without NUL.')
-  .refine(value => Array.from(value).length <= max, `Use at most ${max} characters.`)
-const language = text(60).refine(value => profileLanguageKey(value).length > 0, 'Enter a language.')
+const language = storedText(60).refine(value => profileLanguageKey(value).length > 0, 'Enter a language.')
 const languages = z.array(language).max(12).refine(values => new Set(values.map(profileLanguageKey)).size === values.length, 'Choose unique languages.')
 export const ProfileFactsSchema = z.object({
-  education: text(120),
-  occupation: text(120),
+  education: storedText(120),
+  occupation: storedText(120),
   languages,
   visibility: z.object({ education: z.boolean(), occupation: z.boolean(), languages: z.boolean() }).strict(),
 }).strict()
@@ -51,10 +48,10 @@ export const ProfileDetailsSchema = z.object({ revision, facts: ProfileFactsSche
 export const SaveProfileDetailsSchema = z.object({ expectedRevision: revision.max(Number.MAX_SAFE_INTEGER - 1), facts: ProfileFactsSchema }).strict()
 // Consumed only by eligible discovery projections with bilateral safety and
 // per-field visibility enforcement. Never serialize an owner snapshot as public.
-export const PublicProfileDetailsSchema = z.object({ education: text(120).optional(), occupation: text(120).optional(), languages: languages.optional() }).strict()
+export const PublicProfileDetailsSchema = z.object({ education: storedText(120).optional(), occupation: storedText(120).optional(), languages: languages.optional() }).strict()
 export const ProfileDetailsErrorSchema = z.object({
   code: z.enum(['auth', 'invalid', 'conflict', 'unavailable', 'provider', 'malformed']),
-  error: text(160),
+  error: storedText(160),
 }).strict()
 export type ProfileDetails = z.infer<typeof ProfileDetailsSchema>
 export type SaveProfileDetails = z.infer<typeof SaveProfileDetailsSchema>

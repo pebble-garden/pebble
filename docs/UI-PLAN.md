@@ -2,10 +2,10 @@
 
 The `yz/prototype-integration` working tree brings the service-connected alternate
 frontend into parity with the finalized, read-only `Pebble-Garden-Asset-Work`.
-`docs/DESIGN.md` is the product-design authority. `src/main.tsx` now loads the
-shared React screens in `src/ui/`. Web routes live in `src/web/App.tsx`; mobile
-routes live in `src/mobile/App.tsx`. The `dev` branch publishes separate sandbox-backed
-web/mobile builds; `main` publishes production web. See `docs/deployment.md`.
+`docs/DESIGN.md` is the product-design authority. Screens live in
+`frontend/src/features/<area>/` and sign-in in `frontend/src/auth/`. Web routes live in `frontend/src/web/App.tsx`; mobile
+routes live in `frontend/src/mobile/App.tsx`. Production serves both builds from the `web` image;
+see `docs/DEPLOY.md`.
 The standalone reference is not the application entry.
 
 ## Task-flow review (November 18, 2026)
@@ -16,7 +16,7 @@ Existing colors, icons, navigation and mobile layout remain the visual reference
 
 | Feature | Result |
 | --- | --- |
-| Sign-in | Email and password are visible together: one submission instead of an email lookup followed by sign-in. Google and sign-in links remain direct actions. |
+| Sign-in | Email and password are visible together: one submission instead of an email lookup followed by sign-in. Google is a direct action when the API offers it; the Android app opens it in a Custom Tab. |
 | Registration and recovery | Email and the requested destination carry between forms. Editing the registration email stays in registration. Verification and password confirmation remain. |
 | Basic onboarding | One form and one Enter Pebble action; no matching-profile fields are added. |
 | Friends setup | Photo selection and interests save together. The final action explicitly starts Friends; optional filters remain collapsed. |
@@ -27,10 +27,8 @@ Existing colors, icons, navigation and mobile layout remain the visual reference
 | Profile photos | File selection adds a gallery photo immediately. Profile draft and setup photos save with their form. The completion-card photo action opens the chooser. Preview, captions, hold-to-reorder and removal confirmation remain. |
 | Profile prompts and details | Choosing a prompt opens/focuses its answer immediately; there is no Add prompt button. Multi-field drafts keep Save/Cancel. Language selection already adds immediately. |
 | Event filters | Category selection and Reset apply and close the sheet; no Done action. Directory pagination and Back preserve the URL search. |
-| Event matching | Setup remains within the event. Shared saved prerequisites are reused. Explicit queue join/leave and automatic waiting-state updates remain. |
-| Find a group | Missing setup opens directly after Find a group, avoiding another setup-entry tap. A completed area is rechecked without Finish setup. Availability and timezone edit together in place. Queue enrollment and roster acceptance stay explicit. |
-| Inbox and chat | Conversation rows already open chat directly; sending and explicit retries stay in chat. Header opens members directly. Connection removal and group leave retain confirmations. |
-| Requests and Activity | Acceptance opens the confirmed conversation on both surfaces. Opening an event-group notification also marks it read; manual marking remains available. Decline already takes one action. |
+| Inbox and chat | Conversation rows already open chat directly; sending and explicit retries stay in chat. Header opens members directly. Connection removal retains its confirmation. |
+| Requests and Activity | Acceptance opens the confirmed conversation on both surfaces. Decline already takes one action. |
 | Garden | Friend islands open Friends discovery directly, removing their introduction sheet. Build already purchases/places directly; dragging, undo, reward claims and history stay in place. Reset retains confirmation. |
 | Settings, permissions and safety | Settings switches already save immediately. Current location requests OS permission and enables the account setting from that action. Reports retain one explicit submission; blocking, account deletion and other destructive actions retain deliberate confirmation. |
 | Public website and policies | Event cards and installation links are already direct. Policy views retain working return navigation; no account actions or sample success states are introduced. |
@@ -40,29 +38,27 @@ mobile layout at 320px and wider, plus the unit suite and product builds. It doe
 not establish live email/OAuth delivery, actual Android/iOS permission behavior,
 or acceptance on a physical device.
 
-The local development navigator sits in its own normal-flow strip above the app,
-not over mobile actions or message composers. It remains absent from normal
-production builds. Discover shows a saved search-area label only after a location
+Discover shows a saved search-area label only after a location
 reference exists; Profile home does not stand in for an unconfirmed search area.
 
 | Route | Current behavior |
 | --- | --- |
 | Web `/`, `/welcome` | Desktop-first landing matching the supplied HTML; `/welcome` redirects to `/`. No Sign in link; Android badge opens `https://play.google.com/store/apps`; iOS is coming soon. The existing `/#install` anchor targets store badges. Profile and Garden previews are local examples with no account writes. |
-| Mobile `/`, `/welcome` | Signed-out entry opens login; signed-in entry opens Garden after account readiness |
-| `/login`, `/register` | Supabase email/password, email link and Google sign-in |
-| `/auth/callback`, `/reset-password` | Explicit grant verification and URL scrubbing |
+| Mobile `/`, `/welcome` | Signed-out entry opens login; signed-in entry opens Discover after account readiness |
+| `/login`, `/register` | Email and password sign-in and sign-up through the API. Google sign-in when the API offers it; a failed or cancelled one returns to `/login?error=…`, in the browser and in the Android app |
+| `/auth/confirm`, `/auth/reset`, `/auth/email-change` | The pages mailed links open: account confirmation, password reset and both steps of an email change. Each takes its token out of the address bar and acts only when its button is pressed |
 | `/auth/forgot-password`, `/forgot-password` | Real recovery email request |
 | `/onboarding` | One mobile form for display name, chosen username and private birthday. A confirmed adult profile can enter Pebble. |
 | `/home`, `/community` | Integrated pixel-art Garden; account-backed inventory, placement, Random Pebble unlocks and capped earning rewards; weekly scene history stays device-local |
 | `/matchmaking` | Passive Friends/Dating recommendations, consent and search preferences |
-| `/events`, `/events/:id` | API listings and event group queue/proposals |
-| Web `/explore`, `/explore/:id` | Public event reads; installation link for group participation |
+| `/events`, `/events/:id` | API listings and event details |
+| Web `/explore`, `/explore/:id` | Public event reads with an installation link |
 | `/messages`, `/messages/chat?conversation=…` | Saved inbox, history, read state and idempotent sends |
-| `/messages/chat` event picks | Direct chats read `GET /api/event-picks/:conversationId` (service-role pool, `event-picks-v1` ranking). Picks tuck away as the chat grows; Send posts an ordinary message drawn as an event card. See `docs/event-picks.md`. |
+| `/messages/chat` event picks | Direct chats read `GET /api/event-picks/:conversationId` (`event-picks-v1` ranking in `backend/src/event-picks/`). Picks tuck away as the chat grows; Send posts an ordinary message drawn as an event card. |
 | `/messages/requests` | Standalone private requests view; live acceptance, decline and safety; Close returns to Messages |
 | `/profile` | Prototype overview, saved-profile Preview, Settings gear, identity/interests/adult Dating editors and search-preference links. URL-selected editor tabs support Back/Forward. `?section=settings` contains the five existing settings categories and sign-out; category Back returns there. |
-| `/settings` | Legacy redirect to the Profile Settings hub; existing `?section=…` links still open the corresponding section. Active group matching remains in Messages. |
-| `/activity`, `/matches` | Activity retains real updates. Matches & Plans presents Upcoming event proposals and Connections in prototype tabs; Past explicitly says history is not available. |
+| `/settings` | Legacy redirect to the Profile Settings hub; existing `?section=…` links still open the corresponding section. |
+| `/activity` | Incoming connection requests and current connections |
 | `/terms`, `/privacy`, `/cookies` | Existing policy content in the new visual layout |
 | `/logout` | Confirmed local session sign-out |
 
@@ -70,10 +66,9 @@ Garden balances and ownership use the authenticated account service described in
 `docs/PEBBLE-ECONOMY.md`. Server revisions and transactions are authoritative;
 browser caches cannot credit a wallet or restore over a newer account change.
 Edits wait for confirmed account state and fail closed when the service is
-unavailable. The legacy IndexedDB transaction helper and its regression tests are
-retained for device-local data, but it is not the account wallet's write path.
+unavailable.
 Previous device saves remain untouched and are not imported as trusted currency
-or ownership. Development funds remain explicitly temporary previews.
+or ownership.
 Garden re-entry reuses a confirmed in-memory account snapshot for up to 30 seconds.
 Concurrent refresh requests share one read, but a queued mutation fences off any
 earlier shared refresh. Explicit refresh, focus/storage notifications and expired
@@ -113,7 +108,7 @@ it and Save changes performs the revisioned photo write after profile/detail
 saves. These resources are not an atomic transaction; partial or uncertain saves
 stay explicit and require read-only reconciliation before another photo write.
 Manage photos saves individual adds, removals and moves as they happen. Its
-four-photo limit and revision checks are enforced by the database. The first
+four-photo limit and revision checks are enforced by the API. The first
 photo supplies existing avatars and matching readiness. Gallery metadata and
 individual photo reads use the existing private photo audience rules.
 Timezone/sharing controls retain their separately labeled immediate-save behavior
@@ -136,52 +131,53 @@ clear the entire private cache.
 Events and inbox data warm after the shell becomes idle and on navigation intent.
 Changing accounts or signing out clears the cache and revokes private image URLs.
 Cached request lists and chat histories remain visible during refresh, while their
-write controls wait for fresh permissions. Editable settings, queue/consent actions,
+write controls wait for fresh permissions. Editable settings, consent actions,
 request allowances and mutation readbacks retain their canonical server checks.
 
-Keep the existing browser clients and shared schema validation. Use bearer tokens
-for private API calls; use no database tables or privileged keys in the browser.
+Keep the existing browser clients and shared schema validation. A browser authenticates
+with the session cookie and the Android app with a bearer token; neither holds database
+access or privileged keys.
 Versioned preference writes keep their compare-and-swap/readback behavior. Failed
 or uncertain mutations require read-only reconciliation before another write.
-Message retries reuse the same client request ID. Passive recommendations never
-enroll someone in the separate Messages group queue.
+Message retries reuse the same client request ID.
 Drafts and pending/unconfirmed send identities live in session-scoped memory,
-separately for direct and group conversations, across app-route navigation. A late
+per conversation, across app-route navigation. A late
 confirmed response clears its draft even after leaving chat. Navigating or reading
 history never replays a send; an explicit retry retains the original request ID.
 Changing accounts or signing out clears this state. No message drafts or send IDs
 are added to persistent browser storage, and process restarts do not restore them.
-Messages and the standalone Requests page subscribe to a private Supabase Realtime
-channel for the signed-in account. Database notifications refresh connection
-requests, inbox, direct/event/group history and
-read receipts through the existing API, with no periodic HTTP polling. Subscribe,
-reconnect and returning to the foreground catch up on missed changes. Leaving
-both messaging views or changing accounts removes the subscription. Connection errors expose
-an explicit reconnect action. Drafts and loaded history remain during background
+Messages and the standalone Requests page open the API's realtime socket
+(`/api/realtime`) for the signed-in account. A `changed` event refreshes connection
+requests, inbox, chat history and
+read receipts through the existing API, with no periodic HTTP polling. Opening
+the socket, reconnecting and returning to the foreground catch up on missed
+changes, because an event sent while no socket is open is not sent again. Leaving
+both messaging views or changing accounts closes the socket. A socket that closes
+is opened again with growing waits; while the API cannot be reached the page says
+so and offers an explicit reconnect action. Drafts and loaded history remain during background
 refresh; stale or failed permission reads cannot authorize sends. Automatic reads
 never retry a message send, and read acknowledgements are deduplicated by message
-sequence. This requires `20261115030000_messaging_realtime.sql`; see
-`docs/messaging-realtime.md` for activation and verification.
-Typing uses throttled, authenticated activity flags and the same private owner
-channels. Current participants see a named three-dot indicator; draft text stays
+sequence.
+Typing uses throttled, authenticated activity flags and the same socket. The
+other person sees a named three-dot indicator; draft text stays
 on the device. Indicators stop on send/blur/inactivity and expire after five
-seconds. This requires `20261115040000_messaging_typing.sql`. Sent/Read labels
-reflect confirmed storage and participant read positions, refreshed live.
-The one-interest readiness policy requires additive migration
-`20261101000000_one_interest_minimum.sql` on existing databases before rolling out
-the relaxed client rule. Existing profiles remain intact; five-total/two-custom
-caps and matchmaking weights are unchanged. Shared-interest badges use scoring's
+seconds. Sent/Read labels
+reflect confirmed storage and the other person's read position, refreshed live.
+A conversation is shown only while the two people are connected and neither has
+blocked the other. After that it leaves the inbox, and an open chat says the
+conversation is unavailable and shows no messages; the history returns if the two
+connect again.
+Profiles need one interest to be ready; the five-total/two-custom caps and matchmaking
+weights are unchanged. Shared-interest badges use scoring's
 normalization/aliases and count distinct shared topics.
 Friends reads an owner-only setup status before requesting recommendations. It
 shows specific guidance for the supported age range (18–99), disabled discovery,
 missing preferences, or a search area that needs confirmation. Eligibility changes
 during scoring return a setup conflict and recheck status, rather than a generic
-server error. This requires `20261030000200_friends_discovery_status.sql`.
+server error.
 Friends and Dating show a focused setup flow for missing prerequisites. Both
 reuse the saved interest and photo. Each mode confirms its own area and starts
-discovery on its labeled final action. Events and groups reuse the Friends search
-area while retaining their separate queue joins. Groups also require a saved
-continuous hour of weekly availability and a timezone. Expired areas and
+discovery on its labeled final action. Expired areas and
 unavailable checks keep setup open. An unconfirmed area
 shows “Choose an area” rather than the Profile home label.
 Dating uses its existing owner-only runtime for specific age (18+), discovery,
@@ -194,21 +190,12 @@ Discover checks the account's shared rolling allowance before showing request
 actions and after each request. At ten new requests in 24 hours, both modes show
 the limit screen with the next available time and links to Messages and incoming
 requests. Sending remains blocked while allowance reads are pending or failed;
-availability is checked again on focus and when the next slot opens. The read-only
-allowance API requires `20261030000100_connection_request_allowance.sql`.
-Event group queues check for a result every three seconds while waiting, stopping
-after a group appears, leaving the queue, or the event becomes unavailable.
+availability is checked again on focus and when the next slot opens. A cancelled
+or declined request still counts toward the ten.
 
-This merge candidate retains latest dev API/schema and deployment configuration,
-including session-scoped query caching, request allowance and readiness checks.
-The Garden and profile parity layers are combined with those features. The earlier
-FRONTEND-PARITY-REPORT.md is a historical pre-merge checkpoint, not the status of
-this combined candidate. No SQL was installed and no deployment was performed.
-Optional capabilities remain unavailable if the target backend has not activated
-them. No new backend contracts were invented for the demo’s unsupported features.
+No backend contracts were invented for features the `Pebble-Garden-Asset-Work` prototype only
+simulates.
 
-Verification covers retained backend/client tests and a replacement browser suite
-in `tests/browser/wiring.spec.ts`. The retired screen-specific suites were removed
-with their implementations; account, preference, API and database contract tests
-remain. Browser fixtures establish request/response integration, not live database
-or hosted provider acceptance. See `docs/FRONTEND-WIRING.md` for validation scope.
+Verification is the frontend unit suite in `frontend/tests/unit/`, the backend’s HTTP tests
+against real Postgres, and the product builds. There is no browser suite in the repo; the
+`/qa` skill in `.claude/skills/qa/` drives the running app in a real browser.

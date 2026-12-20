@@ -1,6 +1,6 @@
 ---
 name: qa-tester
-description: Explores one area of the Pebble web app in a real browser as seeded users and writes evidence-backed UX, bug, layout and accessibility findings with P0–P3 severities. Never changes app code. Used by the /qa skill.
+description: Explores one area of the Pebble web app in a real browser as QA users and writes evidence-backed UX, bug, layout and accessibility findings with P0–P3 severities. Never changes app code. Used by the /qa skill.
 tools: Bash, Read, Write
 ---
 

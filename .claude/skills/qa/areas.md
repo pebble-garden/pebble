@@ -1,46 +1,46 @@
 # QA areas
 
 Each tester owns one area and checks it for bugs, UX, layout and accessibility at **390x844** (phone)
-and **1280x860** (desktop) at minimum. Every tester uses only its own seeded users, so testers can
-run in parallel without changing each other's data. All seeded users: password `password123`,
-email `<name>@example.com`, onboarding finished.
+and **1280x860** (desktop) at minimum. Every tester uses only its own users, so testers can
+run in parallel without changing each other's data. The lead creates every user below with the
+helper's `createUser()`: password `password123`, email `<name>@example.com`, onboarding finished.
 
-Seeded relationships: alice–bob connected (chat with 2 messages), erin → alice pending request,
-carol–hank and carol–kim connected, frank–liam connected.
+Relationships the lead sets up through the app before testing: alice–bob connected (chat with 2
+messages), erin → alice pending request, carol–hank and carol–kim connected, frank–liam connected.
 
-App: http://127.0.0.1:3000 (local stack). Local mail viewer: http://127.0.0.1:54324.
+App: http://127.0.0.1:3002 (the signed-in app), web site http://127.0.0.1:3000. Local mail
+viewer (Mailpit): http://127.0.0.1:8025.
 
 ## AUTH: sign-in, registration, onboarding, profile and settings
 
-- Routes: `/login`, `/register`, `/forgot-password`, `/reset-password`, `/auth/callback`, `/onboarding`, `/profile`, `/settings`, log out from the account menu.
+- Routes: `/login`, `/register`, `/forgot-password`, `/auth/confirm`, `/auth/reset`, `/auth/email-change`, `/onboarding`, `/profile`, `/settings`, `/logout`.
 - Users: `grace` (existing account), plus new accounts `qa-auth-<n>@example.com` you register yourself (confirm via the mail viewer; `latestEmailLinks()` in the helper).
-- Focus: email-first sign-in, wrong password, unknown email → register, confirmation email, password reset, onboarding chapters save and resume after refresh, profile edits persist, settings toggles persist, returnTo after sign-in, signed-out redirects.
-- Limit: the sign-in form calls `/api/auth/email`, which allows **10 attempts per IP per 10 minutes** for the whole machine. Use the form for at most 6 sign-ins per run; use the helper's `openAs()` for everything else.
+- Focus: sign-in, wrong password, unconfirmed address, confirmation email, password reset, onboarding, profile edits persist, settings switches persist, returnTo after sign-in, signed-out redirects.
+- Limit: the routes that take a password allow **30 attempts per 5 minutes per address** for the whole machine, and the ones that send mail 20 an hour. The helper's `openAs()` counts against the first.
 
 ## MSG: messages and connections
 
 - Routes: `/messages`, `/messages/chat?conversation=…`, the Messages tab dot, Connect/Accept/Decline.
 - Users: `alice`, `bob`, `erin` (two browsers at once for real-time behaviour).
-- Focus: request → accept → chat appears for both, sending/receiving, unread dots and "Seen", polling delays, refresh mid-conversation, drafts on failure, very long messages, empty inbox, search, narrow screens with the keyboard, signed-out access.
+- Focus: request → accept → chat appears for both, sending/receiving, unread dots and "Read", live updates and typing, refresh mid-conversation, drafts on failure, very long messages, empty inbox, search, narrow screens with the keyboard, signed-out access.
 - Read `known-issues.md` first; four messaging issues are already known.
 
 ## MATCH: matchmaking
 
-- Routes: `/matchmaking`, `/downtime-matchmaking`, the candidate card and its Connect button, matching notifications.
-- Users: `carol`, `hank`, `kim`, `jack` (put two in the queue at once to get a candidate).
-- Focus: profile save before matching, start/stop matching, checking for a match, candidate card content, Connect → Cancel request → request shows up for the other person, empty and error states, notifications.
+- Routes: `/matchmaking` (Friends and Dating), its setup, preferences and search-area map, the candidate card and its Connect button, `/messages/requests`, `/activity`.
+- Users: `carol`, `hank`, `kim`, `jack` (set up two of them with the same search area to get a candidate).
+- Focus: setup (photo, interest, area), candidate card content, Connect → Cancel request → request shows up for the other person, Like back in Dating, empty and error states.
 
-## EVENTS: events and event groups
+## EVENTS: events and event picks
 
-- Routes: `/events`, `/events/:id`, the event group queue on an event.
-- Users: `dave`, `iris`.
-- Setup: the local database has no events. Insert a few before testing:
-  `docker exec supabase_db_meet-people psql -U postgres -c "insert into listings (title, source, external_id, starts_at) select 'QA event ' || n, 'qa', 'qa-' || n, now() + (n || ' days')::interval from generate_series(1, 5) n on conflict do nothing;"`
-- Focus: list, filters, detail page, images and fallbacks, interest/join/leave, empty and error states.
+- Routes: `/events`, `/events/:id`, web `/explore`, `/explore/:id`, the event picks tray in a direct chat.
+- Users: `dave`, `iris` (connected, with a shared interest such as Sports, so their chat shows picks).
+- Events come from SB Engaged, which the API syncs by itself; with no network the list is empty.
+- Focus: list, filters, detail page, images and fallbacks, picks and sending one to the chat, empty and error states.
 
 ## HOME: home, community and the remaining pages
 
-- Routes: `/`, `/community`, `/intro`, `/profile/person`, and the prototype planning pages `/free-time`, `/free-time/matches`, `/free-time/activities`, `/free-time/plan`, `/free-time/review`, `/free-time/confirmed`, `/free-time/connection` (prototype: crashes and broken navigation only), plus an unknown URL for the 404 page.
+- Routes: the Garden (`/home`, `/community`), the web landing page `/` and policies (`/terms`, `/privacy`, `/cookies`), the usage dashboard `/dashboard` on the web site, plus an unknown URL for the 404 page.
 - Users: `guest` (signed out) and `frank` (read-only: don't connect, message or change settings; MOBILE also uses frank).
 - Focus: first visit, navigation to every main area, signed-out vs signed-in differences, animations with reduced motion. Artwork is intentional; only report broken or overlapping art.
 

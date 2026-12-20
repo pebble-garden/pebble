@@ -1,5 +1,0 @@
-{
-  "extends": "./tsconfig.api.json",
-  "compilerOptions": { "noEmit": true, "allowImportingTsExtensions": true },
-  "include": ["scripts/seed-local-demo.ts", "scripts/queue-local-demo.ts", "scripts/queue-local-event-demo.ts", "scripts/run-local-event-groups.ts", "scripts/backfill-local-event-images.ts", "scripts/demo-seed/**/*.ts", "tests/integration/offline/demo-scenarios.ts"]
-}

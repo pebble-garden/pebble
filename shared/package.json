@@ -1,0 +1,10 @@
+{
+  "name": "@pebble/shared",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "description": "zod contracts imported by relative path from frontend/ and backend/",
+  "dependencies": {
+    "zod": "^4.6.5"
+  }
+}

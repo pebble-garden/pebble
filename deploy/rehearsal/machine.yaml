@@ -1,0 +1,73 @@
+# Makes the node stack one simulated machine of the rehearsal. rehearse.sh copies it next to
+# each simulated machine's compose.yaml as compose.override.yaml, which Compose merges in, the
+# keeper's Compose included. It changes only how the machine is wired, never what runs.
+#
+# A real machine publishes etcd, Postgres and Patroni on its cluster address, and its other
+# services reach the cluster through the machine's own network. Here all machines share one
+# host and one simulated cluster network, so two placeholder containers stand in for the
+# machine's network: the services join their network namespaces instead of that network.
+#
+#   machine  holds the machine's cluster address; etcd and Postgres listen in it
+#   link     what the router, the backup and the keeper reach the cluster from; it answers to
+#            `router` on the machine's own network
+#
+# Only these two join the shared network. A service that joined it would answer to its name
+# there for every machine at once, and the API of one machine would find another's router.
+# Freezing or killing a machine is freezing or killing all of its containers.
+services:
+  machine:
+    image: ${REHEARSAL_MACHINE_IMAGE:?}
+    command: [sleep, infinity]
+    init: true
+    restart: always
+    networks:
+      default: {}
+      cluster:
+        ipv4_address: ${NODE_ADDRESS:?}
+
+  link:
+    image: ${REHEARSAL_MACHINE_IMAGE:?}
+    command: [sleep, infinity]
+    init: true
+    restart: always
+    networks:
+      default:
+        aliases: [router]
+      cluster: {}
+
+  etcd:
+    network_mode: service:machine
+    ports: !reset []
+
+  db:
+    network_mode: service:machine
+    ports: !reset []
+
+  router:
+    network_mode: service:link
+
+  backup:
+    network_mode: service:link
+    environment:
+      # The stand-in for the offsite bucket has a certificate of the rehearsal's own.
+      RCLONE_CA_CERT: /etc/rehearsal/offsite.pem
+    volumes:
+      - ${REHEARSAL_CERT:?}:/etc/rehearsal/offsite.pem:ro
+
+  keeper:
+    network_mode: service:link
+    environment:
+      KEEPER_STUCK_SECONDS: 20
+
+  # No host ports: the rehearsal reaches nginx from inside the machine.
+  web:
+    ports: !reset []
+
+  # Catches the machine's outgoing mail.
+  mail:
+    image: docker.io/axllent/mailpit:v1.35.1
+
+networks:
+  cluster:
+    external: true
+    name: ${REHEARSAL_NETWORK:?}

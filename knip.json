@@ -1,0 +1,13 @@
+{
+  "$schema": "https://unpkg.com/knip@6/schema.json",
+  "ignoreWorkspaces": ["backend", "shared"],
+  "workspaces": {
+    ".": {
+      "project": []
+    },
+    "frontend": {
+      "entry": ["src/main.tsx", "src/mobile/main.tsx", "tests/unit/**/*.test.{ts,tsx}"],
+      "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}"]
+    }
+  }
+}
