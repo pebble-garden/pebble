@@ -29,6 +29,9 @@ jobs:
       TEST_DATABASE_ADMIN_URL: postgres://pebble:pebble@127.0.0.1:56329/pebble
     steps:
       - uses: actions/checkout@v4
+      - name: Restore synthetic PostGIS archives and reject a corrupt dump
+        if: runner.environment == 'github-hosted'
+        run: bash deploy/lxc/backup/test.sh
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -43,9 +46,6 @@ jobs:
         run: pnpm --filter @pebble/backend db:check
       - name: Frontend unit tests
         run: pnpm test
-      - name: Restore synthetic PostGIS archives and reject a corrupt dump
-        if: runner.environment == 'github-hosted'
-        run: bash deploy/lxc/backup/test.sh
       - name: Start Postgres
         run: docker compose up -d --wait db
       - name: Backend integration tests
