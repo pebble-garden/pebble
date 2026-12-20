@@ -2,7 +2,7 @@ name: CI
 
 on:
   push:
-    branches: [main, rebuild]
+    branches: [main, rebuild, dev]
   pull_request:
 
 concurrency:
@@ -13,7 +13,10 @@ concurrency:
 
 jobs:
   check:
-    runs-on: self-hosted
+    # Keep dev and untrusted PRs off persistent runners and the deployment host.
+    runs-on: ${{ (github.event_name == 'pull_request' || github.ref == 'refs/heads/dev') && 'ubuntu-latest' || 'self-hosted' }}
+    permissions:
+      contents: read
     timeout-minutes: 30
     env:
       # The runner is a shared machine: use a Compose project, host ports and image tags of
@@ -49,6 +52,29 @@ jobs:
       - name: Remove the Compose project
         if: always()
         run: docker compose --profile app down --volumes --remove-orphans
+
+  verify-dev:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/dev' && github.repository == 'pebble-garden/pebble'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: {}
+    steps:
+      - name: Wait for the LXC to deploy this commit and verify both public sites
+        shell: bash
+        run: |
+          set -euo pipefail
+          verify() {
+            local url="https://$1.captnuu.online"
+            local opts=(-fsS --max-time 8)
+            [[ "$(curl "${opts[@]}" "$url/dev-revision.txt?run=$GITHUB_RUN_ID")" == "$GITHUB_SHA" ]] &&
+              curl "${opts[@]}" "$url/api/ready" | jq -e '.status == "ok"' >/dev/null &&
+              curl "${opts[@]}" "$url/" | grep -F 'id="root"' >/dev/null
+          }
+          until verify dev.pebble && verify dev.mobile.pebble; do
+            sleep 20
+          done
+          echo "Both dev sites are ready at $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
 
   # Once the repository variable DEPLOY_ENABLED is "true", every merge to main publishes the two
   # images, tagged with the commit SHA, and deploys them. Until production is set up
