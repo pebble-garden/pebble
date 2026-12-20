@@ -49,6 +49,9 @@ jobs:
         run: pnpm test:backend
       - name: Build the api and web images
         run: docker compose --profile app build
+      - name: Test private rollout checks and rollback
+        working-directory: deploy/lxc/production
+        run: python3 tests.py
       - name: Remove the Compose project
         if: always()
         run: docker compose --profile app down --volumes --remove-orphans
@@ -77,8 +80,8 @@ jobs:
           echo "Both dev sites are ready at $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
 
   verify-prod:
-    # The first push is a private bootstrap while Firebase still owns the public hostnames.
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'pebble-garden/pebble' && vars.DEPLOY_ENABLED != 'true' && github.event.before != '4ea79443f0283cf83b53690b623e502f5af4d704'
+    # LXC verifies private releases locally. Enable public probes only after DNS cutover.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'pebble-garden/pebble' && vars.DEPLOY_ENABLED != 'true' && vars.PROD_PUBLIC == 'true'
     needs: check
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -101,8 +104,7 @@ jobs:
           echo "Both production sites are ready at $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
 
   # Once the repository variable DEPLOY_ENABLED is "true", every merge to main publishes the two
-  # images, tagged with the commit SHA, and deploys them. Until production is set up
-  # (docs/DEPLOY.md) the variable stays unset and a merge only runs the checks.
+  # images for the alternative multi-node stack. Keep it unset on the private LXC.
   release:
     needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'

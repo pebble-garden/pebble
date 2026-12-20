@@ -66,7 +66,14 @@ rollout() {
     docker image tag "pebble-prod-$svc:$1" "pebble-prod-$svc:latest" || return 1
     "${stack[@]}" up -d --no-deps --no-build --pull never --wait --wait-timeout 150 "$svc" || return 1
   done
+  for svc in api web; do
+    local running expected
+    running=$("${stack[@]}" ps -q "$svc") || return 1
+    expected=$(docker image inspect --format '{{.Id}}' "pebble-prod-$svc:$1") || return 1
+    [[ -n $expected && $(docker inspect --format '{{.Image}}' "$running") == "$expected" ]] || return 1
+  done
   for port in 19080 19081; do
+    curl -fsS --max-time 8 "http://127.0.0.1:$port/" | grep -F 'id="root"' >/dev/null || return 1
     curl -fsS --retry 6 --retry-connrefused --max-time 8 "http://127.0.0.1:$port/api/ready" | grep -q '"status":"ok"' || return 1
     if [[ $1 == candidate ]]; then
       [[ $(curl -fsS --max-time 8 "http://127.0.0.1:$port/prod-revision.txt") == "$sha" ]] || return 1
