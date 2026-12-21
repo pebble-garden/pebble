@@ -1,0 +1,38 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+base=/var/backups/pebble
+restore=/usr/local/sbin/pebble-restore-test
+prefix=pebble
+install -d -m700 "$base"
+exec 9>"$base/lock"
+flock -n 9
+one() (
+  set -euo pipefail
+  stage=$1
+  dir=$base/$stage
+  install -d -m700 "$dir"
+  cd "$dir"
+  tmp=$(mktemp .dump.XXXXXX)
+  trap 'rm -f "$tmp"' EXIT
+  db=pebble_${stage}
+  container=$prefix-$stage-db-1
+  size=$(docker exec "$container" psql -XAt -U postgres -d "$db" -c 'SELECT pg_database_size(current_database())')
+  available=$(df -B1 --output=avail . | tail -1)
+  (( available > 3 * size + 2147483648 )) || { echo "Low space for $stage"; exit 1; }
+  file="$stage-$(date -u +%Y%m%dT%H%M%SZ).dump"
+  docker exec "$container" pg_dump --format=custom -U postgres -d "$db" > "$tmp"
+  docker exec -i "$container" pg_restore --list < "$tmp" >/dev/null
+  mv "$tmp" "$file"
+  sha256sum "$file" > "$file.sha256"
+  "$restore" "$stage" "$file"
+  echo "Verified $file"
+  find . -maxdepth 1 -type f -name "$stage-*.dump*" -mmin +10080 -delete
+)
+# Run independently even if one environment fails.
+set +e
+one prod
+prod=$?
+one dev
+dev=$?
+exit $((prod || dev))
