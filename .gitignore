@@ -21,6 +21,7 @@ dist/
 .idea/
 .direnv/
 .agents/
+.gcloud/
 .playwright-mcp/
 /qa/
 test-results/

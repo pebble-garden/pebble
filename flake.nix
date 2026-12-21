@@ -24,6 +24,10 @@
               nodejs_22
               pnpm
               postgresql_17
+              google-cloud-sdk
+
+              # infra/: the Firebase project for push notifications.
+              opentofu
               # Compose v2. Podman's `docker compose` finds it on PATH; Docker Desktop ships its own.
               docker-compose
             ];

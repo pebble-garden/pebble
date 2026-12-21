@@ -138,15 +138,15 @@ checks pass.
 8. **Get off GCP (PEB-37).** Rescoped on 2026-12-20: delete every old cloud project and create
    the one still needed with OpenTofu. Done in code: maps use MapLibre + Photon, no
    `FIREBASE_*`, `*.web.app` or Google Maps references remain, push is built on FCM HTTP v1, and
-   hosting leaves GCP with PEB-41. Left:
-   1. An OpenTofu module in the repo (for example `infra/`; state kept out of git) that creates
-      a team-owned Firebase project for FCM only, without billing, with the Android apps
-      `garden.pebble.android` and `garden.pebble.android.dev` and the service account for
-      `FCM_SERVICE_ACCOUNT_JSON`. If the Google OAuth client lives in the old project, recreate
-      it in the new one; write down any step the provider cannot do.
-   2. The new `google-services.json` in `frontend/android/app/`, an app build that uses it,
-      and a rewrite of the legal copy (it still names Google Maps, Supabase, Firebase Hosting
-      and Cloud Run).
+   hosting leaves GCP with PEB-41. [infra/](../infra/README.md) holds the OpenTofu for the
+   Firebase project (no billing, both Android apps, an FCM-only sender service account; the project itself is made in the console); it was
+   applied to `pebble-garden` on 2026-12-20, and the sender's key passed a dry-run send to FCM. The legal copy no longer names Google Maps,
+   Supabase, Firebase Hosting or Cloud Run (2026-12-20). Left:
+   1. The Google sign-in OAuth client, made by hand in `pebble-garden` under PEB-36 (steps in
+      infra/README.md).
+   2. An app build with the new `google-services.json` (already in `frontend/android/app/`), a
+      push received on a phone, and the new `FCM_SERVICE_ACCOUNT_JSON`, `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` in the
+      deploy secrets.
    3. Delete `cse416-meet-people` once that build is out, and the Supabase projects
       (production `wacgxhsdhrqigrmqaonc`, sandbox `wixdiotkntapwrbibaom`) only after the
       cutover (step 11) and a final dump.

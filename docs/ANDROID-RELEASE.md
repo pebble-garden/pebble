@@ -71,7 +71,8 @@ Increase `PEBBLE_VERSION_CODE` for every published update; never overwrite a del
 `frontend/android/app/google-services.json` holds the Firebase clients for both application ids.
 Gradle applies the Google services plugin because the file exists, and push registration
 (`@capacitor/push-notifications`) needs it. The API sends with the service account in
-`FCM_SERVICE_ACCOUNT_JSON`, which must belong to the same Firebase project.
+`FCM_SERVICE_ACCOUNT_JSON`, which must belong to the same Firebase project. Both come from
+`infra/` (OpenTofu); [infra/README.md](../infra/README.md) says how to write them out.
 
 ## Signing key
 

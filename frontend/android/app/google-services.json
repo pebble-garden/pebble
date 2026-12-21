@@ -1,68 +1,54 @@
 {
-  "project_info": {
-    "project_number": "368545465466",
-    "project_id": "cse416-meet-people",
-    "storage_bucket": "cse416-meet-people.firebasestorage.app"
-  },
   "client": [
     {
-      "client_info": {
-        "mobilesdk_app_id": "1:368545465466:android:0ad20cc3f28966857be7c3",
-        "android_client_info": {
-          "package_name": "garden.pebble.android"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "368545465466-cuoljq8g3e38r7mme7bv6ovi0pulb58q.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
       "api_key": [
         {
-          "current_key": "AIzaSyC7iyD8t76XopyLsXOy727USlboNuIe9fs"
+          "current_key": "AIzaSyApuQyostn31GZNekOv2Hz_dKWghUQL27I"
+        },
+        {
+          "current_key": "AIzaSyBAhBhaaJi71VIpr8cSxBudWJK5jbBucjg"
         }
       ],
+      "client_info": {
+        "android_client_info": {
+          "package_name": "garden.pebble.android"
+        },
+        "mobilesdk_app_id": "1:26730189035:android:6ee4f99722b145ca732eae"
+      },
+      "oauth_client": [],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "368545465466-cuoljq8g3e38r7mme7bv6ovi0pulb58q.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
+          "other_platform_oauth_client": []
         }
       }
     },
     {
-      "client_info": {
-        "mobilesdk_app_id": "1:368545465466:android:3c1120de3cb826aa7be7c3",
-        "android_client_info": {
-          "package_name": "garden.pebble.android.dev"
-        }
-      },
-      "oauth_client": [
-        {
-          "client_id": "368545465466-cuoljq8g3e38r7mme7bv6ovi0pulb58q.apps.googleusercontent.com",
-          "client_type": 3
-        }
-      ],
       "api_key": [
         {
-          "current_key": "AIzaSyC7iyD8t76XopyLsXOy727USlboNuIe9fs"
+          "current_key": "AIzaSyApuQyostn31GZNekOv2Hz_dKWghUQL27I"
+        },
+        {
+          "current_key": "AIzaSyBAhBhaaJi71VIpr8cSxBudWJK5jbBucjg"
         }
       ],
+      "client_info": {
+        "android_client_info": {
+          "package_name": "garden.pebble.android.dev"
+        },
+        "mobilesdk_app_id": "1:26730189035:android:af65cd9ba23a8765732eae"
+      },
+      "oauth_client": [],
       "services": {
         "appinvite_service": {
-          "other_platform_oauth_client": [
-            {
-              "client_id": "368545465466-cuoljq8g3e38r7mme7bv6ovi0pulb58q.apps.googleusercontent.com",
-              "client_type": 3
-            }
-          ]
+          "other_platform_oauth_client": []
         }
       }
     }
   ],
-  "configuration_version": "1"
+  "configuration_version": "1",
+  "project_info": {
+    "project_id": "pebble-garden",
+    "project_number": "26730189035",
+    "storage_bucket": "pebble-garden.firebasestorage.app"
+  }
 }
