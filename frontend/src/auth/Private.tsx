@@ -31,7 +31,7 @@ function AdultAdmission() {
   const [deleting, setDeleting] = useState(false);
   return <main className="auth-screen"><Brand /><h1>Pebble is for adults 18 and older</h1>
     <p>Your saved birthdate does not meet the age requirement. Contact support if it is incorrect.</p>
-    <a href="mailto:pebblesupport.help@gmail.com">Contact support</a>
+    <a href="mailto:support@pebble.garden">Contact support</a>
     <ActionButton secondary onClick={() => setDeleting(true)}>Delete account</ActionButton>
     <SignOutButton />
     {deleting && <Modal variant="sheet" title="Delete account" close={() => setDeleting(false)}><DeleteAccountPanel close={() => setDeleting(false)} /></Modal>}

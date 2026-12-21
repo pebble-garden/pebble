@@ -1,7 +1,7 @@
 # Early-access safety operations
 
 Operational owner: Pebble development team. Public support/privacy/child-safety
-contact: `pebblesupport.help@gmail.com`, confirmed monitored by the operator for
+contact: `support@pebble.garden`, confirmed monitored by the operator for
 this release. An implemented report receipt is not a guarantee of moderation.
 
 ## Required ongoing human work

@@ -36,7 +36,7 @@ No known technical blocker remains to submitting this change for team review.
 
 - Product: Pebble. Drafting operator: **Pebble development team**.
   This is not a corporation name or a statement of equal personal liability.
-- Public support/privacy/report/deletion inbox: **pebblesupport.help@gmail.com**.
+- Public support/privacy/report/deletion inbox: **support@pebble.garden**.
   Yaozhou monitors support, privacy requests and user reports; Aidan handles
   manual account-deletion requests through that inbox.
 - Initial intended audience: United States. No geographic access restriction claimed.

@@ -2,7 +2,7 @@
 export const legalPublication = {
   product: 'Pebble',
   operator: 'Pebble development team',
-  contactEmail: 'pebblesupport.help@gmail.com',
+  contactEmail: 'support@pebble.garden',
   updated: 'December 20, 2026',
 }
 
@@ -51,7 +51,7 @@ export const legalDocuments: Record<'terms' | 'privacy' | 'cookies' | 'delete-ac
     summary: 'Request deletion without reinstalling the app, or delete from Settings.',
     sections: [
       { title: 'In the app', paragraphs: ['Open Profile, then Settings, then Delete account. Review the explanation and type DELETE to confirm. Do not interpret an error or pending request as confirmed deletion.'] },
-      { title: 'Request deletion by email', paragraphs: ['Email pebblesupport.help@gmail.com with the subject “Pebble account deletion” from your account email address. Include your username if known. If you cannot access that email, describe the problem so support can arrange identity verification. Never send passwords, sign-in codes or identity documents unless a secure, necessary verification process has been agreed.'] },
+      { title: 'Request deletion by email', paragraphs: ['Email support@pebble.garden with the subject “Pebble account deletion” from your account email address. Include your username if known. If you cannot access that email, describe the problem so support can arrange identity verification. Never send passwords, sign-in codes or identity documents unless a secure, necessary verification process has been agreed.'] },
       { title: 'What deletion covers', paragraphs: ['Deletion removes the authentication account and associated records under the database deletion rules, including the current profile photo, private account settings, Garden wallet and device registrations. Some conversation records, recipient copies, safety records, logs or legally required information may remain. Contact support for the scope of retained information and data-only requests. No universal log/retention period or completion deadline is promised. Signing out or uninstalling does not request account deletion.'] },
     ],
   },
@@ -60,7 +60,7 @@ export const legalDocuments: Record<'terms' | 'privacy' | 'cookies' | 'delete-ac
     summary: 'Pebble is an adult-only service and prohibits child sexual abuse and exploitation.',
     sections: [
       { title: 'Prohibited conduct', paragraphs: ['Child sexual abuse material (CSAM), grooming, sexual exploitation or sexualization of minors, sextortion, trafficking, and attempts to solicit minors are prohibited. Do not post, request, distribute or link to such material. These rules apply to profiles, photos, messages and all other Pebble activity.'] },
-      { title: 'Report a concern', paragraphs: ['Use Block or report in the app or email pebblesupport.help@gmail.com with the subject “Child safety concern”. Include the account username or report receipt if available, not copies of suspected illegal material. Do not download, forward or investigate CSAM yourself. For immediate danger, contact local emergency services.'] },
+      { title: 'Report a concern', paragraphs: ['Use Block or report in the app or email support@pebble.garden with the subject “Child safety concern”. Include the account username or report receipt if available, not copies of suspected illegal material. Do not download, forward or investigate CSAM yourself. For immediate danger, contact local emergency services.'] },
       { title: 'Response and contact', paragraphs: ['The Pebble development team monitors the support address as its child-safety contact. Reports are reviewed by authorized operators. We may restrict accounts, remove prohibited content, preserve necessary evidence with restricted access, and report confirmed CSAM or exploitation to the appropriate authorities as required by applicable law. We cooperate with lawful requests. The mailbox is not an emergency service and no fixed response time is guaranteed.'] },
     ],
   },
