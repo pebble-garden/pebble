@@ -328,7 +328,7 @@ Only the first three rows differ between machines.
 | `SMTP_URL` | Resend API key: `smtps://resend:<key>@smtp.resend.com:465`. With `smtp://` on port 465 no mail is sent. Required in production |
 | `MAIL_FROM` | An address on the domain verified with Resend |
 | `GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET` | Google Cloud OAuth client of type "Web application", redirect URI `<APP_URL>/api/auth/callback/google`. Empty: no Google sign-in |
-| `FCM_SERVICE_ACCOUNT_JSON` | The key file of a service account of the Firebase project whose `google-services.json` the Android app is built with (Firebase console, Project settings, Service accounts, "Generate new private key"). The whole file on one line, in single quotes: `FCM_SERVICE_ACCOUNT_JSON='{"type":"service_account",…}'`. A value that is not such a file stops the API at start. Empty: phones still register, and no push notification is sent |
+| `FCM_SERVICE_ACCOUNT_JSON` | The key file of a service account of the Firebase project whose `google-services.json` the Android app is built with (`tofu output -raw fcm_service_account_json` in `infra/`, see infra/README.md). The whole file on one line, in single quotes: `FCM_SERVICE_ACCOUNT_JSON='{"type":"service_account",…}'`. A value that is not such a file stops the API at start. Empty: phones still register, and no push notification is sent |
 | `PHOTON_URL` | Optional: the base URL of a [Photon](https://github.com/komoot/photon) geocoder, which the area picker's place search asks. Unset: the public `https://photon.komoot.io`, free under a fair-use policy and without a guarantee. The machines call it over HTTPS |
 | `DASHBOARD_ADMIN_USER_IDS` | The `users.id` of each person who may see everyone's activity on `/dashboard`, separated by commas. Empty: nobody |
 
