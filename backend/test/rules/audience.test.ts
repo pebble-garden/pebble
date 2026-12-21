@@ -80,29 +80,19 @@ describe('who may see a profile', () => {
 })
 
 describe('a person in a listing', () => {
-  it('has a name and a photo for those who may see the profile', { timeout: 30000 }, async () => {
+  it('has a name and a photo for those who may see the profile', async () => {
     const viewer = await f.friend()
     const [contact, shownByFriends, blocked, plain] = [await f.onboarded(), await f.friend(), await f.onboarded(), await f.onboarded()]
     await f.connect(viewer, contact)
     await f.connect(viewer, blocked)
     await f.block(blocked, viewer)
 
-    const query = h.db.select({
+    // After TRUNCATE, Postgres can overestimate the listing size and spend seconds
+    // JIT-compiling both visibility checks for just five profiles.
+    await h.db.execute(sql`analyze ${profiles}`)
+    const people = await h.db.select({
       id: profiles.userId, displayName: visibleName(viewer.id, profiles.userId), photoId: visiblePhotoId(viewer.id, profiles.userId),
     }).from(profiles).where(ne(profiles.userId, viewer.id))
-    await h.db.transaction(async tx => {
-      for (const mode of ['default', 'no-jit', 'stats']) {
-        if (mode === 'no-jit') await tx.execute(sql`set local jit = off`)
-        if (mode === 'stats') {
-          await tx.execute(sql`set local jit = default`)
-          await tx.execute(sql`analyze profiles`)
-        }
-        const result = await tx.execute(sql`explain (analyze, format json) ${query}`)
-        const [plan] = result.rows[0]!['QUERY PLAN'] as Record<string, unknown>[]
-        console.log('Audience timing', mode, JSON.stringify({ ...plan, Plan: undefined }))
-      }
-    })
-    const people = await query
     const byId = new Map(people.map(person => [person.id, PersonSchema.parse(person)]))
     const primary = async (userId: string) => (await h.db.select({ id: photos.id }).from(photos).where(eq(photos.userId, userId)))[0]!.id
 
