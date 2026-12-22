@@ -14,7 +14,7 @@ concurrency:
 jobs:
   check:
     # Keep dev and untrusted PRs off persistent runners and the deployment host.
-    runs-on: ${{ (github.event_name == 'pull_request' || github.ref == 'refs/heads/dev') && 'ubuntu-latest' || 'self-hosted' }}
+    runs-on: ${{ (github.event_name == 'pull_request' || github.ref == 'refs/heads/dev' || github.ref == 'refs/heads/main') && 'ubuntu-latest' || 'self-hosted' }}
     permissions:
       contents: read
     timeout-minutes: 30
@@ -29,6 +29,9 @@ jobs:
       TEST_DATABASE_ADMIN_URL: postgres://pebble:pebble@127.0.0.1:56329/pebble
     steps:
       - uses: actions/checkout@v4
+      - name: Restore synthetic PostGIS archives and reject a corrupt dump
+        if: runner.environment == 'github-hosted'
+        run: bash deploy/lxc/backup/test.sh
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
@@ -49,6 +52,9 @@ jobs:
         run: pnpm test:backend
       - name: Build the api and web images
         run: docker compose --profile app build
+      - name: Test private rollout checks and rollback
+        working-directory: deploy/lxc/production
+        run: python3 tests.py
       - name: Remove the Compose project
         if: always()
         run: docker compose --profile app down --volumes --remove-orphans
@@ -76,9 +82,32 @@ jobs:
           done
           echo "Both dev sites are ready at $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
 
+  verify-prod:
+    # LXC verifies private releases locally. Enable public probes only after DNS cutover.
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && github.repository == 'pebble-garden/pebble' && vars.DEPLOY_ENABLED != 'true' && vars.PROD_PUBLIC == 'true'
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions: {}
+    steps:
+      - name: Wait for the LXC to deploy this commit and verify both public sites
+        shell: bash
+        run: |
+          set -euo pipefail
+          verify() {
+            local url="https://$1.garden"
+            local opts=(-fsS --max-time 8)
+            [[ "$(curl "${opts[@]}" "$url/prod-revision.txt?run=$GITHUB_RUN_ID")" == "$GITHUB_SHA" ]] &&
+              curl "${opts[@]}" "$url/api/ready" | jq -e '.status == "ok"' >/dev/null &&
+              curl "${opts[@]}" "$url/" | grep -F 'id="root"' >/dev/null
+          }
+          until verify pebble && verify mobile.pebble; do
+            sleep 20
+          done
+          echo "Both production sites are ready at $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
+
   # Once the repository variable DEPLOY_ENABLED is "true", every merge to main publishes the two
-  # images, tagged with the commit SHA, and deploys them. Until production is set up
-  # (docs/DEPLOY.md) the variable stays unset and a merge only runs the checks.
+  # images for the alternative multi-node stack. Keep it unset on the private LXC.
   release:
     needs: check
     if: github.event_name == 'push' && github.ref == 'refs/heads/main' && vars.DEPLOY_ENABLED == 'true'
