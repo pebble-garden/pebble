@@ -19,6 +19,8 @@ const config: CapacitorConfig = {
     allowMixedContent: cleartext,
   },
   plugins: {
+    // Show Android alerts while the app is open as well as in the background.
+    PushNotifications: { presentationOptions: ["alert"] },
     // Capacitor 8 injects --safe-area-inset-* variables; the stylesheets pad with env(safe-area-inset-*).
     SystemBars: { insetsHandling: 'css' },
     // Requests are the WebView's own fetch, never CapacitorHttp. Its native client sends no Origin

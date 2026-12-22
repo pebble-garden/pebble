@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { StrictMode } from 'react'
-import { MemoryRouter } from 'react-router'
+import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import PushBridge from '../../src/platform/PushBridge'
 import { setPushEnabled } from '../../src/platform/push'
@@ -66,4 +66,16 @@ it('handles asynchronous listener removal rejection after disable', async () => 
   await act(async () => { await Promise.resolve() })
   await act(async () => { setPushEnabled('fixture-user', false) })
   expect(mocks.remove).toHaveBeenCalledTimes(1)
+})
+
+it.each(['message', 'connection_request', 'connection_accepted'])('opens Messages on a %s notification tap', async kind => {
+  function CurrentPath() {
+    return <output>{useLocation().pathname}</output>
+  }
+  setPushEnabled('fixture-user', true)
+  render(<MemoryRouter><PushBridge /><CurrentPath /></MemoryRouter>)
+  await waitFor(() => expect(mocks.addListener).toHaveBeenCalledWith('pushNotificationActionPerformed', expect.any(Function)))
+  const tap = mocks.addListener.mock.calls[0][1]
+  act(() => tap({ notification: { data: { kind } } }))
+  expect(screen.getByText('/messages')).toBeTruthy()
 })
