@@ -104,9 +104,9 @@ function acceptedRequest(userId: string, since: Date): SQL<boolean> {
       and ${connections.respondedAt} >= ${since.toISOString()}::timestamptz)`
 }
 
-/** The user has left the account's `notifications` switch on. Nobody has to save settings first. */
-const notificationsOn = (userId: string): SQL<boolean> =>
-  sql`not exists (select 1 from ${settings} where ${settings.userId} = ${ref(userId)} and not ${settings.notifications})`
+/** Recheck master and category switches at delivery, including changes after enqueue. */
+const notificationsOn = (userId: string, kind: PushKind): SQL<boolean> =>
+  sql`not exists (select 1 from ${settings} where ${settings.userId} = ${ref(userId)} and not (${settings.notifications} and ${kind === 'message' ? settings.messages : settings.matches}))`
 
 /**
  * Whether a notification still has a point at the moment it would be sent. Between queueing and
@@ -128,7 +128,7 @@ async function stillWanted(db: Queryable, notification: Claimed) {
   } else {
     about = kind === 'connection_request' ? waitingRequest(userId, createdAt) : acceptedRequest(userId, createdAt)
   }
-  return holds(db, sql`${inGoodStanding(userId)} and ${notificationsOn(userId)} and ${about}`)
+  return holds(db, sql`${inGoodStanding(userId)} and ${notificationsOn(userId, kind)} and ${about}`)
 }
 
 interface Settled {

@@ -1,6 +1,6 @@
 # Temporary single-LXC rehearsal
 
-Run setup.sh as root inside a dedicated Debian LXC with Git, OpenSSL, curl and Docker Compose v2+. The script pins the reviewed rebuild revision for dev, generates credentials once under /opt/pebble-dev, and starts only the empty dev stack. It does not import live data. Run with CHECK_ONLY=1 from a repository checkout to render the Compose files locally without starting services.
+Set REVISION to the full reviewed dev commit SHA and run setup.sh as root inside a dedicated Debian LXC with Git, OpenSSL, curl and Docker Compose v2+. The script checks out that exact revision for dev, generates credentials once under /opt/pebble-dev, and starts only the empty dev stack. It does not import live data. Run with CHECK_ONLY=1 from a repository checkout to render the Compose files locally without starting services.
 
 | HTTPS host | Local HTTP upstream |
 |---|---|
@@ -22,3 +22,44 @@ After initial setup, copy reviewed versions of install-timer.sh and deploy-dev.s
 The service builds both images while the old app serves requests. It replaces the API and web containers in sequence, using the existing dev.env and Compose file. A brief interruption is possible. A failed local health check attempts to restore the previous images. Database migrations must remain backward compatible. Database dumps are never automatically restored over live writes.
 
 GitHub waits up to 20 minutes for both sites to return the tested SHA from /dev-revision.txt and pass readiness checks. A public verification failure does not roll back a healthy local deployment. Diagnose with journalctl -u pebble-deploy-dev.service and systemctl list-timers pebble-deploy-dev.timer. To pause further deployments, stop the timer. To retry a failed check, rerun the workflow. For a code rollback, revert the offending change on dev.
+
+## Rebuilding dev and checking integrations
+
+Use Node 22 for local QA, as in CI. On a fresh host, set `REVISION` to the approved
+40-character dev SHA. Prepare `/opt/pebble-dev/providers.env` outside Git, owned by
+root with mode 0600. The bootstrap creates an empty file if omitted. Restore the
+following from the team's secret manager, using single-quoted values in Compose
+env-file syntax. Use a single line of JSON with escaped newlines for the FCM key.
+
+```dotenv
+GOOGLE_CLIENT_ID='replace-with-dev-client-id'
+GOOGLE_CLIENT_SECRET='replace-with-dev-client-secret'
+FCM_SERVICE_ACCOUNT_JSON='replace-with-dev-service-account-json'
+```
+
+Omit unused entries. Google requires both values and the authorized redirect
+`https://dev.mobile.pebble.garden/api/auth/callback/google`. Keep dev SMTP pointed at
+private Mailpit. Do not copy production secrets. For an existing installation,
+preserve the live env files and any overrides. Compare the API env_file stanza
+with the generated Compose file and add the reference only if missing. Do not
+rerun bootstrap over a running deployment. Recreate the API after credential changes.
+
+Reinstall the reviewed timer scripts after updating the API image. Check
+`journalctl -u pebble-providers-dev.service` for SMTP handshake, Firebase token
+exchange and Google discovery results. Disabled integrations are reported as
+disabled. These checks do not send user messages or verify OAuth consent.
+The public readiness path checks database access independently.
+
+## Failed rollout recovery
+
+A failed or interrupted rollout leaves `/opt/pebble-dev/blocked`. All automatic
+rollouts pause until an operator verifies the running images, schema compatibility
+and the timestamped dump in backups. Keep a copy before retrying. Never restore
+over new writes automatically. If needed, test a restore in isolation and plan
+a forward repair. Clear the marker only after resolving the issue, then restart
+`pebble-deploy-dev.service`. The deployment service retains five dumps.
+
+Migrations are append-only. The API verifies the first six files against pinned
+digests when upgrading older ledgers and records SHA-256 for later migrations.
+An image missing an applied migration will refuse to start. After a schema change
+use a compatible repair image containing the full migration history.

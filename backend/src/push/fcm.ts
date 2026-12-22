@@ -56,7 +56,7 @@ const FailureSchema = z.object({
 })
 
 /** Sends through the Firebase project the service account belongs to. */
-export function fcmSender(account: ServiceAccount, network: typeof fetch = fetch, now: () => number = Date.now): PushSender {
+export function fcmSender(account: ServiceAccount, network: typeof fetch = fetch, now: () => number = Date.now): PushSender & { verify(): Promise<void> } {
   const url = `https://fcm.googleapis.com/v1/projects/${encodeURIComponent(account.projectId)}/messages:send`
   let access: { token: string, expiresAt: number } | null = null
   let renewal: Promise<string> | null = null
@@ -87,6 +87,7 @@ export function fcmSender(account: ServiceAccount, network: typeof fetch = fetch
   }
 
   return {
+    async verify() { await accessToken() },
     async send(token, message): Promise<SendResult> {
       const bearer = await accessToken()
       const response = await network(url, {

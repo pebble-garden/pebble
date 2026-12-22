@@ -43,6 +43,13 @@
       "when": 1797574298211,
       "tag": "0005_users_banned_until_finite",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797976795341,
+      "tag": "0006_notification_defaults",
+      "breakpoints": true
     }
   ]
 }

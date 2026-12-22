@@ -29,6 +29,13 @@ jobs:
       TEST_DATABASE_ADMIN_URL: postgres://pebble:pebble@127.0.0.1:56329/pebble
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 2
+      - name: Require append-only SQL migrations
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: git diff --exit-code --no-renames --diff-filter=DMRT "$BASE_SHA" HEAD -- 'backend/migrations/*.sql'
       - name: Restore synthetic PostGIS archives and reject a corrupt dump
         if: runner.environment == 'github-hosted'
         run: bash deploy/lxc/backup/test.sh
@@ -54,7 +61,11 @@ jobs:
         run: docker compose --profile app build
       - name: Test private rollout checks and rollback
         working-directory: deploy/lxc/production
-        run: python3 tests.py
+        run: |
+          python3 tests.py
+          python3 tests.py dev
+      - name: Validate private dev Compose configuration
+        run: CHECK_ONLY=1 bash deploy/lxc/setup.sh
       - name: Remove the Compose project
         if: always()
         run: docker compose --profile app down --volumes --remove-orphans

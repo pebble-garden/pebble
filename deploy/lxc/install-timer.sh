@@ -31,3 +31,27 @@ UNIT
 systemctl daemon-reload
 systemctl enable --now pebble-deploy-dev.timer
 systemctl start --no-block pebble-deploy-dev.service
+
+# Report provider outages independently of API readiness. Never recycle a
+# healthy database-backed API because an external service is unavailable.
+cat >/etc/systemd/system/pebble-providers-dev.service <<'UNIT'
+[Unit]
+Description=Check configured Pebble dev providers
+After=docker.service network-online.target
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/pebble-dev
+TimeoutStartSec=90
+ExecStart=/usr/bin/docker compose -p pebble-dev --env-file dev.env -f compose.yaml exec -T api node dist/backend/src/check-providers.js
+UNIT
+cat >/etc/systemd/system/pebble-providers-dev.timer <<'UNIT'
+[Unit]
+Description=Check dev integrations every fifteen minutes
+[Timer]
+OnActiveSec=5min
+OnUnitInactiveSec=15min
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now pebble-providers-dev.timer
