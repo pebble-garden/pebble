@@ -1,3 +1,4 @@
+import PushPrompt from "../../src/platform/PushPrompt"
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
@@ -9,6 +10,7 @@ const mocks = vi.hoisted(() => ({
   addListener: vi.fn(), register: vi.fn(), unregister: vi.fn(), remove: vi.fn(),
   permission: vi.fn(), channel: vi.fn(), request: vi.fn(), userId: 'fixture-user',
 }))
+vi.mock('../../src/ui/feedback', () => ({ prefersReducedMotion: () => true }))
 vi.mock('@capacitor/push-notifications', () => ({ PushNotifications: {
   addListener: mocks.addListener, register: mocks.register, unregister: mocks.unregister,
   checkPermissions: mocks.permission, requestPermissions: mocks.permission, createChannel: mocks.channel,
@@ -223,4 +225,30 @@ it('an old account POST settling after the new account refresh cannot overwrite 
   expect(localStorage.getItem('pebble.push.token')).toBe('token-other-user')
   await act(async () => { oldResponse.resolve(null); await flush() })
   expect(localStorage.getItem('pebble.push.token')).toBe('token-other-user')
+})
+
+it('asks once per account and respects dismissal and explicit disable', () => {
+  HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
+  HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
+  const view = render(<PushPrompt userId="fixture-user" />)
+  fireEvent.click(screen.getByText('Not now'))
+  view.unmount()
+  render(<PushPrompt userId="fixture-user" />)
+  expect(screen.queryByText('Not now')).toBeNull()
+  expect(mocks.permission).not.toHaveBeenCalled()
+  setPushEnabled('other', false)
+  render(<PushPrompt userId="other" />)
+  expect(screen.queryByText('Not now')).toBeNull()
+  render(<PushPrompt userId="new" />)
+  expect(screen.getByText('Not now')).toBeTruthy()
+})
+
+it('registers the phone from the first sign-in prompt', async () => {
+  HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', '') }
+  HTMLDialogElement.prototype.close = function () { this.removeAttribute('open') }
+  render(<PushPrompt userId="fixture-user" />)
+  await act(async () => { fireEvent.click(screen.getByText('Turn on notifications')); await flush() })
+  expect(mocks.request).toHaveBeenCalledTimes(1)
+  expect(localStorage.getItem('pebble.push.enabled.fixture-user')).toBe('1')
+  expect(screen.queryByText('Not now')).toBeNull()
 })

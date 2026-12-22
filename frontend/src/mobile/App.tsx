@@ -41,6 +41,7 @@ import {
   Icon,
 } from "../ui/common";
 import PushBridge from "../platform/PushBridge";
+import PushPrompt from "../platform/PushPrompt";
 import { useUsageHeartbeat } from "../features/usage/tracker";
 import { prefersReducedMotion } from "../ui/feedback";
 import { Toaster } from "../ui/FeedbackUi";
@@ -182,6 +183,7 @@ export default function App() {
     <SessionQueryProvider scope={session?.user.id ?? "public"}>
       <NativeBridge />
       <PushBridge />
+      {session && <PushPrompt key={session.user.id} userId={session.user.id} />}
       <Routes>
         <Route path="/welcome" element={<Navigate replace to="/" />} />
         {!session && <Route path="/" element={<Navigate replace to="/login" />} />}

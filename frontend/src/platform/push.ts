@@ -5,7 +5,7 @@ import { authorizedRequest } from '../auth/authorizedRequest'
 import { isNative } from './native'
 
 // Push is opt-in per person per device: nothing is requested or registered until the user
-// switches it on in Settings, and the choice is remembered separately for each account.
+// opts in at sign-in or in Settings, and the choice is remembered separately for each account.
 const CHANNEL_ID = 'default' // must match the channel the API names in a notification (backend/src/push/fcm.ts)
 const TOKEN_KEY = 'pebble.push.token'
 const enabledKey = (userId: string) => `pebble.push.enabled.${userId}`
@@ -34,7 +34,10 @@ export function cancelPushOperations(userId?: string) {
     activeOperation = undefined
   }
 }
+export const pushPromptSeen = (userId: string) => recall(`pebble.push.prompted.${userId}`) === "1"
+export const markPushPromptSeen = (userId: string) => remember(`pebble.push.prompted.${userId}`, "1")
 export function setPushEnabled(userId: string, enabled: boolean) {
+  markPushPromptSeen(userId)
   if (!enabled) cancelPushOperations(userId)
   remember(enabledKey(userId), enabled ? '1' : null)
   preferenceListeners.forEach(listener => listener())
