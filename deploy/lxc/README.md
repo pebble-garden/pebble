@@ -1,6 +1,6 @@
 # Temporary single-LXC rehearsal
 
-Run setup.sh as root inside a dedicated Debian LXC with Git, OpenSSL, curl and Docker Compose v2+. The script pins the reviewed rebuild revision for dev, generates credentials once under /opt/pebble-lxc, and starts only the empty dev stack. It does not import live data. Run with CHECK_ONLY=1 from a repository checkout to render the Compose files locally without starting services.
+Run setup.sh as root inside a dedicated Debian LXC with Git, OpenSSL, curl and Docker Compose v2+. The script pins the reviewed rebuild revision for dev, generates credentials once under /opt/pebble-dev, and starts only the empty dev stack. It does not import live data. Run with CHECK_ONLY=1 from a repository checkout to render the Compose files locally without starting services.
 
 | HTTPS host | Local HTTP upstream |
 |---|---|
@@ -9,7 +9,7 @@ Run setup.sh as root inside a dedicated Debian LXC with Git, OpenSSL, curl and D
 
 Caddy terminates TLS on Oracle. Only the two nginx ports go through the tunnel. Loopback inside an ordinary container points to that container. Forward the original Host, HTTPS scheme and WebSocket upgrades. Verify the proxy count following docs/DEPLOY.md and set HOPS in each env file before routing users. Keep Mailpit (18082) private. Dev captures email, including password reset links. Local SSH users can access loopback. Keep developer shells and Docker access off this guest before introducing sensitive data. Use a separate dev guest for shared shell access.
 
-From /opt/pebble-lxc, inspect dev with docker compose --env-file dev.env ps. Production is reserved for a separate cutover.
+From /opt/pebble-dev, inspect dev with docker compose --env-file dev.env ps. Production is reserved for a separate cutover.
 
 Before live traffic, configure real production SMTP, OAuth and backups, test a restore, and verify the migration and rollback plan in docs/DATA-MIGRATION.md. The single host lacks failover. Keep existing production DNS unchanged through rehearsal.
 
@@ -17,7 +17,7 @@ Before live traffic, configure real production SMTP, OAuth and backups, test a r
 
 The CI workflow runs checks on GitHub-hosted Linux runners for pull requests and dev pushes. The LXC uses outbound HTTPS to read the public repository and Actions results. It has no GitHub write token. Only the latest dev branch tip with a successful check job on its push can deploy. A newer push supersedes a pending release. Anyone with write access to dev can change the deployed application, so limit writes to trusted maintainers and protect the branch.
 
-After initial setup, copy reviewed versions of install-timer.sh and deploy-dev.sh to a root-only directory on the LXC and run bash install-timer.sh from there. Repeat when changing these two files. The service runs the installed copy, never a script out of an incoming checkout. It checks every 90 seconds and retains the newest five pre-deployment Postgres dumps under /opt/pebble-lxc/backups. Keep a separate off-host backup.
+After initial setup, copy reviewed versions of install-timer.sh and deploy-dev.sh to a root-only directory on the LXC and run bash install-timer.sh from there. Repeat when changing these two files. The service runs the installed copy, never a script out of an incoming checkout. It checks every 90 seconds and retains the newest five pre-deployment Postgres dumps under /opt/pebble-dev/backups. Keep a separate off-host backup.
 
 The service builds both images while the old app serves requests. It replaces the API and web containers in sequence, using the existing dev.env and Compose file. A brief interruption is possible. A failed local health check attempts to restore the previous images. Database migrations must remain backward compatible. Database dumps are never automatically restored over live writes.
 

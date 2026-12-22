@@ -2,7 +2,7 @@
 # Installed by an operator. Never run a deployment script from the incoming checkout.
 set -euo pipefail
 umask 077
-cd /opt/pebble-lxc
+cd /opt/pebble-dev
 exec 9>deploy.lock
 flock -n 9 || exit 0
 repo=https://github.com/pebble-garden/pebble.git
@@ -47,7 +47,7 @@ for svc in api web; do
   if [[ $svc == web ]]; then dir=frontend; fi
   docker build --label "org.opencontainers.image.revision=$sha" -t "pebble-dev-$svc:candidate" -f "$dir/Dockerfile" .
 done
-cd /opt/pebble-lxc
+cd /opt/pebble-dev
 [[ $(head_sha) == "$sha" ]] || exit 0
 for svc in api web; do
   id=$(docker inspect --format '{{.Image}}' "$("${stack[@]}" ps -q "$svc")")
