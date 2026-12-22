@@ -12,7 +12,7 @@ else
   docker info >/dev/null
   docker compose version
   for tool in git curl openssl; do command -v "$tool" >/dev/null; done
-  base=/opt/pebble-lxc
+  base=/opt/pebble-dev
   install -d -m 700 "$base"
   source_dir=$base/$revision
   if [[ ! -d $source_dir ]]; then

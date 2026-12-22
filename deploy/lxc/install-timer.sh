@@ -2,8 +2,8 @@
 # Run from a reviewed, root-owned copy alongside deploy-dev.sh.
 set -euo pipefail
 cd "$(dirname "$0")"
-test -f /opt/pebble-lxc/dev.env
-test -f /opt/pebble-lxc/compose.yaml
+test -f /opt/pebble-dev/dev.env
+test -f /opt/pebble-dev/compose.yaml
 bash -n deploy-dev.sh
 install -m 700 deploy-dev.sh /usr/local/sbin/pebble-deploy-dev
 cat >/etc/systemd/system/pebble-deploy-dev.service <<'UNIT'
