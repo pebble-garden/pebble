@@ -10,7 +10,7 @@ const f = createFixtures(h)
 
 const defaults = {
   notifications: true, availability: true, discoverable: true, location: false,
-  messages: false, matches: false, friendsDiscovery: true, datingDiscovery: true,
+  messages: true, matches: true, friendsDiscovery: true, datingDiscovery: true,
 }
 const rows = (userId: string) => h.db.select().from(settings).where(eq(settings.userId, userId))
 

@@ -3,16 +3,17 @@
 (
 set -euo pipefail
 umask 077
-revision=1cd055ef10039b92cb6da6053dc3b79a8acf74aa
+revision=${REVISION:-}
 if [[ ${CHECK_ONLY:-0} == 1 ]]; then
   source_dir=$(git rev-parse --show-toplevel)
   base=$(mktemp -d)
 else
+  [[ $revision =~ ^[0-9a-f]{40}$ ]] || { echo "Set REVISION to the reviewed dev commit"; exit 1; }
   [[ $EUID == 0 ]] || { echo "Use the LXC root console"; exit 1; }
   docker info >/dev/null
   docker compose version
   for tool in git curl openssl; do command -v "$tool" >/dev/null; done
-  base=/opt/pebble-lxc
+  base=/opt/pebble-dev
   install -d -m 700 "$base"
   source_dir=$base/$revision
   if [[ ! -d $source_dir ]]; then
@@ -51,6 +52,7 @@ services:
     depends_on:
       db: {condition: service_healthy}
       mail: {condition: service_started}
+    env_file: ./providers.env
     environment:
       NODE_ENV: production
       DATABASE_URL: postgres://pebble:${APP_PASS:?}@db:5432/${DB_NAME:?}
@@ -88,6 +90,8 @@ GRANT USAGE, CREATE ON SCHEMA public TO pebble;
 END
 SQL
 chmod 755 init.sh
+if [[ ! -e providers.env ]]; then touch providers.env; fi
+chmod 600 providers.env
 stage=dev
 mobile=dev.mobile.pebble.garden
 web=dev.pebble.garden

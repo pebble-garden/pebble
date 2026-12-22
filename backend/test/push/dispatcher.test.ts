@@ -428,6 +428,18 @@ describe('a notification that has lost its point is deleted unsent', () => {
     await expectDropped()
   })
 
+  it('when messages are disabled after enqueue', async () => {
+    const { to } = await unreadChat()
+    await f.saveSettings(to, { notifications: true, messages: false, matches: true })
+    await expectDropped()
+  })
+
+  it('when matches are disabled after enqueue', async () => {
+    const { to } = await incomingRequest()
+    await f.saveSettings(to, { notifications: true, messages: true, matches: false })
+    await expectDropped()
+  })
+
   it('when the user is banned', async () => {
     const { to } = await unreadChat()
     await f.ban(to)
@@ -442,9 +454,9 @@ describe('a notification that still has a point is sent', () => {
     expect(push.sent.map(sent => sent.token)).toEqual([token])
   }
 
-  it('to a user who saved settings and left notifications on, whatever the categories say', async () => {
+  it('for messages even when match alerts are disabled', async () => {
     const { to, token } = await unreadChat()
-    await f.saveSettings(to, { notifications: true, messages: false, matches: false })
+    await f.saveSettings(to, { notifications: true, messages: true, matches: false })
     await expectSent(token)
   })
 

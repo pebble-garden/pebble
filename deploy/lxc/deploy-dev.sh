@@ -2,7 +2,7 @@
 # Installed by an operator. Never run a deployment script from the incoming checkout.
 set -euo pipefail
 umask 077
-cd /opt/pebble-lxc
+cd /opt/pebble-dev
 exec 9>deploy.lock
 flock -n 9 || exit 0
 repo=https://github.com/pebble-garden/pebble.git
@@ -10,6 +10,8 @@ head_sha() { git ls-remote --exit-code "$repo" refs/heads/dev | cut -f1; }
 sha=$(head_sha)
 [[ $sha =~ ^[a-f0-9]{40}$ ]]
 if [[ -f deployed && $(cat deployed) == "$sha" ]]; then exit 0; fi
+
+if [[ -e blocked ]]; then echo "Inspect failed deployment before retrying" >&2; exit 1; fi
 
 # Only a successful check in the canonical dev push run qualifies. Never deploy a PR.
 if ! python3 - "$sha" <<'PY'
@@ -47,7 +49,7 @@ for svc in api web; do
   if [[ $svc == web ]]; then dir=frontend; fi
   docker build --label "org.opencontainers.image.revision=$sha" -t "pebble-dev-$svc:candidate" -f "$dir/Dockerfile" .
 done
-cd /opt/pebble-lxc
+cd /opt/pebble-dev
 [[ $(head_sha) == "$sha" ]] || exit 0
 for svc in api web; do
   id=$(docker inspect --format '{{.Image}}' "$("${stack[@]}" ps -q "$svc")")
@@ -56,20 +58,28 @@ done
 mkdir -p backups
 "${stack[@]}" exec -T db pg_dump -U postgres -d pebble_dev -Fc > "$tmp/backup.dump"
 "${stack[@]}" exec -T db pg_restore --list < "$tmp/backup.dump" >/dev/null
-mv "$tmp/backup.dump" "backups/$sha.dump"
+mv "$tmp/backup.dump" "backups/$(date -u +%Y%m%dT%H%M%S%N)-$sha.dump"
 [[ $(head_sha) == "$sha" ]] || exit 0
 rollout() {
   for svc in api web; do
     docker image tag "pebble-dev-$svc:$1" "pebble-dev-$svc:latest" || return 1
     "${stack[@]}" up -d --no-deps --no-build --pull never --wait --wait-timeout 150 "$svc" || return 1
   done
+  for svc in api web; do
+    local running expected
+    running=$("${stack[@]}" ps -q "$svc") || return 1
+    expected=$(docker image inspect --format '{{.Id}}' "pebble-dev-$svc:$1") || return 1
+    [[ -n $expected && $(docker inspect --format '{{.Image}}' "$running") == "$expected" ]] || return 1
+  done
   for port in 18080 18081; do
+    curl -fsS --max-time 8 "http://127.0.0.1:$port/" | grep -F 'id="root"' >/dev/null || return 1
     curl -fsS --retry 6 --retry-connrefused --max-time 8 "http://127.0.0.1:$port/api/ready" | grep -q '"status":"ok"' || return 1
     if [[ $1 == candidate ]]; then
       [[ $(curl -fsS --max-time 8 "http://127.0.0.1:$port/dev-revision.txt") == "$sha" ]] || return 1
     fi
   done
 }
+echo "$sha" > blocked
 if ! rollout candidate; then
   echo "Restoring prior app images. Check database compatibility before retrying." >&2
   rollout previous
@@ -77,6 +87,7 @@ if ! rollout candidate; then
 fi
 echo "$sha" > "$tmp/deployed"
 mv "$tmp/deployed" deployed
+rm -f blocked
 echo "Deployed $sha"
 # Retain the newest five pre-deploy dumps.
 ls -t backups/*.dump | tail -n +6 | xargs -r rm --
