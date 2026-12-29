@@ -12,16 +12,17 @@ import {
   sourceLink,
 } from "./client";
 import { useCachedLoad } from "../../data/useCachedLoad";
-import { PageSkeleton } from '../../ui/loading/PageSkeleton';
-import { MediaImage } from '../../ui/loading/MediaImage';
 import {
   ActionButton,
+  Button,
+  MediaImage,
+  PageSkeleton,
   Brand,
   Empty,
   Icon,
   Modal,
   ResourceState,
-} from "../../ui/common";
+} from "../../design";
 
 export function Events({ publicView = false }: { publicView?: boolean }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -70,9 +71,9 @@ export function Events({ publicView = false }: { publicView?: boolean }) {
     <section className="events-page" aria-labelledby="events-title">
       <div className="pagehead">
         <h2 id="events-title">Events</h2>
-        <button type="button" className="btn light event-filter-button" aria-label="Filter events" aria-haspopup="dialog" aria-expanded={filtersOpen} aria-describedby={category ? 'event-filter-summary' : undefined} onClick={() => setFiltersOpen(true)}>
+        <Button variant="secondary" className="event-filter-button" aria-label="Filter events" aria-haspopup="dialog" aria-expanded={filtersOpen} aria-describedby={category ? 'event-filter-summary' : undefined} onClick={() => setFiltersOpen(true)}>
           <Icon name="Filter" />Filters
-        </button>
+        </Button>
       </div>
       {!publicView && <PullToRefresh onRefresh={resource.reload} label="Refreshing events"/>}
       {publicView && <p className="mini muted">Explore events. Get Pebble to find people to go with.</p>}
@@ -175,11 +176,10 @@ function hasStarted(startsAt: string | null | undefined) {
 // An event that is over, cancelled or unknown can't be fixed by retrying.
 function EventUnavailable({ directory, onClose }: { directory: string; onClose: (event: MouseEvent<HTMLAnchorElement>) => void }) {
   return (
-    <div className="card blank">
-      <h3>This event is no longer available</h3>
+    <Empty title="This event is no longer available">
       <p>It may have ended or been cancelled.</p>
       <Link className="btn" to={directory} onClick={onClose} replace>Browse events</Link>
-    </div>
+    </Empty>
   );
 }
 function EventDateChip({ startsAt }: { startsAt: string | null | undefined }) {

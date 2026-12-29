@@ -17,5 +17,5 @@
     "jsx": "react-jsx",
     "types": ["vite/client", "node"]
   },
-  "include": ["../shared", "src", "vite.config.ts", "vite.mobile.config.ts", "capacitor.config.ts"]
+  "include": ["../shared", "src", ".storybook", "vite.config.ts", "vite.mobile.config.ts", "capacitor.config.ts"]
 }

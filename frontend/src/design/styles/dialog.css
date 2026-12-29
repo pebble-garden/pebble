@@ -1,0 +1,126 @@
+.account-modal {
+  border-radius: var(--radius-lg);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: var(--background);
+  position: fixed;
+  inset: 0;
+  margin: auto;
+  width: min(650px, calc(100vw - 28px));
+  height: fit-content;
+  max-width: min(650px, calc(100vw - 28px));
+  max-height: 90dvh;
+  overflow: auto;
+  padding: var(--space-6);
+}
+.account-modal::backdrop {
+  background: #30251f70;
+  backdrop-filter: blur(4px);
+}
+.account-modal .btn {
+  min-height: 46px;
+  margin: 7px 7px 0 0;
+  font-size: 13px;
+}
+.account-modal > p,
+.account-modal form > p {
+  font-size: 14px;
+  line-height: 1.75;
+  color: #776a5a;
+}
+
+.account-modal input[type="range"] {
+  width: 100%;
+  min-height: var(--target-min);
+  background: transparent;
+  border: 0;
+  box-shadow: none;
+  margin: 0;
+  padding: 0;
+}
+
+@media (max-width: 650px) {
+  .account-modal {
+    padding: 21px;
+    max-height: calc(100dvh - 24px);
+    width: calc(100% - 24px);
+    border-radius: 20px;
+  }
+  .account-modal .btn {
+    min-height: 47px;
+  }
+}
+
+@media (max-width: 500px) {
+  .account-modal {
+    padding: 19px;
+  }
+}
+
+.account-modal input,
+.account-modal textarea {
+  scroll-margin-block: 25px;
+}
+
+.account-modal header {
+  margin-bottom: 16px;
+}
+.account-modal > header > h2 {
+  margin: 0;
+  font-size: 24px;
+  overflow-wrap: anywhere;
+}
+.account-modal > header > .round {
+  flex: none;
+  margin: 0;
+}
+.account-modal form > .btn {
+  margin-top: 20px;
+}
+
+@media(max-width:650px) {
+ dialog.account-modal { width:100%;max-width:none;height:100dvh;max-height:100dvh;inset:0;margin:0;border-radius:0;padding:24px 24px calc(24px + env(safe-area-inset-bottom));background:var(--white); }
+}
+
+/* Dialogs: fade and lift in, reverse on close. */
+dialog.account-modal[open] {
+  animation: dialog-in 240ms var(--ease-out);
+}
+dialog.account-modal[open]::backdrop {
+  animation: backdrop-in 240ms ease-out;
+}
+dialog.account-modal.is-closing {
+  animation: dialog-out 170ms var(--ease-in) forwards;
+  pointer-events: none;
+}
+dialog.account-modal.is-closing::backdrop {
+  animation: backdrop-out 170ms ease-in forwards;
+}
+@media (max-width: 650px) {
+  dialog.account-modal[open] {
+    animation-name: screen-in;
+  }
+  dialog.account-modal.is-closing {
+    animation-name: screen-out;
+  }
+  dialog.account-modal.is-sheet {
+    inset: auto 0 0 0;
+    height: auto;
+    max-height: min(92dvh, calc(100dvh - 24px));
+    border-radius: 24px 24px 0 0;
+    padding-top: 0;
+    background: var(--paper);
+    box-shadow: 0 -12px 40px #30251f26;
+  }
+  dialog.account-modal.is-sheet[open] {
+    animation-name: sheet-in;
+    animation-duration: 280ms;
+  }
+  dialog.account-modal.is-sheet.is-closing {
+    animation-name: sheet-out;
+    animation-duration: 200ms;
+  }
+  dialog.account-modal.is-sheet > header {
+    margin-bottom: 12px;
+  }
+}

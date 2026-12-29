@@ -8,6 +8,12 @@ removed and is being replaced by a self-hosted TypeScript + Postgres backend. Se
 [docs/contract/](docs/contract/README.md) for the old backend's recorded behavior.
 The old code remains on `main`.
 
+## Design system
+
+Browse [shared React components, color roles and visual rules](frontend/src/design/README.md).
+After installing dependencies, run `pnpm storybook` for the local catalog at
+[127.0.0.1:6006](http://127.0.0.1:6006/). The catalog runs independently of the API.
+
 ## Develop
 
 You need Node 22, pnpm (version pinned in `package.json`) and Docker or Podman with

@@ -3,12 +3,11 @@ import { Link, Navigate, useSearchParams } from 'react-router'
 import { OnboardingSchema } from '../../../../shared/account'
 import { checkUsernameWrite } from '../../../../shared/username'
 import { safeReturnTo } from '../../auth/returnTo'
-import { ActionButton, Brand, ErrorMessage } from '../../ui/common'
+import { Brand, Button, ErrorMessage, Input } from '../../design'
 import { useCurrent } from '../../auth/current'
 import { useAction } from '../../ui/hooks'
 import { meetsMinimumAge } from './age-visibility'
 import { haptic, toast, useShakeOnError } from '../../ui/feedback'
-import { BusyLabel } from '../../ui/FeedbackUi'
 import './onboarding.css'
 
 export function Onboarding() {
@@ -65,12 +64,8 @@ export function Onboarding() {
       </div>
       <form ref={form} className="account-form" onSubmit={event => void submit(event)}>
         <fieldset disabled={busy}>
-          <label><span id="onboarding-display-label">Display name</span> <small id="onboarding-display-note">The name people see.</small>
-            <input aria-labelledby="onboarding-display-label" aria-describedby="onboarding-display-note" autoComplete="nickname" required maxLength={120} value={displayName} onChange={event => setDisplayName(event.target.value)}/>
-          </label>
-          <label><span id="onboarding-username-label">Username</span> <small id="onboarding-username-note">Your unique @handle: letters, numbers, . or _.</small>
-            <input aria-labelledby="onboarding-username-label" aria-describedby="onboarding-username-note" autoComplete="username" autoCapitalize="none" spellCheck={false} required maxLength={30} value={username} onChange={event => setUsername(event.target.value)}/>
-          </label>
+          <Input label="Display name" hint="The name people see." autoComplete="nickname" required maxLength={120} value={displayName} onChange={event => setDisplayName(event.target.value)}/>
+          <Input label="Username" hint="Your unique @handle: letters, numbers, . or _." autoComplete="username" autoCapitalize="none" spellCheck={false} required maxLength={30} value={username} onChange={event => setUsername(event.target.value)}/>
           <fieldset className="onboarding-birthday" aria-describedby="birthday-note">
             <legend>Birthday</legend>
             <p id="birthday-note">Private. Pebble uses it to confirm you’re 18 or older.</p>
@@ -82,8 +77,8 @@ export function Onboarding() {
           </fieldset>
         </fieldset>
         <ErrorMessage>{action.error || current.error}</ErrorMessage>
-        {current.error && !current.available && <ActionButton secondary disabled={busy} onClick={current.reload}>Reload saved profile</ActionButton>}
-        <button className="btn" disabled={busy || !current.available}>{busy ? <BusyLabel busy>Saving…</BusyLabel> : 'Enter Pebble'}</button>
+        {current.error && !current.available && <Button variant="secondary" disabled={busy} onClick={current.reload}>Reload saved profile</Button>}
+        <Button type="submit" loading={busy} loadingText="Saving…" disabled={!current.available}>Enter Pebble</Button>
       </form>
     </section>
   </main>

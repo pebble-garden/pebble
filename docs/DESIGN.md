@@ -1,5 +1,18 @@
 # Pebble design system
 
+## New direction in Storybook
+
+Pebble is moving toward a sharp, sophisticated look. Use white surfaces,
+near-black text and icons (`#19191B`), and DM Sans throughout. Reserve crimson
+(`#990000`) for primary actions and active accents. Solid buttons darken to
+`#6B000D` on hover. See the [palette and usage rules](../frontend/src/design/README.md#storybook-color-and-typography-preview).
+
+[Preview the colors](../frontend/tests/design/snapshots/colors.png) or
+[see the actions in context](../frontend/tests/design/snapshots/actions.png).
+Run `pnpm storybook` to try the controls. Dark mode and the type scale are
+still under discussion. The styles below describe the shipping app until
+the new direction rolls out.
+
 ## Current frontend (prototype integration, October 30, 2026)
 
 The finalized `Pebble-Garden-Asset-Work` prototype is the visual and interaction
@@ -7,8 +20,10 @@ reference. The real React frontend from `alt-frontend`, with reviewed browser fi
 from `wiring`, supplies the service-connected foundation. The standalone prototype
 is read-only; do not copy its simulated data or replace React with its HTML.
 Each screen lives with its stylesheet in `frontend/src/features/<area>/` (sign-in in
-`frontend/src/auth/`, the app shell in `frontend/src/mobile/`); `frontend/src/ui/` holds the
-shared components and `ui/base.css` (tokens, reset, layout and shared components). The integrated
+`frontend/src/auth/`, the app shell in `frontend/src/mobile/`).
+[The design directory](../frontend/src/design/README.md) owns reusable React
+components, tokens, shared styles and Storybook examples. Existing `ui/common` imports
+remain available. Run `pnpm storybook` for the live catalog. The integrated
 Garden renderer lives in `frontend/src/features/garden/`, with artwork in `frontend/public/garden/`.
 Other frontend assets live in `frontend/public/pebble/`. The old prototype, design-system shell
 and route screens are no longer the application entry. Web and mobile have separate entry points in `frontend/src/web/`
@@ -48,23 +63,23 @@ decorative with one status per region. Reduced motion stops decorative animation
 ## Visual direction
 
 Keep the quiet, warm composition and floating pixel garden. The mobile app's
-visual layer is `frontend/src/mobile/theme.css` and `navigation.css` plus one `*.app.css`
-sheet beside each feature it styles; `frontend/src/mobile/main.tsx` loads them last, and the
+visual layer is `frontend/src/design/styles/mobile.css` and `frontend/src/mobile/navigation.css`
+plus one `*.app.css` sheet beside each feature it styles. The mobile entry loads them last, and the
 public web site does not use them. Layout and behaviour stay in the shared sheets that
 `frontend/src/renderProduct.tsx` loads. Do not add another theme or CSS framework.
 
 | Token | Value | Purpose |
 | --- | --- | --- |
-| `--cream` | `#faf6f1` | Page canvas |
+| `--background` | `#faf6f1` | Page canvas |
 | `--surface` | `#fff` | Cards, fields, bars and sheets |
 | `--surface-soft` | `#f2ebe3` | Segmented tracks and quiet fills |
-| `--ink` | `#2a2421` | Main text |
-| `--muted` | `#6f645b` | Supporting text |
-| `--green` | `#9d503d` | Primary action token (terracotta) |
-| `--primary-soft` | `#f7e6de` | Selected tab pill, request and finish cards |
-| `--forest` | `#1f5a3f` | Events actions and shared interests |
-| `--rose` | `#a8455f` | Dating mode and Dating decisions |
-| `--line` | `#ebe2d8` | Field and divider boundaries |
+| `--text-primary` | `#2a2421` | Main text |
+| `--text-secondary` | `#6f645b` | Supporting text |
+| `--action-primary` | `#9d503d` | Primary action token (terracotta) |
+| `--action-soft` | `#f7e6de` | Selected tab pill, request and finish cards |
+| `--events` | `#1f5a3f` | Events actions and shared interests |
+| `--dating` | `#a8455f` | Dating mode and Dating decisions |
+| `--border` | `#ebe2d8` | Field and divider boundaries |
 
 Manrope sets headings and DM Sans sets body text. Both are bundled with the
 mobile app through `@fontsource-variable`, with system fallbacks. Destination

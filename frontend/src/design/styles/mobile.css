@@ -1,0 +1,77 @@
+@import '../tokens/mobile.css';
+
+:root { font-family: var(--font-body); }
+:root body { background: var(--background); color: var(--text-primary); font-family: var(--font-body); -webkit-font-smoothing: antialiased; }
+:root :is(h1, h2, h3) { font-family: var(--font-display); text-wrap: balance; }
+:root :is(button, a):focus-visible { outline: 3px solid var(--action-primary); outline-offset: 3px; }
+
+/* One page title style on every destination. */
+:root main :is(.pagehead > h2, .discoverhead > h2, .requests-header h1) {
+  margin: 0; font-size: var(--type-title); font-weight: 800; line-height: 1.15; letter-spacing: -.9px;
+}
+:root main .pagehead { align-items: center; margin-bottom: 18px; }
+:root .account-back { display: inline-flex; align-items: center; gap: var(--space-1); min-height: var(--target-min); margin: -10px 0 4px -6px; padding: 0 10px 0 4px; font-size: var(--type-label); font-weight: 600; color: var(--action-primary); }
+
+/* Buttons: rounded ends, one height, clear primary and quiet secondary. */
+:root :is(main, dialog) .btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--space-2);
+  min-height: var(--target-action); padding: 11px 22px; border: 1px solid transparent; border-radius: var(--pill);
+  background: var(--action-primary); color: var(--on-action); font-size: var(--type-body); font-weight: 700; line-height: 1.25; text-align: center;
+}
+:root :is(main, dialog) .btn:hover:not(:disabled) { background: var(--action-pressed); }
+:root :is(main, dialog) .btn.light { background: var(--surface); border-color: var(--border); color: var(--text-primary); box-shadow: var(--shadow-action); }
+:root :is(main, dialog) .btn.light:hover:not(:disabled) { background: var(--surface-soft); }
+:root :is(main, dialog) .btn.small { min-height: var(--target-min); padding: var(--space-2) var(--space-4); font-size: var(--type-label); }
+:root :is(main, dialog) .btn:disabled { opacity: .48; box-shadow: none; }
+:root :is(main, dialog) a.round,
+:root :is(main, dialog) button.round {
+  display: inline-grid; place-items: center; width: var(--target-min); height: var(--target-min); padding: 0; flex: none;
+  border: 0; border-radius: 50%; background: var(--surface); box-shadow: var(--shadow-card); font-size: var(--type-dialog); line-height: 1;
+}
+:root :is(main, dialog) :is(a.round, button.round) .ui-icon { width: 21px; height: 21px; }
+
+/* Fields */
+:root :is(main, dialog, .auth-page) :is(input:not([type=checkbox], [type=radio], [type=range], [type=file]), select, textarea) {
+  min-height: var(--target-input); border: 1px solid var(--border); border-radius: var(--radius-md); background-color: var(--surface); font-size: var(--type-input);
+}
+:root :is(main, dialog, .auth-page) :is(input:not([type=checkbox], [type=radio], [type=range]), select, textarea):focus-visible {
+  border-color: var(--action-primary); outline: 3px solid var(--action-focus); outline-offset: 0;
+}
+:root :is(input[type=checkbox], input[type=radio], input[type=range]) { accent-color: var(--action-primary); }
+:root :is(main, dialog) label { font-weight: 600; }
+
+/* Surfaces */
+:root main :is(.card:not(.dating-card), .account-group, .account-panel) {
+  border: 0; border-radius: var(--radius-lg); background: var(--surface); box-shadow: var(--shadow-card);
+}
+
+/* Chips */
+:root :is(main, dialog) .chip { min-height: var(--target-min); padding: 9px 16px; border: 1px solid var(--border); border-radius: var(--pill); background: var(--surface); font-size: var(--type-label); font-weight: 600; }
+/* The id outranks the earlier per-screen tints so selection looks the same everywhere. */
+:root #root .chip.selected { border-color: var(--action-primary); background: var(--action-primary); color: var(--on-action); }
+
+/* Segmented controls */
+:root main :is(.profile-view-switch, .account-segments) { gap: var(--space-1); padding: var(--space-1); border: 0; border-radius: var(--pill); background: var(--surface-soft); }
+:root main :is(.profile-view-switch button, .account-segments button, .account-segments a) { min-height: var(--target-min); border-radius: var(--pill); font-size: var(--type-label); font-weight: 700; color: var(--text-secondary); }
+:root main :is(.profile-view-switch button[aria-pressed=true], .account-segments button.active, .account-segments button[aria-pressed=true], .account-segments button[aria-selected=true], .account-segments a.active) {
+  background: var(--surface); color: var(--text-primary); box-shadow: var(--shadow-thumb);
+}
+
+/* Sheets and dialogs */
+:root dialog.account-modal.is-sheet { border-radius: var(--radius-sheet) var(--radius-sheet) 0 0; background: var(--surface); box-shadow: var(--shadow-sheet); }
+:root dialog.account-modal h2 { font-size: var(--type-dialog); font-weight: 800; letter-spacing: -.5px; }
+:root dialog::backdrop { background: var(--backdrop); }
+@media (max-width: 650px) {
+  :root dialog.account-modal:not(.is-sheet) { background: var(--background); }
+}
+:root .empty-state-icon { display: inline-grid; place-items: center; width: 84px; height: 84px; border-radius: 50%; background: var(--action-soft); color: var(--action-primary); }
+
+/* Breathing room between a label and its field. */
+:root #root label > :is(input:not([type=checkbox], [type=radio], [type=range], [type=file]), select, textarea) { margin-top: var(--space-2); }
+:root :is(main, dialog) .custom-interest-row { margin-top: var(--space-4); }
+
+:root :is(main, dialog) .btn.large { min-height: var(--target-input); font-size: var(--type-input); }
+:root :is(main, dialog) .btn.ghost { color: var(--action-primary); background: transparent; }
+:root :is(main, dialog) .btn.ghost:hover:not(:disabled) { background: var(--action-soft); }
+:root :is(main, dialog) .btn.btn-destructive,
+:root :is(main, dialog) .btn.btn-destructive:hover:not(:disabled) { background: var(--action-destructive); }

@@ -88,7 +88,7 @@
 .setup-progress ol { display: flex; gap: 6px; margin: 0; padding: 0; list-style: none; }
 .setup-progress li { flex: 1; height: 5px; border-radius: 999px; background: #eadfd3; transition: background-color 300ms ease; }
 .setup-progress li.done { background: #c79a86; }
-.setup-progress li.current { background: #9d503d; }
+.setup-progress li.current { background: var(--action-primary); }
 .setup-step { display: grid; gap: 14px; min-width: 0; animation: setup-step-in 320ms var(--ease-out) both; }
 .setup-step > h3, .setup-step > p { margin: 0; }
 .setup-step > p { color: var(--muted); line-height: 1.5; }

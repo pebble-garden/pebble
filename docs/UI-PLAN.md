@@ -197,5 +197,6 @@ No backend contracts were invented for features the `Pebble-Garden-Asset-Work` p
 simulates.
 
 Verification is the frontend unit suite in `frontend/tests/unit/`, the backend’s HTTP tests
-against real Postgres, and the product builds. There is no browser suite in the repo; the
-`/qa` skill in `.claude/skills/qa/` drives the running app in a real browser.
+against real Postgres, and the product builds. Use `pnpm test:design` for Chromium
+checks of the [shared component catalog](../frontend/src/design/README.md).
+The `/qa` skill in `.claude/skills/qa/` drives the running app in a real browser.

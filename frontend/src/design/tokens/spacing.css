@@ -1,0 +1,12 @@
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --target-min: 44px;
+  --target-action: 48px;
+  --target-input: 52px;
+}

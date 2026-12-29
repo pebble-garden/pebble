@@ -15,9 +15,9 @@ import {
   signUp,
 } from "./auth-client";
 import { useAction } from "../ui/hooks";
-import { ErrorMessage } from "../ui/common";
-import { useShakeOnError } from "../ui/feedback";
+import { ErrorMessage } from "../design";
 import { BusyLabel } from "../ui/FeedbackUi";
+import { useShakeOnError } from "../ui/feedback";
 
 import { PasswordField } from "./PasswordField";
 
