@@ -493,6 +493,45 @@ nav .me { display: block; width: 28px; height: 28px; border-radius: 50%; overflo
 .findbox { position: relative; display: flex; align-items: center; height: 44px; border-radius: 22px; background: var(--surface-soft); } .findbox > svg { position: absolute; left: 14px; width: 20px; height: 20px; color: var(--text-secondary); pointer-events: none; } .findbox input { flex: 1; min-width: 0; height: 44px; margin: 0; padding: 0 4px 0 42px; border: 0; border-radius: 22px; background: none; outline: 0; font-size: 16px; -webkit-appearance: none; appearance: none; } .findbox input::-webkit-search-cancel-button { display: none; } .findbox:focus-within { box-shadow: inset 0 0 0 1.5px var(--control-border); } .findbox + .small-text { margin: 4px 0 0 14px; }
 .events-top { align-items: flex-start; }
 .findbox .icon, .findbox .icon:hover { background: none; }
+
+/* Event page */
+.icon.soft { background: var(--surface-soft); border-radius: 12px; } .event-top { padding-inline: 16px; }
+.event.pad { gap: 20px; padding-top: 4px; } .event-top { gap: 10px; } .event-top h1 { font-size: 22px; line-height: 1.15; text-align: center; text-wrap: balance; overflow-wrap: break-word; } .poster { aspect-ratio: 10 / 7; border-radius: 20px; overflow: hidden; }
+.crowd { display: flex; align-items: center; gap: 8px; min-height: 44px; font-weight: 500; } .heads { display: flex; } .heads .avatar { width: 36px; height: 36px; margin-left: -10px; border: 2px solid var(--background); font-size: 14px; } .heads .avatar:first-child { margin-left: -2px; } .crowd .link { margin-left: auto; }
+.tone0 { background: #F7DADA; color: #7A0000; } .tone1 { background: #990000; color: #fff; } .tone2 { background: #DBE9EF; color: #1F4457; } .tone3 { background: #2B2B2E; color: #fff; }
+.fact { display: flex; align-items: flex-start; gap: 14px; } .fact > div { flex: 1; min-width: 0; } .fact div > b { display: block; font-size: 17px; font-weight: 600; line-height: 1.35; } .fact div > span { color: var(--text-secondary); font-size: 15px; } .fact div > .link { min-height: 0; margin-left: 8px; padding: 0; position: relative; font-size: 15px; } .fact div > .link::after { content: ''; position: absolute; inset: -12px -6px; }
+.tile { flex: none; display: grid; place-items: center; width: 48px; height: 48px; border-radius: 12px; overflow: hidden; background: var(--surface-soft); } .tile.date { grid-template-rows: 18px 1fr; font-size: 18px; font-weight: 700; line-height: 1; } .tile.date b { width: 100%; background: var(--action-primary); color: #fff; font-size: 11px; line-height: 18px; text-align: center; text-transform: uppercase; }
+.map { flex: none; width: 80px; height: 64px; padding: 0; border: 0; border-radius: 12px; overflow: hidden; background: none; } .map svg { width: 100%; height: 100%; stroke-width: initial; } .map svg * { stroke-linecap: butt; } .event .tags { margin-top: 14px; }
+#goers { outline: 0; scroll-margin-top: 8px; } .tabs { display: flex; gap: 24px; border-bottom: 1px solid var(--divider); } .tabs button { min-height: 44px; padding: 0; border: 0; background: none; color: var(--text-secondary); font-weight: 500; } .tabs [aria-pressed=true] { color: var(--text-primary); font-weight: 600; box-shadow: inset 0 -3px var(--action-primary); } #goers .row .avatar { width: 48px; height: 48px; } #goers .row > svg { color: var(--text-secondary); } #goers .quiet { padding: 16px 0; }
+.foot.rsvp { position: relative; z-index: 1; gap: 10px; margin-top: -20px; padding: 14px 16px calc(var(--bottom) + 10px); border: 0; border-radius: 24px 24px 0 0; box-shadow: 0 -2px 16px rgb(25 25 27 / 10%); } .rsvp .btn { height: 52px; min-height: 52px; border-radius: 26px; gap: 8px; } .event.pad { padding-bottom: 44px; }
+.row .youin { display: flex; align-items: center; gap: 4px; color: var(--accent-text); font-weight: 600; } .youin svg { width: 16px; height: 16px; stroke-width: 2.4; }
+
+/* Event rows: time, place and group, each on its own line with a mark in front */
+.event-row { align-items: flex-start; } .event-row b { text-wrap: balance; } .row .meta { display: flex; align-items: flex-start; gap: 7px; margin-top: 4px; font-size: 15px; line-height: 20px; } .meta svg { flex: none; width: 18px; height: 18px; margin-top: 1px; color: var(--text-secondary); opacity: .75; }
+.org { flex: none; display: grid; place-items: center; width: 18px; height: 18px; margin-top: 1px; border-radius: 5px; font-size: 11px; font-style: normal; font-weight: 700; line-height: 1; } .event-row .youin { margin-top: 5px; gap: 7px; } .event-row .youin svg { width: 18px; height: 18px; }
+
+/* Leaving for the listing, and being asked about it on the way back */
+.ask-event { display: flex; align-items: center; gap: 12px; margin: 4px 0 14px; } .ask-event .pic { flex: none; width: 56px; height: 56px; border-radius: var(--r-control); overflow: hidden; } .ask-event b { display: block; font-weight: 600; line-height: 1.3; } .ask-event small { color: var(--text-secondary); font-size: 14px; } [data-sheet=rsvped] .stack { margin-top: 18px; }
+.rsvp .btn.going { border: 2px solid var(--action-primary); background: var(--action-soft); color: var(--accent-text); }
+.browser { gap: 12px; padding-inline: 8px 16px; border-bottom: 1px solid var(--divider); background: var(--surface-soft); } .browser .link { display: flex; align-items: center; min-height: 44px; } .browser .address { padding: 9px 14px; border-radius: 10px; background: var(--background); color: var(--text-secondary); font-size: 15px; text-align: center; }
+.site { font-family: system-ui, sans-serif; } .site.pad { padding-top: 24px; } .site.pad > * + * { margin-top: 14px; } .site h1 { font-size: 28px; line-height: 1.2; font-weight: 700; } .site .site-note { margin-block: 24px; padding: 16px; border-radius: 12px; background: var(--surface-soft); }
+
+/* The phone's own share screen, drawn for each phone */
+.sheet.native { padding: 14px 0 calc(var(--bottom) + 8px); border-radius: 14px 14px 0 0; background: #F2F2F7; color: #000; font-family: -apple-system, 'SF Pro Text', system-ui, 'DM Sans', sans-serif; } .native button { border: 0; background: none; color: inherit; font-family: inherit; }
+.share-about { display: flex; align-items: center; gap: 12px; padding: 0 16px 14px; border-bottom: 1px solid #D8D8DD; } .share-about .pic { flex: none; width: 48px; height: 48px; border-radius: 9px; overflow: hidden; } .share-about > div { flex: 1; min-width: 0; } .share-about b { display: block; font-size: 16px; font-weight: 600; line-height: 1.3; } .share-about small { display: block; color: #636368; font-size: 13px; overflow-wrap: anywhere; }
+.share-x, .share-copy { position: relative; flex: none; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; } .native .share-x { margin-right: -7px; } .share-x::before { content: ''; position: absolute; inset: 7px; border-radius: 50%; background: #E0E0E5; } .share-x svg { position: relative; width: 16px; height: 16px; stroke-width: 2.6; color: #5A5A60; }
+.share-row { display: flex; gap: 6px; padding: 14px 10px; border-bottom: 1px solid #D8D8DD; overflow-x: auto; scrollbar-width: none; } .share-row button { flex: none; display: grid; justify-items: center; align-content: start; gap: 6px; width: 74px; padding: 0; font-size: 12px; line-height: 1.25; }
+.share-app { display: grid; place-items: center; width: 60px; height: 60px; border-radius: 14px; color: #fff; } .share-app svg { width: 32px; height: 32px; } .share-list { margin: 16px 16px 4px; border-radius: 12px; background: #fff; } .share-list button { display: flex; align-items: center; justify-content: space-between; width: 100%; min-height: 50px; padding: 0 16px; font-size: 17px; } .share-list svg { width: 22px; height: 22px; }
+[data-device=samsung] .sheet.native { left: 8px; right: 8px; bottom: calc(var(--bottom) + 6px); padding: 16px 12px 18px; border-radius: 26px; background: #F4F4F8; color: #1B1B1F; font-family: 'One UI Sans', Roboto, system-ui, 'DM Sans', sans-serif; } [data-device=samsung] .share-about { padding: 10px 6px 10px 12px; border: 0; border-radius: 18px; background: #fff; } [data-device=samsung] .share-copy svg { width: 24px; height: 24px; }
+[data-device=samsung] .share-row { padding: 18px 0 14px; } [data-device=samsung] .share-row.grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px 0; padding-bottom: 0; border: 0; } [data-device=samsung] .share-row button { width: auto; min-width: 74px; } [data-device=samsung] .share-row.grid button { min-width: 0; } [data-device=samsung] .share-app { width: 52px; height: 52px; } [data-device=samsung] .share-app { border-radius: 18px; } [data-device=samsung] .share-app svg { width: 28px; height: 28px; }
+@media (prefers-reduced-motion: no-preference) { .sheet.native { animation: rise .3s cubic-bezier(.2, .8, .2, 1); } } @keyframes rise { from { transform: translateY(100%); } }
+.menu .avatar { width: 32px; height: 32px; font-size: 14px; } .sheet.pop .menu svg { width: 22px; height: 22px; }
+.sheet:focus { outline: 0; }
+
+/* A shared link, opened without an account */
+.browser > .address:first-child { margin-left: 8px; } .event.public { padding-top: 16px; } .public .brand { display: block; width: 92px; } .event.public h1 { margin-top: 14px; font-size: 28px; line-height: 1.12; font-weight: 700; letter-spacing: -.03em; text-wrap: balance; } .event.public .poster { margin-top: 16px; }
+/* Lets the last rows scroll clear of a keyboard that is lying over the page. */
+#app.still #main > .pad { padding-bottom: var(--kb); }
 </style>
 </head>
 <body>
@@ -506,6 +545,7 @@ nav .me { display: block; width: 28px; height: 28px; border-radius: 50%; overflo
   <button data-act="jump:messages">Messages</button>
   <button data-act="jump:profile">Profile</button>
   <button data-act="jump:pebbles">Pebbles</button>
+  <button data-act="jump:shared">Shared link, no account</button>
   <button data-act="jump:none">No more profiles</button>
   <button data-act="jump:limit">Daily request limit</button>
 </aside>
@@ -547,6 +587,10 @@ const ICONS = {
   Undo: '<path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3M4 9l5-5M4 9l5 5"/>',
   AddFriend: '<circle cx="9" cy="8" r="3"/><path d="M3 21v-2a6 6 0 0 1 12 0v2M19 8v6M16 11h6"/>',
   Clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', Check: '<path d="m5 12 4 4L19 6"/>', Close: '<path d="m6 6 12 12M6 18 18 6"/>',
+
+  Link: '<path d="M10 14a4 4 0 0 0 5.700 0l3-3A4 4 0 0 0 13 5.300l-1 1M14 10a4 4 0 0 0-5.700 0l-3 3a4 4 0 0 0 5.700 5.700l1-1"/>',
+  People: '<circle cx="9" cy="8" r="3.500"/><path d="M2.500 20a6.500 6.500 0 0 1 13 0M16 4.800a3.500 3.500 0 0 1 0 6.400M18 14a6.500 6.500 0 0 1 3.500 6"/>',
+  Plane: '<path d="M21 3 10.500 13.500M21 3l-6.500 18-4-7.500L3 9.500 21 3Z"/>',
   Sparkle: '<path d="M12 3c.8 5.500 3.500 8.200 9 9-5.500.8-8.200 3.500-9 9-.8-5.500-3.500-8.200-9-9 5.500-.8 8.200-3.500 9-9Z"/>', Book: '<path d="M12 6.500C10 5 7 4.500 3.500 4.500v13.500c3.500 0 6.500.5 8.500 2 2-1.500 5-2 8.500-2V4.500C17 4.500 14 5 12 6.500Zm0 0V20"/>', Ball: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3v18M5.600 5.600c3.200 3.500 3.200 9.300 0 12.800M18.400 5.600c-3.200 3.500-3.200 9.300 0 12.800"/>',
   More: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
   Calendar: '<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 11h18M8 15h2M14 15h2"/>',
@@ -565,20 +609,20 @@ const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 
 const PROMPTS = ['Best study spot on campus', 'Ask me about…', 'A perfect Saturday looks like…', 'We’ll get along if…', 'Currently obsessed with…', 'Best thing to eat on campus', 'A small thing I’m proud of']
 const GOALS = [['All', 'Sparkle'], ['New friends', 'AddFriend'], ['Study buddies', 'Book'], ['Activity partners', 'Ball']]
 const EVENTS = [
-  { id: 'games', tags: ['Free', 'Come alone'], title: 'Board game night', art: 'dice', cat: 'Games', day: 'Tue, Jan 5', time: '7:00 PM', place: 'Student Activities Center', about: 'Bring a favorite or learn a new one. Tables are mixed, so you can turn up alone.', why: 'You’re both free Tuesday evening.' },
-  { id: 'skate', tags: ['Beginner friendly', 'Active', 'Free food'], title: 'Ice skating under the lights', art: 'skate', cat: 'Sports', day: 'Thu, Jan 7', time: '7:00 to 10:00 PM', place: 'Outdoor rink, Academic Mall', about: 'An evening skate with music and hot chocolate. Skate rental is included, and beginners get the outside lane.', why: 'You’re both free Thursday evening.' },
-  { id: 'mic', tags: ['Free', 'Come alone'], title: 'Open mic night', art: 'mic', cat: 'Music', day: 'Sat, Jan 9', time: '8:30 PM', place: 'Stony Brook Union', about: 'Five minutes each, sign up at the door. Songs, poems and nervous comedy all welcome.', why: 'You’re both free Saturday evening.' },
-  { id: 'climb', tags: ['Beginner friendly', 'Active'], title: 'Beginner climbing night', art: 'climb', cat: 'Sports', day: 'Sun, Jan 10', time: '4:00 PM', place: 'Campus Recreation Center', about: 'A short safety class, then two hours on the easy walls. Shoes and harness included.', why: 'You’re both free Sunday afternoon.' },
-  { id: 'hoops', tags: ['Free'], title: 'Basketball home game', art: 'hoop', cat: 'Sports', day: 'Tue, Jan 12', time: '6:30 PM', place: 'Island Federal Arena', about: 'Free entry with a student ID. The student section fills up early, so come before tip-off.', why: 'You’re both free Tuesday evening.' },
-  { id: 'clay', tags: ['Beginner friendly', 'Come alone'], title: 'Clay and coffee', art: 'cup', cat: 'Arts', day: 'Wed, Jan 13', time: '5:00 PM', place: 'Craft Center, Stony Brook Union', about: 'Make one small thing out of clay. The studio fires it, and you pick it up the week after.', why: 'You’re both free Wednesday evening.' },
-  { id: 'film', tags: ['Free'], title: 'Student shorts screening', art: 'film', cat: 'Film', day: 'Fri, Jan 15', time: '7:30 PM', place: 'Staller Center', about: 'Eleven films, all under ten minutes. The directors stay for questions.', why: 'You’re both free Friday evening.' },
-  { id: 'hike', tags: ['Free', 'Free food', 'Active', 'Off campus'], title: 'Winter beach walk', art: 'beach', cat: 'Outdoors', day: 'Sun, Jan 17', time: '10:00 AM', place: 'West Meadow Beach', about: 'An easy two miles along the water, with a stop for hot chocolate. Wear warm shoes.', why: 'You’re both free Sunday morning.' },
-  { id: 'draw', tags: ['Beginner friendly', 'Come alone'], title: 'Beginner life drawing', art: 'pencil', cat: 'Arts', day: 'Tue, Jan 19', time: '6:00 PM', place: 'Staller Center', about: 'No experience needed. Two hours with a live model and a patient teacher. Paper and charcoal are provided.', why: 'You’re both free Tuesday evening.' },
-  { id: 'jazz', tags: ['Free', 'Come alone'], title: 'Jazz in the lobby', art: 'piano', cat: 'Music', day: 'Thu, Jan 21', time: '8:00 PM', place: 'Staller Center', about: 'Student trios play short sets. Sit close, or study at the back while you listen.', why: 'You’re both free Thursday evening.' },
-  { id: 'chess', tags: ['Free', 'Free food', 'Beginner friendly'], title: 'Casual chess and cocoa', art: 'chess', cat: 'Games', day: 'Sat, Jan 23', time: '2:00 PM', place: 'Stony Brook Union', about: 'Beginners and sharks welcome. Somebody will teach you the openings if you ask.', why: 'You’re both free Saturday afternoon.' },
-  { id: 'clubs', tags: ['Free', 'Free food', 'Come alone'], title: 'Spring club fair', art: 'flags', cat: 'Clubs', day: 'Wed, Jan 27', time: '12:00 to 3:00 PM', place: 'Student Activities Center', about: 'More than a hundred clubs in one room. Most of them have free snacks.', why: 'You’re both free Wednesday afternoon.' },
-  { id: 'stars', tags: ['Free', 'Come alone'], title: 'Stargazing night', art: 'stars', cat: 'Outdoors', day: 'Fri, Jan 29', time: '8:30 PM', place: 'Earth and Space Sciences Building', about: 'Look at Jupiter through the big telescope. If it’s cloudy, there’s a talk inside instead.', why: 'You’re both free Friday evening.' },
-  { id: 'salsa', tags: ['Beginner friendly', 'Active', 'Come alone'], title: 'Salsa for beginners', art: 'disco', cat: 'Music', day: 'Sat, Jan 30', time: '7:00 PM', place: 'Campus Recreation Center', about: 'Learn the basic steps, then dance for an hour. No partner needed.', why: 'You’re both free Saturday evening.' },
+  { id: 'games', by: 'Board Game Club', going: ['jordan', 'ben', 'chloe', 'lena', 'kai'], tags: ['Free', 'Come alone'], title: 'Board game night', art: 'dice', cat: 'Games', day: 'Tue, Jan 5', time: '7:00 PM', place: 'Student Activities Center', about: 'Bring a favorite or learn a new one. Tables are mixed, so you can turn up alone.', why: 'You’re both free Tuesday evening.' },
+  { id: 'skate', by: 'Campus Recreation', going: ['alex', 'jordan', 'priya', 'grace', 'diego', 'farah', 'ben'], tags: ['Beginner friendly', 'Active', 'Free food'], title: 'Ice skating under the lights', art: 'skate', cat: 'Sports', day: 'Thu, Jan 7', time: '7:00 to 10:00 PM', place: 'Outdoor rink, Academic Mall', about: 'An evening skate with music and hot chocolate. Skate rental is included, and beginners get the outside lane.', why: 'You’re both free Thursday evening.' },
+  { id: 'mic', by: 'Open Mic Collective', going: ['theo', 'sam', 'priya', 'kai', 'chloe'], tags: ['Free', 'Come alone'], title: 'Open mic night', art: 'mic', cat: 'Music', day: 'Sat, Jan 9', time: '8:30 PM', place: 'Stony Brook Union', about: 'Five minutes each, sign up at the door. Songs, poems and nervous comedy all welcome.', why: 'You’re both free Saturday evening.' },
+  { id: 'climb', by: 'Climbing Club', going: ['alex', 'diego', 'grace'], tags: ['Beginner friendly', 'Active'], title: 'Beginner climbing night', art: 'climb', cat: 'Sports', day: 'Sun, Jan 10', time: '4:00 PM', place: 'Campus Recreation Center', about: 'A short safety class, then two hours on the easy walls. Shoes and harness included.', why: 'You’re both free Sunday afternoon.' },
+  { id: 'hoops', by: 'Seawolves Athletics', going: ['jordan', 'priya', 'ben', 'diego', 'kai', 'grace', 'farah', 'lena'], tags: ['Free'], title: 'Basketball home game', art: 'hoop', cat: 'Sports', day: 'Tue, Jan 12', time: '6:30 PM', place: 'Island Federal Arena', about: 'Free entry with a student ID. The student section fills up early, so come before tip-off.', why: 'You’re both free Tuesday evening.' },
+  { id: 'clay', by: 'Ceramics Club', going: ['sam', 'lena', 'chloe'], tags: ['Beginner friendly', 'Come alone'], title: 'Clay and coffee', art: 'cup', cat: 'Arts', day: 'Wed, Jan 13', time: '5:00 PM', place: 'Craft Center, Stony Brook Union', about: 'Make one small thing out of clay. The studio fires it, and you pick it up the week after.', why: 'You’re both free Wednesday evening.' },
+  { id: 'film', by: 'Student Film Society', going: ['theo', 'farah', 'sam', 'grace'], tags: ['Free'], title: 'Student shorts screening', art: 'film', cat: 'Film', day: 'Fri, Jan 15', time: '7:30 PM', place: 'Staller Center', about: 'Eleven films, all under ten minutes. The directors stay for questions.', why: 'You’re both free Friday evening.' },
+  { id: 'hike', by: 'Outdoors Club', going: ['noor', 'alex', 'farah'], tags: ['Free', 'Free food', 'Active', 'Off campus'], title: 'Winter beach walk', art: 'beach', cat: 'Outdoors', day: 'Sun, Jan 17', time: '10:00 AM', place: 'West Meadow Beach', about: 'An easy two miles along the water, with a stop for hot chocolate. Wear warm shoes.', why: 'You’re both free Sunday morning.' },
+  { id: 'draw', by: 'Art Students League', going: ['sam', 'chloe'], tags: ['Beginner friendly', 'Come alone'], title: 'Beginner life drawing', art: 'pencil', cat: 'Arts', day: 'Tue, Jan 19', time: '6:00 PM', place: 'Staller Center', about: 'No experience needed. Two hours with a live model and a patient teacher. Paper and charcoal are provided.', why: 'You’re both free Tuesday evening.' },
+  { id: 'jazz', by: 'Jazz Ensemble', going: ['theo', 'priya', 'grace', 'kai'], tags: ['Free', 'Come alone'], title: 'Jazz in the lobby', art: 'piano', cat: 'Music', day: 'Thu, Jan 21', time: '8:00 PM', place: 'Staller Center', about: 'Student trios play short sets. Sit close, or study at the back while you listen.', why: 'You’re both free Thursday evening.' },
+  { id: 'chess', by: 'Chess Club', going: ['alex', 'ben', 'jordan'], tags: ['Free', 'Free food', 'Beginner friendly'], title: 'Casual chess and cocoa', art: 'chess', cat: 'Games', day: 'Sat, Jan 23', time: '2:00 PM', place: 'Stony Brook Union', about: 'Beginners and sharks welcome. Somebody will teach you the openings if you ask.', why: 'You’re both free Saturday afternoon.' },
+  { id: 'clubs', by: 'Student Activities', going: ['noor', 'lena', 'jordan', 'chloe', 'diego', 'farah'], tags: ['Free', 'Free food', 'Come alone'], title: 'Spring club fair', art: 'flags', cat: 'Clubs', day: 'Wed, Jan 27', time: '12:00 to 3:00 PM', place: 'Student Activities Center', about: 'More than a hundred clubs in one room. Most of them have free snacks.', why: 'You’re both free Wednesday afternoon.' },
+  { id: 'stars', by: 'Astronomy Club', going: ['noor', 'kai', 'farah'], tags: ['Free', 'Come alone'], title: 'Stargazing night', art: 'stars', cat: 'Outdoors', day: 'Fri, Jan 29', time: '8:30 PM', place: 'Earth and Space Sciences Building', about: 'Look at Jupiter through the big telescope. If it’s cloudy, there’s a talk inside instead.', why: 'You’re both free Friday evening.' },
+  { id: 'salsa', by: 'Salsa Club', going: ['priya', 'lena', 'grace', 'diego'], tags: ['Beginner friendly', 'Active', 'Come alone'], title: 'Salsa for beginners', art: 'disco', cat: 'Music', day: 'Sat, Jan 30', time: '7:00 PM', place: 'Campus Recreation Center', about: 'Learn the basic steps, then dance for an hour. No partner needed.', why: 'You’re both free Saturday evening.' },
 ]
 // A stand-in for the Food page: places on campus, what they are serving and until when.
 const FOOD = [
@@ -610,6 +654,17 @@ function art(kind) {
     film: `${o('#F0F0F2')}<path d="M100 70 214-6v152Z" fill="${bg}"/><rect x="34" y="52" width="74" height="54" rx="6" fill="${ink}"/><path d="m108 72 24-14v42l-24-14Z" fill="${ink}"/><circle cx="54" cy="36" r="20" fill="${glow}"/><circle cx="92" cy="40" r="15" fill="${glow}"/><circle cx="54" cy="36" r="6" fill="#F0F0F2"/><circle cx="92" cy="40" r="5" fill="#F0F0F2"/><path d="M50 106 40 140M92 106l10 34" stroke="${ink}" stroke-width="5"/></svg>`,
   }[kind]
 }
+// Other students who show up on event pages only.
+const GUESTS = {
+  ben: { id: 'ben', name: 'Ben', photos: [], major: 'Economics', year: 'Junior' }, chloe: { id: 'chloe', name: 'Chloe', photos: [], major: 'English', year: 'Sophomore' },
+  diego: { id: 'diego', name: 'Diego', photos: [], major: 'Physics', year: 'Senior' }, farah: { id: 'farah', name: 'Farah', photos: [], major: 'Marine Sciences', year: 'Junior' },
+  grace: { id: 'grace', name: 'Grace', photos: [], major: 'Computer Science', year: 'First-year' }, kai: { id: 'kai', name: 'Kai', photos: [], major: 'Linguistics', year: 'Senior' },
+}
+// Simple drawings for the made-up share screens, not the real app logos.
+const SHARE = (() => { const talk = '<path d="M4 11.500C4 7.900 7.600 5 12 5s8 2.900 8 6.500S16.400 18 12 18c-.9 0-1.800-.1-2.600-.3L5.500 19.500l.8-3.200A6 6 0 0 1 4 11.500Z"/>', mail = '<rect x="3.500" y="6" width="17" height="12.500" rx="2"/><path d="m4 7.500 8 6 8-6"/>', notes = '<path d="M6 4h12v16H6zM9 9h6M9 12.500h6M9 16h3"/>', dots = '<path d="M6 12h.01M12 12h.01M18 12h.01" stroke-width="3"/>'
+  return { copy: '<rect x="8.500" y="8.500" width="11" height="12" rx="2"/><path d="M15.500 8.500V5.500a2 2 0 0 0-2-2h-7a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/>',
+    iphone: [['AirDrop', '#1E8BFF', '<path d="M12 13v.01M8.800 15.500a4.500 4.500 0 1 1 6.400 0M6.300 18a8 8 0 1 1 11.400 0"/>'], ['Messages', '#2DBE53', talk], ['Mail', '#2F8CF5', mail], ['Notes', '#D99A00', notes], ['More', '#8E8E93', dots]],
+    samsung: [['Quick Share', '#3568E8', '<path d="M7 12a5 5 0 0 1 9-3M17 12a5 5 0 0 1-9 3M16 5v4h-4M8 19v-4h4"/>'], ['Messages', '#2F7DF0', talk], ['Email', '#D4572A', mail], ['Notes', '#C4472F', notes], ['Bluetooth', '#3E6FF4', '<path d="m7.500 8 9 8-4.500 4V4l4.500 4-9 8"/>'], ['More', '#7B7D86', dots]] } })()
 // Stand-ins for pictures people would upload.
 const SCENES = {
   wall: `<rect width="300" height="360" fill="#C9B79C"/><path d="M0 0h130l40 150-60 210H0Z" fill="#B7A387"/><path d="M300 360H190l30-170 80-60Z" fill="#DACBB3"/><path d="M196 0q-22 90-8 150" fill="none" stroke="#F4EFE6" stroke-width="5"/><g fill="#6B4FA0"><path d="m40 300 26-10 16 14-10 20-28-2ZM96 226l24-8 12 16-16 14-22-6ZM200 92l24-10 16 16-14 14-24-4ZM236 196l20-8 12 14-12 14-20-4ZM52 148l22-8 12 14-14 14-20-4ZM214 30l18-6 10 12-10 12-18-4Z"/></g><g fill="#E08A3C"><path d="m220 290 22-6 12 14-14 14-22-6ZM28 60l20-8 14 12-10 16-22-4ZM128 44l16-6 10 10-8 12-16-2Z"/></g><path d="m176 226 24 58-8 40" fill="none" stroke="#2F4858" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path d="m156 228-34 22 2 44" fill="none" stroke="#2F4858" stroke-width="22" stroke-linecap="round" stroke-linejoin="round"/><path d="M148 156h38l6 76h-46Z" fill="#E4572E"/><path d="m180 164 26-34 8-38M154 166l-42-8-8 62" fill="none" stroke="#8D5B3F" stroke-width="15" stroke-linecap="round" stroke-linejoin="round"/><circle cx="168" cy="132" r="22" fill="#8D5B3F"/><path d="M146 128q0-26 24-26t22 28q-22-12-46-2Z" fill="#231A16"/><path d="M146 222h46v12h-46z" fill="#1F2D38"/>`,
@@ -650,7 +705,7 @@ const fresh = () => ({
     { id: 'jordan', unread: 1, time: '4:12 PM', tray: 'chip', msgs: [{ day: 'Tuesday, Dec 29' }, { t: 'Ok, important question. Are you a good skater?' }, { me: 1, t: 'I am a very confident skater. Different thing.' }, { t: 'Perfect, we can hold each other up' }, { me: 1, event: 'skate' }, { t: 'Thursday? I can bring the bad skates.' }] },
     { id: 'priya', unread: 0, time: 'Yesterday', tray: 'gone', msgs: [{ day: 'Wednesday, Dec 30' }, { me: 1, t: 'The line at the Union goes out the door already' }, { t: 'It was so worth the wait' }] },
   ],
-  evFind: null, ev: { from: '', to: '', types: [], tags: [] }, find: '', profileTab: 'edit',
+  rsvp: ['mic'], goTab: 'all', evFind: null, ev: { from: '', to: '', types: [], tags: [] }, find: '', profileTab: 'edit',
   set: { 'Show my profile in Discover': true, 'Friends discovery': true, 'Share when I’m free': true, 'Push notifications': true, 'New messages': true, 'Connection requests': true },
   // Newest first. The balance is the sum, so the two can’t disagree.
   pebbles: [['priya', 'again', 'Yesterday'], ['jordan', 'event', 'Tuesday'], ['jordan', 'chat', 'Tuesday'], ['jordan', 'friend', 'Dec 27'], ['priya', 'chat', 'Dec 21'], ['priya', 'friend', 'Dec 20']],
@@ -755,7 +810,20 @@ function eventList() {
   return `<div class="pad">${[...weeks].map(([w, es]) => `<section class="rows"><h2 class="sec">${w}</h2>${es.map(eventRow).join('')}</section>`).join('')}</div>`
 }
 // Every word typed has to appear somewhere in the event: its name, place, type, day, tags or description.
-const finds = e => { const all = [e.title, e.place, e.cat, longDay(dayOf(e)), e.about, ...e.tags].join(' ').toLowerCase(); return (S.evFind || '').toLowerCase().split(/\s+/).every(w => all.includes(w)) }
+const finds = e => { const all = [e.title, e.place, e.by, e.cat, longDay(dayOf(e)), e.about, ...e.tags].join(' ').toLowerCase(); return (S.evFind || '').toLowerCase().split(/\s+/).every(w => all.includes(w)) }
+// Who is going. Friends come first, and you come before everyone once you say you RSVPed.
+const going = id => S.rsvp.includes(id), isPal = p => p !== S.me && seenChats().some(c => c.id === p.id)
+const goers = e => { const l = e.going.filter(id => !S.blocked.includes(id)).map(id => PEOPLE[id] || GUESTS[id]); return [...(going(e.id) ? [S.me] : []), ...l.filter(isPal), ...l.filter(p => !isPal(p))] }
+const dot = p => `<span class="avatar tone${p.name.charCodeAt(0) % 4}">${p.photos[0] ? portrait(p) : esc(p.name[0])}</span>`
+// The parts of an event that look the same in the app and on a shared link.
+const whenWhere = e => { const day = atNoon(dayOf(e)), [spot, ...rest] = e.place.split(', ')
+  return `<div class="fact"><span class="tile date" aria-hidden="true"><b>${day.toLocaleDateString('en-US', { month: 'short' })}</b>${day.getDate()}</span><div><b>${day.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })}</b><span>${e.time}</span><button type="button" class="link" data-act="soon:Adding to your calendar">Add to calendar</button></div></div>
+      <div class="fact"><span class="tile" aria-hidden="true">${icon('Location')}</span><div><b>${spot}</b><span>${rest.join(', ') || (e.tags.includes('Off campus') ? 'Off campus' : 'On campus')}</span></div><button type="button" class="map" data-act="soon:The map" aria-label="Open the map">${MAP}</button></div>` }
+const describe = e => `<p>${e.about}</p><div class="chips tags" aria-label="Type and tags">${[e.cat, ...e.tags].map(t => `<span class="chip">${t}</span>`).join('')}</div>`
+// A placeholder address until Pebble has its own.
+const linkTo = id => `pebble.example/e/${id}`
+// A drawing that stands in for a real map.
+const MAP = '<svg viewBox="0 0 80 64" aria-hidden="true"><rect width="80" height="64" fill="#F0F0F2" stroke="none"/><path d="M0 44h30v20H0zM52 0h28v18H52z" fill="#DCE8DD" stroke="none"/><path d="M-4 38 84 22M22-4l16 72M58-4l10 72M-4 14l60-8" stroke="#fff" stroke-width="5" fill="none"/><path d="M40 44s-9-9-9-15a9 9 0 0 1 18 0c0 6-9 15-9 15Z" fill="#990000" stroke="none"/><circle cx="40" cy="29" r="3.500" fill="#fff" stroke="none"/></svg>'
 // Event filters. Any of the chosen types will do; an event needs every chosen tag. Nothing changes on the
 // page until "Show events", so the X leaves the old filters alone.
 const TODAY = '2026-12-31'
@@ -781,7 +849,8 @@ const weekOf = e => {
   const d = new Date(`${e.day.slice(5)}, 2027`), mon = new Date(d); mon.setDate(d.getDate() - (d.getDay() + 6) % 7); const sun = new Date(mon); sun.setDate(mon.getDate() + 6)
   const M = x => x.toLocaleDateString('en-US', { month: 'short' }); return mon.getMonth() === 0 && mon.getDate() === 4 ? 'Next week' : `${M(mon)} ${mon.getDate()} to ${M(sun) === M(mon) ? '' : M(sun) + ' '}${sun.getDate()}`
 }
-const eventRow = e => `<button type="button" class="row" data-act="go:event/${e.id}">${pic(e)}<span class="grow"><b>${e.title}</b><small>${e.day}, ${e.time}<br>${e.place}</small></span></button>`
+const meta = (mark, text) => `<small class="meta">${mark}<span>${text}</span></small>`
+const eventRow = e => `<button type="button" class="row event-row" data-act="go:event/${e.id}">${pic(e)}<span class="grow"><b>${e.title}</b>${meta(icon('Clock'), `${e.day}, ${e.time}`)}${meta(icon('Location'), e.place)}${meta(`<i class="org tone${e.by.charCodeAt(0) % 4}" aria-hidden="true">${e.by[0]}</i>`, `<span class="sr">Organized by </span>${e.by}`)}${going(e.id) ? `<small class="youin">${icon('Check')}You’re going</small>` : ''}</span></button>`
 
 // Pebbles come from what happens between two people, once per friend
 const balance = () => S.pebbles.reduce((a, [, k]) => a + EARN[k][2], 0)
@@ -820,9 +889,30 @@ const views = {
     const foodRow = f => `<button type="button" class="row" data-act="soon:${f.name}">${pic(f)}<span class="grow"><b>${f.name}</b><small>${f.until ? line(f) : f.opens}<br>${f.menu}</small></span></button>`
     return { head: `<div class="top"><div>${campus('food')}</div>${refreshKey('food')}</div>`,
       body: `<div class="pad"><button type="button" class="lead" data-act="soon:${first.name}">${pic(first)}<span class="txt"><b>${first.name}</b><span class="when">${line(first)}</span><br><span class="quiet">${first.menu}</span></span></button><section class="rows"><h2 class="sec">Open now</h2>${open.map(foodRow).join('')}</section><section class="rows"><h2 class="sec">Opening later</h2>${later.map(foodRow).join('')}</section></div>` } },
-  event: (id, from) => { const e = EVENTS.find(x => x.id === id), chat = from && PEOPLE[from]
-    return { head: top_('Event', chat ? `chat/${from}` : from || 'events'), body: `<div class="pic hero">${art(e.art)}</div><div class="pad" style="padding-top:20px"><div><p class="when">${e.cat}</p><h2 class="big">${e.title}</h2></div><div><p class="line">${icon('Clock')}<span>${e.day}<br><span class="quiet">${e.time}</span></span></p><p class="line">${icon('Location')}<span>${e.place}</span></p></div>${chat ? `<p class="line">${icon('Star')}<span>${e.why}</span></p>` : ''}<p>${e.about}</p><div class="chips tags" aria-label="Tags">${e.tags.map(t => `<span class="chip">${t}</span>`).join('')}</div>${chat ? '' : `<button type="button" class="link" style="justify-self:start" data-act="soon:The original listing">Original listing</button>`}</div>`,
-      foot: `<div class="foot">${chat ? btn(`Send to ${chat.name}`, `share:${id}:${from}`, 'main') : btn('Add to calendar', 'soon:Adding to your calendar') + (S.me.cards.some(c => c.id === id) ? btn(icon('Check') + 'On profile', `want:${id}`, '', 'aria-pressed="true" aria-label="Want to go"') : btn('Want to go', `want:${id}`, 'main', 'aria-pressed="false"'))}</div>` } },
+  event: (id, from) => { const e = EVENTS.find(x => x.id === id), chat = from && PEOPLE[from], all = goers(e), pals = all.filter(isPal), shown = S.goTab === 'friends' ? pals : all
+    const tab = (k, l, n) => `<button type="button" aria-pressed="${S.goTab === k}" data-act="gotab:${k}">${l} (${n})</button>`
+    return { bare: true, head: `<div class="top event-top">${iconBtn('Back', 'Back', `go:${chat ? `chat/${from}` : from || 'events'}`, 'soft')}<div><h1>${e.title}</h1></div>${chat ? '<span class="icon" aria-hidden="true"></span>' : iconBtn('Plane', 'Share', `open:share:${id}`, 'soft')}</div>`,
+      body: `<div class="pad event"><div class="pic poster">${art(e.art)}</div>
+      <div class="crowd"><span class="heads" aria-hidden="true">${all.slice(0, 5).map(dot).join('')}</span><span>${all.length} going</span><button type="button" class="link" data-act="seegoers">See all</button></div>
+      ${whenWhere(e)}
+      ${chat ? `<div class="fact"><span class="tile" aria-hidden="true">${icon('Star')}</span><div><b>${e.why}</b></div></div>` : ''}
+      ${describe(e)}
+      <section id="goers" tabindex="-1" aria-labelledby="goersTitle"><h2 class="sec" id="goersTitle">Who’s going</h2><div class="tabs" role="group" aria-label="Show">${tab('all', 'Everyone', all.length)}${tab('friends', 'Friends', pals.length)}</div><div class="rows">${shown.map(p => { const sub = p === S.me ? 'You' : isPal(p) ? 'Friend' : studies(p), inner = `${dot(p)}<span class="grow"><b>${esc(p.name)}</b><small>${sub}</small></span>`; return isPal(p) ? `<button type="button" class="row" data-act="go:chat/${p.id}" aria-label="Message ${p.name}">${inner}${icon('Messages')}</button>` : `<div class="row">${inner}</div>` }).join('') || '<p class="quiet">None of your friends are going yet. Send it to one of them.</p>'}</div></section></div>`,
+      foot: `<div class="foot rsvp">${chat ? btn(`Send to ${chat.name}`, `share:${id}:${from}`, 'main') : going(id) ? btn(icon('Check') + 'You’re going', `open:going:${id}`, 'going', 'aria-haspopup="dialog"') : btn('RSVP', `listing:${id}`, 'main')}</div>` } },
+
+  // What a shared link opens for someone without an account: a count, never names, photos or initials, and nothing about signing in.
+  shared: id => { const e = EVENTS.find(x => x.id === id), n = e.going.length + going(id)
+    return { bare: true, head: `<div class="top browser"><div class="address">${linkTo(id)}</div></div>`,
+      body: `<div class="pad event public"><img class="brand" src="${ASSETS.word}" alt="Pebble"><h1>${e.title}</h1><div class="pic poster">${art(e.art)}</div>
+      ${whenWhere(e)}
+      <div class="fact"><span class="tile" aria-hidden="true">${icon('People')}</span><div><b>${n} going</b><span>Organized by ${e.by}</span></div></div>
+      ${describe(e)}</div>`,
+      foot: `<div class="foot rsvp">${btn('RSVP', `listing:${id}:shared`, 'main')}</div>` } },
+
+  // Stands in for the organizer's own page, which opens in the phone's browser.
+  listing: (id, by) => { const e = EVENTS.find(x => x.id === id), out = by === 'shared'
+    return { bare: true, head: `<div class="top browser"><button type="button" class="link" data-act="leave:${id}${out ? ':shared' : ''}">${icon('Back')}${out ? 'Back' : 'Pebble'}</button><div class="address">Organizer’s website</div></div>`,
+      body: `<div class="pad site"><p class="quiet">Sample listing</p><h1>${e.title}</h1><p>${e.by}<br>${e.day}, ${e.time}<br>${e.place}</p><p class="site-note">In the real app, the original listing opens here and people RSVP on it.${out ? '' : ' Go back to Pebble to see what happens next.'}</p>${btn(out ? 'Back to the event' : 'Back to Pebble', `leave:${id}${out ? ':shared' : ''}`, 'wide')}</div>` } },
 
   messages: () => { const list = seenChats().filter(c => PEOPLE[c.id].name.toLowerCase().includes(S.find.toLowerCase()))
     return { head: `<div class="top"><div><h1>Messages</h1></div>${iconBtn('AddFriend', S.incoming.length ? `Message requests, ${S.incoming.length}` : 'Message requests', 'go:requests', S.incoming.length ? 'dot' : '')}${bell()}</div>`,
@@ -914,6 +1004,17 @@ const sheets = {
   pickprompt: () => ['Add a prompt', `<div class="rows">${PROMPTS.map((q, i) => draft.cards.some(c => c.q === q) ? '' : row(q, '', `addcard:prompt:${i}`)).join('')}</div>`],
   pickevent: () => ['Add an event', `<div class="rows">${EVENTS.filter(e => !draft.cards.some(c => c.id === e.id)).map(e => row(e.title, `${e.day}, ${e.place}`, `addcard:event:${e.id}`, pic(e))).join('') || '<p class="quiet">You’ve added every upcoming event.</p>'}</div>`],
   prefs: () => ['Friends preferences', `${ageSlider()}<fieldset class="field"><legend>Friendship goal</legend><div class="goals">${GOALS.map(([g, i]) => `<label class="goal"><input type="checkbox" value="${g}" data-change="goal"${goalOn(g) ? ' checked' : ''}><span>${icon(i)}${g}</span></label>`).join('')}</div></fieldset>`],
+  rsvped: id => { const e = EVENTS.find(x => x.id === id); return ['Did you RSVP?', `<div class="ask-event">${pic(e)}<div><b>${e.title}</b><small>${e.day}, ${e.time}</small></div></div><p>If you did, friends and others will see you under “Who’s going”.</p><div class="stack">${btn('Yes, I RSVPed', `rsvp:${id}`, 'main')}${btn('Not yet', 'close')}</div>`] },
+  going: id => ['You’re going', `<div class="menu"><button type="button" data-act="listing:${id}">View listing</button><button type="button" class="danger" data-act="unrsvp:${id}">I’m not going anymore</button></div>`],
+  share: id => ['Share', `<div class="menu"><button type="button" data-act="copylink:${id}">${icon('Link')}Copy link</button><button type="button" data-act="open:sendto:${id}">${icon('Plane')}Send to a friend</button><button type="button" data-act="open:sharing:${id}">${icon('More')}More options</button></div>`],
+  sendto: id => ['Send to a friend', `<div class="menu">${seenChats().map(c => `<button type="button" data-act="share:${id}:${c.id}">${dot(PEOPLE[c.id])}${PEOPLE[c.id].name}</button>`).join('') || '<p class="quiet" style="padding:12px 18px">Add a friend first, then you can send events to them.</p>'}</div>`],
+  // Stands in for the phone's own share screen. The app only hands over a title, a picture and a link.
+  sharing: id => { const e = EVENTS.find(x => x.id === id), one = document.documentElement.dataset.device === 'samsung'
+    const apps = (one ? SHARE.samsung : SHARE.iphone).map(([name, color, art]) => `<button type="button" data-act="shareto:${name}"><span class="share-app" style="background:${color}"><svg viewBox="0 0 24 24" aria-hidden="true">${art}</svg></span>${name}</button>`).join('')
+    const about = `${pic(e)}<div><b>${e.title}</b><small>${linkTo(id)}</small></div>`, copy = `<svg viewBox="0 0 24 24" aria-hidden="true">${SHARE.copy}</svg>`
+    return [`Share ${e.title}`, one
+      ? `<div class="share-about">${about}<button type="button" class="share-copy" data-act="copylink:${id}" aria-label="Copy link">${copy}</button></div><div class="share-row grid">${apps}</div>`
+      : `<div class="share-about">${about}<button type="button" class="share-x" data-act="close" aria-label="Close">${icon('Close')}</button></div><div class="share-row">${apps}</div><div class="share-list"><button type="button" data-act="copylink:${id}">Copy Link${copy}</button></div>`] },
   eventfilter: () => { const f = trial, n = matching(f).length
     const fold = (key, title, value, inner) => `<button type="button" class="fold" aria-expanded="${trialOpen === key}" data-act="fold:${key}"><span><b>${title}</b><small>${value}</small></span>${icon('Right')}</button>${trialOpen === key ? `<div class="folded">${inner}</div>` : ''}`
     const chips = (key, all) => `<div class="chips" role="group">${all.map(t => `<button type="button" class="chip" aria-pressed="${f[key].includes(t)}" data-act="pickfilter:${key}:${t}">${t}</button>`).join('')}</div>`
@@ -947,10 +1048,13 @@ function render(motion = '') {
   const c = name === 'chat' && S.chats.find(x => x.id === args[0]); if (c) c.pop = false
 }
 function redraw() { const y = $('main').scrollTop; render(); $('main').scrollTop = y }
-function show(next) {
+function show(next) { const was = route; turn(next)
+  // Back from a listing: ask once, unless they already said yes. Visitors without an account are never asked.
+  const [page, id, by] = was.split('/'); if (page === 'listing' && !route.startsWith('listing')) { away = false; if (by !== 'shared' && !going(id)) open('rsvped', id) } }
+function turn(next) {
   const [name, id] = next.split('/')
-  const open_ = ['signin', 'register', 'forgot', 'inbox', 'terms', 'privacy']
-  if (!views[name] || !S.signed && !open_.includes(name) && name !== 'onboarding' || name === 'event' && !EVENTS.some(e => e.id === id) || name === 'edit' && !['about', 'cards', 'availability'].includes(id) || name === 'settings' && id && !['discovery', 'notifications', 'account', 'safety', 'privacy'].includes(id)) next = S.signed ? 'discover' : 'signin'
+  const open_ = ['signin', 'register', 'forgot', 'inbox', 'terms', 'privacy', 'shared'], visitor = name === 'listing' && next.endsWith('/shared')
+  if (!views[name] || !S.signed && !visitor && !open_.includes(name) && name !== 'onboarding' || ['event', 'listing', 'shared'].includes(name) && !EVENTS.some(e => e.id === id) || name === 'edit' && !['about', 'cards', 'availability'].includes(id) || name === 'settings' && id && !['discovery', 'notifications', 'account', 'safety', 'privacy'].includes(id)) next = S.signed ? 'discover' : 'signin'
   if (!['events', 'event'].includes(next.split('/')[0])) S.evFind = null
   const from = route; route = next; draft = null; dirty = false
   close(false); endView(); if (location.hash.slice(1) !== next) history.replaceState(null, '', '#' + next)
@@ -968,16 +1072,16 @@ function go(next) { if (dirty && next !== route) { leaving = next; open('discard
 addEventListener('popstate', () => { const next = location.hash.slice(1); if (next === route) return; if (dirty) { leaving = next; history.pushState(null, '', '#' + route); open('discard'); return } show(next) })
 
 function toast(text, plain, n) { clearTimeout(toastTimer); $('toast').innerHTML = `<div class="toast${plain ? ' plain' : ''}">${plain ? '' : icon('Check')}<span>${esc(text)}</span>${n ? `<b class="won">${coin}<span>+${n}<span class="sr"> Pebbles</span></span></b>` : ''}</div>`; toastTimer = setTimeout(() => { $('toast').innerHTML = '' }, 2600) }
-// Where each pop-up goes. Nothing opens from the bottom.
-const PLACE = { ask: 'answering', safety: 'pop', chat: 'pop', eventfilter: 'pop panel', prefs: 'pop panel', block: 'dialog', remove: 'dialog', discard: 'dialog', delete: 'dialog', people: 'dialog', report: 'full', email: 'full', password: 'full', pickprompt: 'full', pickevent: 'full', setup: 'full' }
-let tapped = null, anchor = null
+// Where each pop-up goes. Only the phone's own share screen opens from the bottom.
+const PLACE = { ask: 'answering', safety: 'pop', chat: 'pop', eventfilter: 'pop panel', share: 'pop', sendto: 'pop', sharing: 'native', going: 'pop', rsvped: 'dialog', prefs: 'pop panel', block: 'dialog', remove: 'dialog', discard: 'dialog', delete: 'dialog', people: 'dialog', report: 'full', email: 'full', password: 'full', pickprompt: 'full', pickevent: 'full', setup: 'full' }
+let tapped = null, anchor = null, away = false
 function open(name, ...args) {
   const first = !$('layer').innerHTML, keep = first ? document.activeElement : opener; if (first) anchor = tapped
   const [title, body] = sheets[name](...args), kind = PLACE[name], bare = kind === 'pop' || kind === 'dialog'
   $('toast').innerHTML = ''; opener = keep
-  $('layer').innerHTML = `<div class="shade${kind.startsWith('pop') ? ' light' : ''}" data-act="close"></div><section class="sheet ${kind}" data-sheet="${name}" role="dialog" aria-modal="true" aria-label="${esc(title)}">${kind === 'pop' || kind === 'answering' ? '' : `<header><h2>${esc(title)}</h2>${bare ? '' : kind === 'pop panel' && name !== 'eventfilter' ? '<button type="button" class="link done" data-act="close">Done</button>' : iconBtn('Close', 'Close', 'close')}</header>`}${body}</section>`
+  $('layer').innerHTML = `<div class="shade${kind.startsWith('pop') ? ' light' : ''}" data-act="close"></div><section class="sheet ${kind}" data-sheet="${name}" tabindex="-1" role="dialog" aria-modal="true" aria-label="${esc(title)}">${['pop', 'answering', 'native'].includes(kind) ? '' : `<header><h2>${esc(title)}</h2>${bare ? '' : kind === 'pop panel' && name !== 'eventfilter' ? '<button type="button" class="link done" data-act="close">Done</button>' : iconBtn('Close', 'Close', 'close')}</header>`}${body}</section>`
   const box = $('layer').querySelector('.sheet'); if (kind.startsWith('pop')) beside(box); if (kind === 'answering') settleCard(box)
-  $('app').inert = $('viewer').inert = true; (name !== 'report' && box.querySelector('textarea, form input') || box.querySelector('header .icon') || box.querySelector(kind === 'dialog' ? '[data-act=close]' : 'button')).focus()
+  $('app').inert = $('viewer').inert = true; (name !== 'report' && box.querySelector('textarea, form input') || box.querySelector('header .icon') || box.querySelector(kind === 'dialog' ? '[data-act=close]' : 'button') || box).focus()
 }
 // The card keeps the size it has on the page. The screen stays scrolled to the comment box as the
 // keyboard comes up, so the top of a tall card slides out of view and can be scrolled back to.
@@ -1020,9 +1124,9 @@ const change = fn => { keepDraft(); fn(); dirty = true; redraw() }
 
 const acts = {
   go, open, close: () => { if (S.setup && $('layer').querySelector('[data-sheet=map]')) return open('setup'); S.setup = null; close(); if (route === 'discover' || route.startsWith('settings')) redraw() }, soon: t => { close(); toast(`${t} isn’t part of this prototype`, true) },
-  refresh: () => reload(), device: d => { document.documentElement.dataset.device = d; dispatchEvent(new Event('resize')); document.querySelectorAll('[data-act^=device]').forEach(b => b.setAttribute('aria-pressed', b.dataset.act === `device:${d}`)) },
+  refresh: () => reload(), device: d => { document.documentElement.dataset.device = d; dispatchEvent(new Event('resize')); document.querySelectorAll('[data-act^=device]').forEach(b => b.setAttribute('aria-pressed', b.dataset.act === `device:${d}`)); const s = $('layer').querySelector('[data-sheet=sharing]'); if (s) open('sharing', route.split('/')[1]) },
   // Android’s back button: close what is open, then go up a level, then return to Discover.
-  sysback: () => { const up = document.querySelector('#head .top.deep > .icon'); if (KB.on) document.activeElement.blur(); else if ($('layer').innerHTML) close(); else if (viewing) unview(); else if (up) up.click(); else if (route !== 'discover' && S.signed) go('discover') },
+  sysback: () => { const up = document.querySelector('#head .top.deep > .icon, #head .event-top > button:first-child, #head .browser > .link'); if (KB.on) document.activeElement.blur(); else if ($('layer').innerHTML) close(); else if (viewing) unview(); else if (up) up.click(); else if (route !== 'discover' && S.signed) go('discover') },
   pass: () => decide(-1),
   undo: () => { if (growing || moving) return; endView(); S.seen = S.seen.filter(x => x !== S.passed[0]); S.passed = []; render('fade') },
   sendask: i => { const t = $('note').value.trim(), q = i === '' ? '' : cardText(deck()[0].cards[i]); close(); decide(1, t, q) }, view, unview,
@@ -1049,16 +1153,23 @@ const acts = {
   discard: () => { dirty = false; close(false); go(leaving) },
   dropcard: i => change(() => draft.cards.splice(i, 1)),
   addcard: (k, x) => { close(false); change(() => draft.cards.push(k === 'event' ? { k, id: x } : { k, q: PROMPTS[x], a: '' })); if (k === 'prompt') $(`card${draft.cards.length - 1}`).focus(); else $('main').scrollTop = 1e6 },
-  want: id => { const l = S.me.cards, i = l.findIndex(c => c.id === id); if (i < 0 && l.length >= MAX) return toast(`You have ${MAX} cards. Remove one first.`, true); i < 0 ? l.push({ k: 'event', id }) : l.splice(i, 1); redraw(); toast(i < 0 ? 'Added to your profile' : 'Removed from your profile', i >= 0); document.querySelector('[data-act^=want]').focus() },
+  copylink: id => { navigator.clipboard?.writeText(`https://${linkTo(id)}`).catch(() => {}); close(); toast('Link copied') },
+  shareto: name => { close(); toast(`${name} would open with the link`, true) },
+  listing: (id, by) => { away = true; go(`listing/${id}${by ? `/${by}` : ''}`) },
+  leave: (id, by) => { if (away) history.back(); else go(`${by || 'event'}/${id}`) },
+  rsvp: id => { if (!going(id)) S.rsvp.push(id); close(false); redraw(); document.querySelector('.rsvp .btn')?.focus(); toast('You’re going') },
+  unrsvp: id => { S.rsvp = S.rsvp.filter(x => x !== id); close(false); redraw(); document.querySelector('.rsvp .btn')?.focus(); toast('You’re no longer going', true) },
+  gotab: k => { S.goTab = k; redraw(); document.querySelector(`[data-act="gotab:${k}"]`).focus({ preventScroll: true }) },
+  seegoers: () => { $('goers').scrollIntoView({ behavior: calm() ? 'auto' : 'smooth', block: 'start' }); $('goers').focus({ preventScroll: true }) },
   rank: (i, n) => change(() => { i = +i; const l = draft.cards, j = i + +n; [l[i], l[j]] = [l[j], l[i]] }),
   addfree: () => change(() => draft.free.push([6, 12, 17])), dropfree: i => change(() => draft.free.splice(i, 1)),
   sample: () => { S.setup.photo = { src: 'maya', at: '50% 35%', alt: 'Your photo' }; resheet('setup') }, samplepic: () => { S.setup.pic = { k: 'pic', scene: 'noodles' }; resheet('setup') },
   startfriends: () => { const s = S.setup; S.me.photos = [s.photo]; S.me.cards = [{ ...s.pic, cap: s.cap.trim() }]; S.ready = true; S.setup = null; close(); render('fade'); toast('Friends is on') },
   signout: () => { close(false); later.forEach(clearTimeout); S = { ...fresh(), signed: false }; go('signin') },
-  jump: where => { close(false); later.forEach(clearTimeout); dirty = false; const signed = !['signin', 'new'].includes(where); loading = false; $('pull').classList.remove('spin'); S = { ...fresh(), signed }
+  jump: where => { close(false); later.forEach(clearTimeout); dirty = false; const signed = !['signin', 'new', 'shared'].includes(where); loading = false; $('pull').classList.remove('spin'); S = { ...fresh(), signed }
     if (where === 'new') { S.ready = false; Object.assign(S.me, { name: '', photos: [], cards: [], bio: '', work: '', major: '', year: '', home: '', free: [] }); S.chats = []; S.incoming = []; S.pebbles = [] }
     if (where === 'limit') S.limit = true; if (where === 'none') S.seen = ['alex', 'noor', 'theo']
-    go({ new: 'register', limit: 'discover', none: 'discover' }[where] || where) },
+    go({ new: 'register', limit: 'discover', none: 'discover', shared: `shared/${/^(event|listing|shared)\//.test(route) ? route.split('/')[1] : 'salsa'}` }[where] || where) },
 }
 
 const mailOk = v => /^\S+@\S+\.\S+$/.test(v), campusMail = v => mailOk(v) && /@stonybrook\.edu$/i.test(v), fail = (text, id) => { $('err').textContent = text; if (id) $(id).focus() }
@@ -1175,10 +1286,11 @@ function kbSync() {
   if (KB.down) return
   const e = document.activeElement, on = typeable(e) && drawn(), ph = phone(), fresh_ = e !== KB.el || KB.look !== samsung()
   if (on && (fresh_ || !KB.on)) { KB.el = e; KB.look = samsung(); KB.page = 'abc'; KB.caps = autoCaps(); paintKeys() }
-  const low = on && $('app').contains(e), cs = getComputedStyle($('kb')); KB.on = on
+  // An empty search box leaves the page alone: the keyboard slides over it, and the list only makes room once there is something to find.
+  const inPage = on && $('app').contains(e), still = inPage && e.type === 'search' && !e.value && !$('app').classList.contains('up'), low = inPage && !still, cs = getComputedStyle($('kb')); KB.on = on
   ph.style.setProperty('--kb', on ? `${$('kb').offsetHeight}px` : '0px')
   ph.style.setProperty('--free', `${ph.clientHeight - $('kb').offsetHeight - parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--top')) - 16}px`)
-  ph.classList.toggle('typing', on); $('app').classList.toggle('up', low)
+  ph.classList.toggle('typing', on); $('app').classList.toggle('up', low); $('app').classList.toggle('still', still)
   if (on && (fresh_ || !KB.was)) { reveal(); setTimeout(reveal, calm() ? 0 : 280) } KB.was = on
 }
 const kbSoon = () => setTimeout(kbSync, 20)
