@@ -4,6 +4,9 @@ The public site is the web build (`frontend/src/main.tsx` → `frontend/src/web/
 The app itself ships in the Android build (`frontend/src/mobile/main.tsx`); the site only
 introduces it, lists events and carries the legal pages.
 
+These routes describe the current build. See [the launch plan](UI-PLAN.md)
+for the proposed signed-out event link and its privacy constraints.
+
 ## Routes
 
 | Route | Screen |

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Pebble redesign prototype</title>
 <style>
-/* Values from docs/DESIGN.md and frontend/src/design/catalog/palette.css */
+/* Values from docs/DESIGN.md and frontend/src/design/tokens/launch.css */
 :root {
   --background: #FFFFFF; --surface-soft: #F0F0F2;
   --text-primary: #19191B; --text-secondary: #4B4B50; --text-meta: #66666C; --text-disabled: #8A8A90;
@@ -602,7 +602,7 @@ const ICONS = {
   Send: '<path d="m5 12 7-7 7 7M12 5v14"/>', Search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>', Plus: '<path d="M12 5v14M5 12h14"/>',
   Star: '<path d="m12 3.500 2.600 5.300 5.900.9-4.300 4.100 1 5.800-5.200-2.700-5.200 2.700 1-5.800-4.300-4.100 5.900-.9Z"/>',
   Settings: '<path d="m9 3-.6 2.200-2 .9-2-.6L2 9.500 3.500 11v2L2 14.500l2.400 4 2-.6 2 .9L9 21h6l.6-2.200 2-.9 2 .6 2.400-4-1.500-1.500v-2L22 9.500l-2.400-4-2 .6-2-.9L15 3H9Z"/><circle cx="12" cy="12" r="3"/>',
- 
+
   Shield: '<path d="M12 3 4 6v6c0 5 3.500 8 8 9 4.500-1 8-4 8-9V6Z"/>', Lock: '<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', Camera: '<path d="M4 8h3l2-3h6l2 3h3v11H4Z"/><circle cx="12" cy="13" r="3.500"/>',
 }
 const DAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
@@ -683,7 +683,7 @@ const PEOPLE = {
       { k: 'pic', scene: 'noodles', cap: 'Two trains for this bowl. Worth it.' }, { k: 'prompt', q: 'We’ll get along if…', a: 'You’ll take the LIRR just for good noodles.' }, { k: 'pic', src: 'alex', at: '52% 14%', zoom: 2.1, cap: 'Yes, I always wear this jacket' }], languages: 'English, Spanish' },
   noor: { id: 'noor', name: 'Noor', age: 20, photos: [], major: 'Nursing', year: 'Sophomore', home: 'Flushing, NY', work: '',
     bio: 'Early riser, loud laugher, decent at Mario Kart.', cards: [{ k: 'pic', scene: 'dumplings', cap: 'Made these with my mom. I folded four.' }, { k: 'prompt', q: 'Currently obsessed with…', a: 'Rating every dumpling within walking distance of campus.' }, { k: 'event', id: 'clay' }], languages: 'English, Urdu' },
-  theo: { id: 'theo', name: 'Theo', age: 24, photos: [], major: 'Music', year: 'Graduate student', home: '', work: 'Sound engineer', 
+  theo: { id: 'theo', name: 'Theo', age: 24, photos: [], major: 'Music', year: 'Graduate student', home: '', work: 'Sound engineer',
     bio: 'Happiest at a small show or a big park.', cards: [{ k: 'pic', scene: 'stage', cap: 'My view from the sound desk' }, { k: 'event', id: 'mic' }, { k: 'prompt', q: 'Ask me about…', a: 'The time I mixed a wedding from a moving van.' }, { k: 'pic', scene: 'beach', cap: 'West Meadow, ten minutes before the rain' }], languages: 'English' },
   jordan: { id: 'jordan', name: 'Jordan', age: 21, photos: [] }, priya: { id: 'priya', name: 'Priya', age: 23, photos: [] },
   sam: { id: 'sam', name: 'Sam', age: 22, photos: [], major: 'Studio Art', year: 'Senior' }, lena: { id: 'lena', name: 'Lena', age: 19, photos: [], major: 'Psychology', year: 'First-year' },

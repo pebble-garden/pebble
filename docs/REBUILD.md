@@ -1,9 +1,11 @@
 # Backend rebuild
 
-The `rebuild` branch replaces the Express + Supabase backend with a self-hosted
+This plan records the backend migration. See [launch scope](product/LAUNCH-SCOPE.md) for current UI work.
+
+The rebuild replaces the Express + Supabase backend with a self-hosted
 TypeScript + Postgres backend, keeps the React frontend's UI, and migrates production
 users and data at cutover. The old backend's behavior is recorded in
-[contract/](contract/README.md); the old code stays readable on `main`.
+[contract/](contract/README.md); the previous implementation remains in Git history.
 
 Tracked in Jira as the **Clean Slop** epic (PEB-33). This file is the plan of record:
 when it and a ticket disagree, fix whichever is wrong in the same change.
@@ -155,8 +157,8 @@ checks pass.
    script and `shared/targets.json` are gone; [ANDROID-RELEASE.md](ANDROID-RELEASE.md) describes
    the build by hand.
 10. **Frontend dead code and structure (PEB-39).** Done: screens live in `frontend/src/features/<area>/`
-    beside their clients, `src/ui/` keeps only shared components, and the CSS is one base
-    (`ui/base.css`) plus a sheet per feature (12,918 lines before, 6,485 after). knip runs in CI
+    beside their clients, `src/design/` owns shared controls, and the CSS is one base
+    (now `design/styles/base.css`) plus a sheet per feature (12,918 lines before, 6,485 after). knip runs in CI
     and finds nothing in the frontend. Screenshots of about 89 screens, compared pixel by pixel
     after every step, show no change; the QA skill now uses that screenshot comparison.
 11. **Production data migration and cutover (PEB-40).** The importer is built
