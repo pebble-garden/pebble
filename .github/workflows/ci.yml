@@ -14,7 +14,7 @@ concurrency:
 jobs:
   check:
     # Keep dev and untrusted PRs off persistent runners and the deployment host.
-    runs-on: ${{ (github.event_name == 'pull_request' || github.ref == 'refs/heads/dev') && 'ubuntu-latest' || 'self-hosted' }}
+    runs-on: ${{ (github.event_name == 'pull_request' || github.ref == 'refs/heads/dev') && 'ubuntu-24.04' || 'self-hosted' }}
     permissions:
       contents: read
     timeout-minutes: 30
@@ -43,6 +43,19 @@ jobs:
         run: pnpm --filter @pebble/backend db:check
       - name: Frontend unit tests
         run: pnpm test
+      - name: Install lockfile Chromium and Linux dependencies
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dev'
+        run: pnpm --filter @pebble/frontend exec playwright install --with-deps chromium
+      - name: Check built apps and standalone prototype for visual and accessibility regressions
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dev'
+        run: pnpm test:review
+      - uses: actions/upload-artifact@v4
+        if: failure() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/dev')
+        with:
+          name: design-diffs-and-traces
+          path: frontend/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Start Postgres
         run: docker compose up -d --wait db
       - name: Backend integration tests

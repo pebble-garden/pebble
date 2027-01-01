@@ -71,13 +71,13 @@ export function Events({ publicView = false }: { publicView?: boolean }) {
   const content = (
     <section className="events-page" aria-labelledby="events-title">
       <div className="pagehead">
-        <h2 id="events-title">Events</h2>
+        {publicView ? <h1 id="events-title">Events</h1> : <h2 id="events-title">Events</h2>}
         <Button variant="secondary" className="event-filter-button" aria-label="Filter events" aria-haspopup="dialog" aria-expanded={filtersOpen} aria-describedby={category ? 'event-filter-summary' : undefined} onClick={() => setFiltersOpen(true)}>
-          <Icon name="Filter" />Filters
+          <Icon name="Filter" />Filter
         </Button>
       </div>
       {!publicView && <PullToRefresh onRefresh={resource.reload} label="Refreshing events"/>}
-      {publicView && <p className="mini muted">Explore events. Get Pebble to find people to go with.</p>}
+      {publicView && <p className="mini">Explore events. Get Pebble to find people to go with.</p>}
       {category && <p id="event-filter-summary" className="event-filter-summary">Category: {categoryLabel(category)}</p>}
       {filtersOpen && <Modal variant="sheet" title="Filter events" close={() => setFiltersOpen(false)}>
         <Dropdown label="Category" id="event-category-filter" value={category} onChange={event => selectCategory(event.target.value)}>
@@ -94,6 +94,7 @@ export function Events({ publicView = false }: { publicView?: boolean }) {
         reload={resource.reload}
         skeleton={<PageSkeleton view="events" label="Loading events"/>}
       />
+      {publicView && <h2 className="sr-only">Results</h2>}
       {resource.value && !resource.value.items.length && (
         <Empty title="No events here yet.">
           <p>Try another category or check again later.</p>

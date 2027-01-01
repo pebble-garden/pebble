@@ -12,3 +12,14 @@ are archived explorations.
 
 Keep examples fictional. Review controls, sample accounts, mock keyboards,
 device frames and simulated share screens belong only in the prototype.
+
+## Review and sharing
+
+Share the standalone HTML file directly. Keep scripts, images and styles in
+the file so it works offline. Use the reusable React components in Pebble UI
+for production work. Run `pnpm test:review` from the root to compare the built
+web directory, mobile sign-in and both device frames in the offline file.
+The suite checks keyboard behavior and axe violations as well as screenshots.
+CI uses Ubuntu 24.04 and pinned Chromium. Arch Linux has separate references
+for its system fonts. Inspect actual, expected and diff images in the failure
+artifact before committing intentional changes. Never regenerate them in CI.
