@@ -1,0 +1,21 @@
+name: Bug report
+description: Share bug report with the team
+body:
+  - type: markdown
+    attributes:
+      value: Use fictional examples only. Omit personal information, credentials and private screenshots.
+  - type: textarea
+    attributes:
+      label: Steps to reproduce with fictional data
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Expected and actual result
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Build, browser or device
+    validations:
+      required: false

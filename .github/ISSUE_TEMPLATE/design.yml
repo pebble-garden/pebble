@@ -1,0 +1,21 @@
+name: Design feedback
+description: Share design feedback with the team
+body:
+  - type: markdown
+    attributes:
+      value: Use fictional examples only. Omit personal information, credentials and private screenshots.
+  - type: textarea
+    attributes:
+      label: Screen or story and viewport
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: What was difficult
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Suggested change and accessibility impact
+    validations:
+      required: false

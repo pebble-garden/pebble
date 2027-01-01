@@ -1,0 +1,21 @@
+name: Feature request
+description: Share feature request with the team
+body:
+  - type: markdown
+    attributes:
+      value: Use fictional examples only. Omit personal information, credentials and private screenshots.
+  - type: textarea
+    attributes:
+      label: Problem and who it affects
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Proposed outcome
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: How to verify success
+    validations:
+      required: false
