@@ -15,8 +15,8 @@ export const settings = pgTable('settings', {
   // Whether the app may use the device's position to suggest a search area.
   location: boolean('location').notNull().default(false),
   // Notification categories.
-  messages: boolean('messages').notNull().default(false),
-  matches: boolean('matches').notNull().default(false),
+  messages: boolean('messages').notNull().default(true),
+  matches: boolean('matches').notNull().default(true),
   // Per-mode discovery switches.
   friendsDiscovery: boolean('friends_discovery').notNull().default(true),
   datingDiscovery: boolean('dating_discovery').notNull().default(true),

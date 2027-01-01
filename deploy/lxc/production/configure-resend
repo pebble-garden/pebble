@@ -1,0 +1,23 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+cd /opt/pebble-prod
+read -r -s -p "Production Resend sending key (hidden): " key
+echo
+[[ $key =~ ^re_[a-zA-Z0-9_-]+$ ]] || { echo "Unexpected API key format"; exit 1; }
+printf '%s' "$key" | python3 -c '
+import sys, ssl, smtplib
+with smtplib.SMTP_SSL("smtp.resend.com",465,timeout=15,context=ssl.create_default_context()) as client:
+    client.login("resend",sys.stdin.read())
+'
+exec 9>deploy.lock
+flock 9
+tmp=$(mktemp .providers.XXXXXX)
+grep -v '^SMTP_URL=' providers.env > "$tmp" || [[ $? == 1 ]]
+printf 'SMTP_URL=smtps://resend:%s@smtp.resend.com:465\n' "$key" >> "$tmp"
+unset key
+mv "$tmp" providers.env
+if [[ -f deployed ]]; then
+  docker compose --env-file prod.env up -d --no-deps --no-build --pull never --wait api
+fi
+echo "Resend authenticated. Verify delivery before switching DNS."

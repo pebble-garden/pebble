@@ -27,3 +27,8 @@ dist/
 /qa/
 test-results/
 playwright-report/
+
+# Host-only deployment credentials
+providers.env
+dev.env
+prod.env

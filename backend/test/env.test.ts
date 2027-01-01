@@ -25,3 +25,8 @@ describe('loadEnv', () => {
     expect(production({ SMTP_URL: 'smtps://mail.test:465', TRUST_PROXY_HOPS: '' })).toThrow(/TRUST_PROXY_HOPS: Required in production/)
   })
 })
+
+it('rejects incomplete Google OAuth configuration', () => {
+  expect(() => testEnv({ GOOGLE_CLIENT_ID: 'id' })).toThrow(/both Google/)
+  expect(() => testEnv({ GOOGLE_CLIENT_SECRET: 'secret' })).toThrow(/both Google/)
+})

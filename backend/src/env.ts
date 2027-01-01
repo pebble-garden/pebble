@@ -25,6 +25,8 @@ const schema = z.object({
   // The users who may see everyone's activity on the usage dashboard. Unset: nobody.
   DASHBOARD_ADMIN_USER_IDS: list.pipe(z.array(z.uuid().toLowerCase())),
 })
+  .refine(env => Boolean(env.GOOGLE_CLIENT_ID) === Boolean(env.GOOGLE_CLIENT_SECRET),
+    { path: ['GOOGLE_CLIENT_ID'], message: 'Provide both Google OAuth credentials or neither' })
   // Without SMTP the API prints mail, sign-in links included, to its log instead of sending it.
   .refine(env => env.NODE_ENV !== 'production' || Boolean(env.SMTP_URL), { path: ['SMTP_URL'], message: 'Required in production' })
   // The count decides whose address the rate limits see, so production states it, 0 included.

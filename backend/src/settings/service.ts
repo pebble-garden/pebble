@@ -12,8 +12,8 @@ const DEFAULTS: SettingsValues = {
   availability: true,
   discoverable: true,
   location: false,
-  messages: false,
-  matches: false,
+  messages: true,
+  matches: true,
   friendsDiscovery: true,
   datingDiscovery: true,
 }

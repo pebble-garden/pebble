@@ -1,0 +1,29 @@
+#!/bin/bash
+set -euo pipefail
+[[ $EUID == 0 && $(hostname -s) == pebble-dev ]]
+install -m700 restore-test /usr/local/sbin/pebble-restore-test
+install -m700 backup /usr/local/sbin/pebble-backup
+cat >/etc/systemd/system/pebble-backup.service <<'UNIT'
+[Unit]
+Description=Back up both Pebble databases and verify isolated restores
+After=docker.service
+Requires=docker.service
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/pebble-backup
+TimeoutStartSec=2h
+Nice=10
+UMask=0077
+UNIT
+cat >/etc/systemd/system/pebble-backup.timer <<'UNIT'
+[Unit]
+Description=Nightly Pebble database backups
+[Timer]
+OnCalendar=*-*-* 07:15:00 UTC
+Persistent=true
+[Install]
+WantedBy=timers.target
+UNIT
+systemctl daemon-reload
+systemctl enable --now pebble-backup.timer
+systemctl start --no-block pebble-backup.service

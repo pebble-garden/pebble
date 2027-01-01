@@ -1,0 +1,33 @@
+#!/bin/bash
+# Restore into a disposable, networkless PostGIS container. No host mounts.
+set -euo pipefail
+umask 077
+stage=${1:?dev or prod}
+[[ $stage == dev || $stage == prod ]]
+file=${2:?path to trusted dump}
+[[ -s $file ]]
+prefix=pebble
+image=$(docker inspect --format '{{.Image}}' "$prefix-$stage-db-1")
+id=$(docker run -d --network none --rm --label pebble.restore-test=true \
+    -e POSTGRES_HOST_AUTH_METHOD=trust -e POSTGRES_DB=postgres "$image")
+trap 'docker rm -f "$id" >/dev/null' EXIT
+for i in {1..60}; do
+  if docker exec "$id" pg_isready -h 127.0.0.1 -U postgres -d postgres >/dev/null; then break; fi
+  sleep 1
+done
+# A PostGIS-initialized database already contains tiger. Restore into pristine template0.
+docker exec "$id" createdb -h 127.0.0.1 -U postgres --template=template0 restore_test
+psql_test() {
+  docker exec -i "$id" psql -X -h 127.0.0.1 -v ON_ERROR_STOP=1 -U postgres -d restore_test -At "$@"
+}
+psql_test -c 'CREATE ROLE pebble LOGIN' >/dev/null
+docker exec -i "$id" pg_restore --exit-on-error --single-transaction -h 127.0.0.1 -U postgres -d restore_test < "$file"
+psql_test <<'SQL'
+SET ROLE pebble;
+SELECT 'migrations=' || count(*) FROM schema_migrations;
+SELECT 'users=' || count(*) FROM users;
+SELECT 'photos=' || count(*) FROM photos;
+SELECT 'tables=' || count(*) FROM pg_tables WHERE schemaname='public';
+SELECT 'postgis=' || postgis_lib_version();
+SQL
+echo "$stage restore test passed"

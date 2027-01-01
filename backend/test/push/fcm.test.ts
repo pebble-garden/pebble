@@ -179,3 +179,10 @@ describe('sending', () => {
     await expect(fcmSender(readServiceAccount(keyFile()), network).send(DEVICE, MESSAGE)).rejects.toThrow('fetch failed')
   })
 })
+
+it('verifies credentials without sending a device notification', async () => {
+  const fake = google()
+  await fcmSender(readServiceAccount(keyFile()), fake.network).verify()
+  expect(fake.tokenRequests()).toHaveLength(1)
+  expect(fake.sends()).toHaveLength(0)
+})
