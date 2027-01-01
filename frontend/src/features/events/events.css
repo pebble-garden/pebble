@@ -424,7 +424,7 @@
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: #9d503d;
+  color: var(--action-primary);
 }
 .event-date-chip b {
   margin-top: 3px;

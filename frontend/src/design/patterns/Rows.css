@@ -1,0 +1,64 @@
+.ui-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-3) 0;
+  width: 100%;
+  color: var(--text-primary);
+  text-align: left;
+  min-height: var(--target-min);
+  border-bottom: 1px solid var(--divider);
+}
+button.ui-row:hover .ui-row-copy strong { text-decoration: underline; text-underline-offset: .14em; }
+.ui-row-copy { display: grid; gap: var(--space-1); min-width: 0; flex: 1; overflow-wrap: anywhere; }
+.ui-row-copy strong { font-size: var(--type-input); line-height: 1.25; }
+.ui-row-copy > span:not(.ui-badge) {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  color: var(--text-meta);
+  font-size: var(--type-label);
+  line-height: 1.25;
+}
+.ui-row-copy .ui-badge { justify-self: start; }
+.ui-row-copy .ui-icon, .ui-group-mark {
+  flex: none;
+  width: var(--space-4);
+  height: var(--space-4);
+}
+.ui-group-mark {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  border-radius: var(--space-1);
+  font-size: var(--type-caption);
+  font-weight: 700;
+  color: var(--accent-text);
+  background: var(--action-soft);
+}
+.ui-event-art {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: min(27%, 6rem);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--surface-soft);
+}
+.ui-event-art > :not(.ui-icon), .ui-group-mark img { width: 100%; height: 100%; object-fit: cover; }
+.ui-row-avatar :is(.portrait, .initial-avatar) {
+  width: var(--target-min);
+  height: var(--target-min);
+  border-radius: 50%;
+}
+.ui-face-group { display: inline-flex; align-items: center; font-size: var(--type-label); }
+.ui-face-group :is(.portrait, .initial-avatar) {
+  width: var(--space-8);
+  height: var(--space-8);
+  font-size: var(--type-label);
+  border: 2px solid var(--surface);
+  border-radius: 50%;
+}
+.ui-face-group > :not(:first-child, :last-child) { margin-left: calc(-1 * var(--space-2)); }
+.ui-face-group > :last-child:not(:first-child) { margin-left: var(--space-2); }

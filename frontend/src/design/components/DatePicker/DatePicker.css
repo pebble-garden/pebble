@@ -1,0 +1,26 @@
+.ui-calendar { font-variant-numeric: tabular-nums; }
+.ui-calendar-heading { display: flex; justify-content: space-between; align-items: center; }
+.ui-calendar-days { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; }
+.ui-calendar-days span { color: var(--text-meta); font-size: var(--type-caption); padding-block: var(--space-2); }
+.ui-calendar-days button {
+  position: relative;
+  min-height: var(--target-min);
+  padding: 0;
+  font-size: var(--type-label);
+  font-weight: 500;
+  border-radius: var(--radius-control);
+}
+.ui-calendar-days button:hover { background: var(--surface-soft); }
+.ui-calendar-days button[aria-pressed=true] { background: var(--action-soft); color: var(--accent-text); }
+.ui-calendar-days button[data-endpoint=true] { background: var(--action-primary); color: var(--on-action); }
+.ui-calendar-days button[data-marked=true]::after {
+  content: '';
+  position: absolute;
+  left: calc(50% - 2px);
+  bottom: 6px;
+  width: var(--space-1);
+  height: var(--space-1);
+  background: currentColor;
+  border-radius: 50%;
+}
+:root .ui-calendar-days button:focus-visible { z-index: 1; outline: 2px solid var(--text-primary); outline-offset: 1px; }

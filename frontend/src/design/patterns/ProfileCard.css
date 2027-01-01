@@ -1,0 +1,29 @@
+.ui-profile-card {
+  position: relative;
+  display: grid;
+  align-items: end;
+  width: 100%;
+  min-height: 16rem;
+  aspect-ratio: 4/5;
+  max-height: 32rem;
+  padding: 0;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  text-align: left;
+  border-radius: var(--radius-card);
+  color: var(--text-primary);
+  background: var(--action-soft);
+}
+.ui-profile-card > :is(img, svg) { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.ui-card-caption, .ui-answer { display: grid; gap: var(--space-2); padding: var(--space-5); }
+.ui-card-caption {
+  position: relative;
+  color: var(--on-action);
+  padding-top: var(--space-8);
+  background: linear-gradient(transparent, rgb(0 0 0 / 78%) var(--space-8));
+}
+.ui-card-caption strong { font-size: var(--type-dialog); }
+.ui-answer > span { color: var(--accent-text); font-weight: 600; }
+.ui-answer strong { letter-spacing: -.025em; font-size: 2.125rem; line-height: 1.15; }
+.ui-answer[data-length=medium] strong { font-size: 1.4375rem; }
+.ui-answer[data-length=long] strong { font-size: 1.125rem; line-height: 1.35; }

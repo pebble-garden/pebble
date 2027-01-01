@@ -5,7 +5,6 @@ import { haptic, toast } from '../../ui/feedback';
 import { ProfileCustomizationValueSchema, sameCustomization, type ProfileCustomizationValue } from '../../../../shared/profile-customization';
 import { legalPublication } from '../public/legal-content';
 import { canShowDating } from './age-visibility'
-import { PageSkeleton } from '../../ui/loading/PageSkeleton'
 import { MatchingSchedule } from '../matchmaking/MatchingSchedule';
 import { FreeTimes } from '../matchmaking/FreeTimes';
 import { DatingPreferencesPanel } from '../matchmaking/Preferences';
@@ -24,12 +23,14 @@ import { galleryKey, photosClient, useGallery, usePhotoUrl } from './photos-clie
 import { useAction } from "../../ui/hooks";
 import {
   ActionButton,
+  Chip,
+  PageSkeleton,
   Avatar,
   Icon,
   ErrorMessage,
   ResourceState,
   Modal,
-} from "../../ui/common";
+} from "@pebble/ui";
 import { useCurrent } from "../../auth/current";
 import { ProfileSettings, ProfileSettingsLinks } from './Settings';
 import { settingsCategories } from './settings-navigation';
@@ -51,11 +52,9 @@ export function Interests({
       <legend className={compact ? 'sr-only' : undefined}>Interests · choose at least one from the list or your own</legend>
       <div className="interest-chips">
         {[...new Set([...suggestions, ...value])].map((label) => (
-          <button
-            type="button"
+          <Chip
             key={label}
-            className={`chip ${value.includes(label) ? "selected" : ""}`}
-             aria-pressed={value.includes(label)}
+            selected={value.includes(label)}
             disabled={!value.includes(label) && value.length >= interestLimit}
             onClick={() =>
               change(
@@ -68,7 +67,7 @@ export function Interests({
             }
           >
             {label}
-          </button>
+          </Chip>
         ))}
       </div>
       <div className="custom-interest-row">

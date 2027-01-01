@@ -18,6 +18,7 @@ dist/
 *.keystore
 
 # Tool state
+/.codex-attachments/
 .idea/
 .direnv/
 .agents/

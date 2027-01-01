@@ -1,0 +1,11 @@
+:root {
+  --font-body: 'DM Sans', sans-serif;
+  --font-display: Manrope, sans-serif;
+  --type-caption: 12px;
+  --type-label: 14px;
+  --type-body: 15px;
+  --type-input: 16px;
+  --type-heading: 19px;
+  --type-dialog: 22px;
+  --type-title: 30px;
+}

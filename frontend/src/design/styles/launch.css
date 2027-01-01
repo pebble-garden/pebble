@@ -1,0 +1,52 @@
+/* Import once in a redesigned entry. Graphite and sample data live only in Storybook. */
+@import './base.css';
+@import './dialog.css';
+@import '@fontsource-variable/dm-sans/index.css';
+@import './mobile.css';
+@import '../tokens/launch.css';
+
+/* Use a stronger edge where identifying an interactive control depends on it. */
+:root #root :is(.btn.light, .chip, input:not([type=checkbox], [type=radio], [type=range], [aria-invalid=true]), select, textarea) {
+  border-color: var(--control-border);
+}
+:root #root :is(input, select, textarea):focus-visible {
+  outline: 2px solid var(--action-focus);
+  outline-offset: 2px;
+}
+:root #root input[aria-invalid=true] { border-color: var(--text-error); }
+:root #root select:not([multiple]) {
+  appearance: auto;
+  background-image: none !important;
+  padding-right: var(--space-3) !important;
+}
+
+:root #root .chip.selected {
+  color: var(--action-primary);
+  border-color: var(--action-primary);
+  background: var(--action-soft);
+}
+:root #root .chip.selected:is(:hover, :active) { background: var(--highlight); }
+:root #root .btn:not(.light, .ghost, .btn-destructive, :disabled):is(:hover, :active) {
+  background: var(--action-pressed);
+}
+:root #root .btn.ghost { color: var(--text-primary); }
+:root #root .btn.ghost:is(:hover, :active):enabled { background: var(--surface-soft); }
+:root #root .btn.btn-destructive:is(:hover, :active):enabled { background: var(--action-pressed); }
+:root #root .btn:disabled {
+  background: var(--surface-soft);
+  color: var(--text-disabled);
+  opacity: 1;
+}
+:root #root .btn[aria-busy=true] { color: var(--text-secondary); }
+
+:root .initial-avatar,
+:root .empty-state-icon,
+:root .skeleton-card { background: var(--surface-soft); color: var(--text-primary); }
+:root .empty-state-title { color: var(--text-primary); }
+:root .empty-state-text { color: var(--text-secondary); }
+:root :is(.skeleton-shape, .skeleton-island, .media-pending, .photo-pending) { background-color: var(--divider); }
+:root .sheet-handle > span { background: var(--control-border); }
+:root dialog.account-modal:not(.is-sheet),
+:root .toast { box-shadow: var(--shadow-float); }
+:root .modal-ghost-backdrop { background: var(--backdrop); }
+:root .toast:not(.is-error) { background: var(--success); color: var(--on-action); }

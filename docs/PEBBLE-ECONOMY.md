@@ -1,5 +1,9 @@
 # Pebble earning and account Gardens
 
+This describes the existing Garden ledger. Garden is on hold for the redesigned
+app. Proposed social rewards and boosts in [the launch design](DESIGN.md) are
+examples only. Preserve balances and use server-confirmed amounts.
+
 ## Economy
 
 | Action | Pebbles | Limit |

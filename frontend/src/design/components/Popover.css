@@ -1,0 +1,36 @@
+dialog.account-modal:is([data-mode=popover], [data-mode=confirm]) {
+  width: min(24rem, calc(100vw - 16px));
+  max-width: none;
+  height: fit-content;
+  max-height: calc(100dvh - 32px);
+  margin: auto;
+  padding: var(--space-4);
+  border-radius: var(--radius-panel);
+  box-shadow: var(--shadow-float);
+  overflow-wrap: anywhere;
+}
+dialog.account-modal[data-mode=popover] {
+  inset: auto;
+  margin: 0;
+  padding-top: var(--space-2);
+}
+dialog.account-modal[data-mode=popover][open] {
+  display: flex;
+  flex-direction: column;
+  animation-name: dialog-in;
+}
+dialog.account-modal[data-mode=popover] > header {
+  display: grid;
+  grid-template-columns: var(--target-min) 1fr var(--target-min);
+  margin-bottom: var(--space-2);
+  text-align: center;
+}
+dialog.account-modal[data-mode=popover] > header h2 { grid-column: 2; grid-row: 1; }
+:root dialog.account-modal[data-mode=popover] > header .round {
+  grid-column: 1;
+  grid-row: 1;
+  box-shadow: none;
+  background: transparent;
+}
+dialog.account-modal[data-mode=popover] .modal-content { overflow-y: auto; overscroll-behavior: contain; }
+dialog.account-modal:is([data-mode=popover], [data-mode=confirm]) .btn { margin: 0; }
