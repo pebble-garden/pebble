@@ -133,6 +133,21 @@ Keep interactive targets at least 44px, default actions 48px and fields 52px.
 Give keyboard users a visible focus indicator and respect reduced motion.
 Add examples for new variants and states in a `*.stories.tsx` file.
 
+### Migration boundaries
+
+The migration covered 24 product files importing ui/common and the separate feedback,
+modal layer, skeleton and image re-exports. ActionButton and Empty retain their public
+compatibility contracts. The native haptic hook, boot screen, pull gesture and account
+photo lookup depend on the app. Entry styles and internal design imports are exempt
+from the consumer import rule. Fixed warm surface, border, canvas and text roles
+preserve existing shades even under mobile overrides. Keep illustration colors,
+photo overlays and launch tokens separate.
+
+The optional compact sign-in introduction is selected per build. For example run
+`VITE_COMPACT_LOGIN=true pnpm --filter @pebble/frontend build:mobile` in a review
+environment. Mobile ignores .env files. Unset it or pass false and rebuild to
+restore the original copy. Flags are public and must never grant API access.
+
 ## Verify
 
 ```sh
@@ -148,18 +163,3 @@ Tests cover every story at 320px, actions and choices, focus return, reduced mot
 contrast, feature action colors and screenshot baselines. For intentional changes, inspect the diffs and
 review the output of `pnpm test:design --update-snapshots` in
 [tests/design/snapshots](../../tests/design/snapshots). The baselines use Linux Chromium.
-
-### Migration boundaries
-
-The migration covered 24 product files importing ui/common and the separate feedback,
-modal layer, skeleton and image re-exports. ActionButton and Empty retain their public
-compatibility contracts. The native haptic hook, boot screen, pull gesture and account
-photo lookup depend on the app. Entry styles and internal design imports are exempt
-from the consumer import rule. Fixed warm surface, border, canvas and text roles
-preserve existing shades even under mobile overrides. Keep illustration colors,
-photo overlays and launch tokens separate.
-
-The optional compact sign-in introduction is selected per build. For example run
-`VITE_COMPACT_LOGIN=true pnpm --filter @pebble/frontend build:mobile` in a review
-environment. Mobile ignores .env files. Unset it or pass false and rebuild to
-restore the original copy. Flags are public and must never grant API access.
