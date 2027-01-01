@@ -67,17 +67,18 @@ once for Linux browser tests.
 | `pnpm services:up` / `pnpm services:stop` | Start or stop Postgres (54329) and Mailpit (1025, UI 8025), retaining data |
 | `pnpm dev` / `pnpm health` | Run both clients and API, then check Compose and API readiness on 3001 in another shell |
 | `pnpm seed:test` | Validate fictional seed data in a new disposable database and discard it |
+| `pnpm test:restore` | Round-trip a synthetic PostGIS dump and compare data in a disposable container |
 | `pnpm verify`, `pnpm typecheck`, `pnpm exec knip` | Lint, units, builds, workspace types and unused code |
 | `pnpm test:review` / `pnpm test:a11y` | Screenshots, axe and keyboard checks on web 6320, mobile 6322 and offline HTML |
 | `pnpm preview:build` | Separate static web and mobile outputs in frontend/dist |
 | `pnpm test:e2e` | Build both apps and run Chromium against web 6310, test API 6311 and mobile 6312 |
 
-PR previews use only static files. The full API journey runs on the GitHub-hosted
+PR previews are paused by default and use only static files when enabled. The full API journey runs on the GitHub-hosted
 dev push runner before deployment and can also run locally. Only the shared dev
 environment persists.
 
 E2E reserves these loopback ports and fails on collisions. Each run creates a
-random Compose project, ephemeral PostGIS port, database and password. The API
+random Compose project, ephemeral PostGIS port, source and restored databases and a random password. The API runs against the restored copy and
 uses the real routes and realtime service with captured mail, canned geocoding,
 no push credentials and no scheduled ingestion. The shell removes the project on
 exit. Never point this harness at an existing database. On failure use

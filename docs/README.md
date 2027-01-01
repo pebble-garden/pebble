@@ -28,3 +28,10 @@ Bash, curl and Docker Compose v2. Run `pnpm run setup`, `pnpm dev` (3000–3002)
 and `pnpm health`. Use `pnpm services:up` and `pnpm services:stop` for dependencies.
 Run `pnpm verify`, `pnpm seed:test`, `pnpm test:e2e` (6310–6312), `pnpm test:review`
 (6320 and 6322, includes `pnpm test:a11y` coverage) and `pnpm preview:build` from the root.
+
+Run `pnpm test:restore` with Docker Compose and sha256sum to exercise logical
+backup recovery. The drill streams the dump between databases in one disposable
+PostGIS container. It checks migration history, users, profiles, photo bytes,
+conversations, messages and events. `pnpm test:e2e` also starts the API on
+that restored copy and verifies account deletion across two browser sessions.
+Neither check contacts hosted data or exercises offsite storage and failover.

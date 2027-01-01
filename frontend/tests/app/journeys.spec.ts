@@ -46,3 +46,38 @@ test('private routes, saved profile, conversation and logout', async ({ page }) 
   await page.goto(mobile + '/messages')
   await expect(page).toHaveURL(/\/login\?returnTo=/)
 })
+
+test('account deletion requires confirmation and revokes a second session', async ({ page, browser }) => {
+  const other = await browser.newContext()
+  try {
+    for (const session of [page, await other.newPage()]) {
+      await session.goto(mobile + '/profile?section=account')
+      await session.getByLabel('Email', { exact: true }).fill('gus@example.test')
+      await session.getByLabel('Password', { exact: true }).fill('pebble-dev-password')
+      await session.getByRole('button', { name: 'Sign in', exact: true }).click()
+      await expect(session.getByRole('button', { name: /^Delete account/ })).toBeVisible()
+    }
+    const open = page.getByRole('button', { name: /^Delete account/ })
+    await open.click()
+    const confirm = page.getByLabel('Type DELETE to confirm')
+    const remove = page.getByRole('button', { name: 'Delete my account' })
+    await confirm.fill('delete')
+    await expect(remove).toBeDisabled()
+    await page.getByRole('button', { name: 'Keep my account' }).click()
+    await open.click()
+    await expect(confirm).toHaveValue('')
+    expect((await other.request.get(mobile + '/api/account')).status()).toBe(200)
+    await confirm.fill('DELETE')
+    const deleted = page.waitForResponse(response =>
+      response.url() === mobile + '/api/account' && response.request().method() === 'DELETE')
+    await remove.click()
+    expect((await deleted).status()).toBe(204)
+    await expect(page).toHaveURL(/\/login/)
+    expect((await other.request.get(mobile + '/api/account')).status()).toBe(401)
+    const second = other.pages()[0]
+    await second.goto(mobile + '/profile')
+    await expect(second).toHaveURL(/\/login\?returnTo=/)
+  } finally {
+    await other.close()
+  }
+})
