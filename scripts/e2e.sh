@@ -12,5 +12,5 @@ export E2E_DB_PORT="${address##*:}"
 if [[ ${1:-} == seed ]]; then
   pnpm --filter @pebble/backend exec tsx tools/e2e.ts seed
 else
-  pnpm --filter @pebble/frontend exec playwright test -c tests/app/playwright.config.ts
+  pnpm --filter @pebble/frontend test:app
 fi
