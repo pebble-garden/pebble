@@ -1,111 +1,131 @@
-# UX formatting report: 2026-10-18-1829-ux
+# Android reliability loop
 
-2026-10-18 · branch dev @ dc9e94a · areas HOME/Community, MATCH, EVENTS, profile/settings/auth/messages · testers 3 · status Fixed and verified
+2026-11-05–06 · Final: `fix/garden-atomic-persistence` @ `8f45324` · AUTH MSG MATCH EVENTS HOME MOBILE + native Android · Complete
 
-## Summary
+**Outcome:** All confirmed findings below are fixed in the tested scope. Final
+implementation and independent verification each passed **793 unit tests and 268
+browser tests**. No remaining confirmed P0–P2 issue in the final covered passes.
+This is not a claim that the application is defect-free.
 
-This visual pass covered formatting, spacing, hierarchy, alignment and responsive layout within `docs/DESIGN.md`. The visual direction is in DESIGN-PLAN.md. Codex ran the review and wrote all 10 findings. It finished fixes for the forms and home groups in isolated worktrees and wrote tests for the events group, then ran out of usage before integration. Claude resumed from that point. It merged the forms and home fixes into the main tree, implemented the four events and matching fixes, fixed two flaky new tests, and verified everything in a real browser at 320–1920px.
+Android improvements: commit `1930978`, [PR #49](https://github.com/sadneo/meet-people/pull/49),
+merged into `dev` as `8a94a9c`. Atomic Garden follow-up: commit `8f45324`,
+[PR #51](https://github.com/sadneo/meet-people/pull/51), open and ready for review
+against `dev`. No GitHub checks were reported for that branch at the final check;
+the validation counts here are local results, not hosted CI results.
 
-**11 findings (9 P2, 2 P3 fixed on request): all fixed and verified.** MSG-UX-01 was reported by the user after the run; the testers missed it. The full e2e suite shows the same 19 failures as the baseline and no new ones. Earlier QA fixes from run 2026-10-18-1700 stay in the working tree. There was no database reset or data write, no commit and no push.
+Verified bundled APK: `~/Downloads/Pebble-sandbox-debug-20261106.apk` (20.3 MiB),
+with adjacent `.apk.sha256` and `.apk.source.json`. Its product-source fingerprint
+matches `8f45324`. The older undated APK is unchanged.
+
+## Scope and safety
+
+Repeated adversarial testing, confirmed-bug repair, independent review and retest.
+Stop after consecutive clean focused passes plus the full regression suite, not a
+claim of zero possible bugs. Existing uncommitted Events filter changes preserved;
+starting diff archived in `scratch/starting-changes.patch`.
+
+No database resets, hosted account writes, production changes or deployments.
+Commits and pushes were subsequently authorized; local QA artifacts are excluded.
+Docker/local services are unavailable; browser tests use the existing isolated
+mobile-entry Vite server and account/API fixtures. Native tests use an isolated
+emulator where possible. Any live-reload QA APK is explicitly a test harness,
+not a distributable production APK. Downloads remain in
+`~/Downloads/pebble-android-build/`.
+
+## Round 1: hunt
+
+Six area testers cover small screens, failed/delayed network requests, rapid
+actions, stale responses, navigation, draft preservation and recovery. Lead
+investigates native Back, keyboard/insets, notification routing and session
+cleanup. Prior MOBILE-01/02 layout findings were repaired in an isolated worktree
+with fail-before/pass-after tests.
 
 ## Issues
 
-| ID | Sev | Area | Type | Summary | Page / viewport | Status | Fix |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| [UX-COMMUNITY-01](findings/UX-COMMUNITY-01.md) | P2 | Community | visual | Signed-in bell takes its own 64px row, pushing week controls behind phone navigation | /community · 320×568 | Fixed and verified | `calm.css` |
-| [EVENTS-UX-02](findings/EVENTS-UX-02.md) | P2 | Events | formatting | Multi-day events drop the end date and appear to end before they start | /events, /events/:id · 390, 1280 | Fixed and verified | `client.ts` |
-| [EVENTS-UX-01](findings/EVENTS-UX-01.md) | P2 | Events | visual | Go together section is an equal-weight wall of text; queue buttons touch | /events/:id, wide preview · 320–1920 | Fixed and verified | `EventGroupQueue.tsx`, `events.css` |
-| [MATCH-UX-01](findings/MATCH-UX-01.md) | P2 | Matching | visual | Preferences editor wastes short screens on chrome; interest labels wrap beside inputs | /matchmaking prefs · 320–1280 | Fixed and verified | `matchmaking.css` |
-| [FORMS-01](findings/FORMS-01.md) | P2 | Profile | visual | Empty-photo avatar clipped to a sliver at the top of the cover | /profile · all sizes | Fixed and verified | `profile.css` |
-| [FORMS-02](findings/FORMS-02.md) | P2 | Settings | visual | Social preferences fields touch the card edges (1px inset) | /settings · all sizes | Fixed and verified | `settings.css` |
-| [FORMS-03](findings/FORMS-03.md) | P2 | Auth | visual | Forgot password / recovery links are browser blue | /login password step, /reset-password | Fixed and verified | `account.css` |
-| [FORMS-04](findings/FORMS-04.md) | P2 | Messages | visual | Refresh covers the Messages heading at the expanded layout's narrow edge | /messages · 801px | Fixed and verified | `messaging.css` |
-| [MSG-UX-01](findings/MSG-UX-01.md) | P2 | Messages | visual | Empty details column leaves a blank gap; Participants shown for one-on-one chats | /messages · ≥801px | Fixed and verified | `Feature.tsx`, `messages.css`, `DESIGN.md` |
-| [UX-HOME-01](findings/UX-HOME-01.md) | P3 | Home | visual | Mascot and action shrink 28% between 800 and 801px | / · 800/801 | Fixed and verified (on request) | `home-preview.css` |
-| [EVENTS-UX-03](findings/EVENTS-UX-03.md) | P3 | Events | visual | Event card titles are browser-blue underlined links | /events · all sizes | Fixed and verified (on request) | `events.css` |
+| ID | Sev | Summary | Status |
+| --- | --- | --- | --- |
+| Prior MOBILE-01 | P2 | Short-screen discovery hides identity beneath fixed actions | Fixed and verified |
+| Prior MOBILE-02 | P2 | Discovery/preferences/chat touch targets below 44px | Fixed and verified |
+| Prior NATIVE-01 | P2 | Dating notification opens Friends | Fixed and verified |
 
-UX-HOME-01 and EVENTS-UX-03 are polish by the rubric. They were fixed because this pass was explicitly about formatting.
+## Integrated fixes and subsequent rounds
 
-### UX-COMMUNITY-01: Community bell row hides week controls on short phones
-Steps, evidence and the root cause are in the finding. **Fix:** `.pt-scene-community .pt-inbox-controls` is positioned absolutely beside Back, mirroring Home: 32px top on compact screens, header height + 18px on expanded ones. The bell, its label and the notification dialog are unchanged. **Verified:** at 320×568 the bell sits at y32 next to Back (x76 vs Back's right edge at x68). Week controls end at y451, clear of navigation at y496 (was y527, covered). Back and the bell share a row at 390, 799, 800, 801, 1280 and 1920. **Test:** `e2e/community-toolbar.spec.ts` checks geometry at 320, 390, 800 and 801, plus bell-dialog focus return and Build opening.
+| ID | Sev | Summary | Current status |
+| --- | --- | --- | --- |
+| Prior MOBILE-01 | P2 | Candidate identity obscured on short phones | Fixed; browser verified |
+| Prior MOBILE-02 | P2 | Sub-44px discovery/preferences/chat controls | Fixed; browser verified |
+| Prior NATIVE-01 | P2 | Dating notification opens Friends | Fixed; route unit/browser verified |
+| AUTH-01 | P2 | Email lookup exposes raw HTTP/JSON | Fixed; unit/browser verified |
+| MSG-01 | P2 | Navigating away loses pending/unconfirmed send identity | Fixed; unit/browser verified |
+| EVENTS-01 | P2 | Event detail navigation loses category/page | Fixed; browser verified |
+| EVENTS-02 | P2 | Failed list load discards category catalog | Fixed; browser verified |
+| HOME-01 | P2 | Concurrent local Garden writes lose purchases | Fixed with authoritative IndexedDB transactions; independently verified twice |
+| MOBILE-03 | P2 | Large text collapses Garden inventory | Fixed; browser and actual Android 200% font verified |
+| MOBILE-04 | P2 | 200% text makes primary tab labels overlap | Fixed; browser and actual Android 200% font verified |
+| NATIVE-02 | P2 | System Back leaves route instead of closing dialog | Fixed; native emulator verified |
+| NATIVE-03 | P2 | Active logout bypasses push-token cleanup | Fixed; component/unit verified, FCM not exercised |
+| NATIVE-04 | P2 | Push consent/listener/registration lifecycle is stale or unbounded | Fixed; mocked lifecycle/race/timeout/UI verified |
+| NATIVE-05 | P2 | System Back leaves chat instead of dismissing options | Fixed in second pass; native verified |
+| NATIVE-06 | P2 | Notification opt-out remains busy indefinitely | Fixed; independent repeated verification |
+| NATIVE-07 | P2 | Stored opt-in appears off after session hydration | Fixed; independent repeated verification |
 
-### EVENTS-UX-02: Multi-day ranges lose their end date
-**Fix:** `eventDate` names the ending date when it falls on a different calendar day, adds years when the range crosses a year, and keeps same-day ranges compact. An invalid end now falls back to the start alone instead of printing "Invalid Date". **Verified:** the card and detail at 390 and 1280 read `Sat, Oct 24, 6:00 PM EDT – Mon, Oct 26, 2:00 PM EDT` (was `… – 2:00 PM EDT`), using Codex's response fixture. **Test:** `tests/events-dates.test.ts` (4 cases).
+Every new tester finding was independently reproduced by the lead before repair.
+Prior MOBILE-01/02 and NATIVE-01 were reproduced in the preceding review. Full
+finding files contain steps, expected/actual behavior and screenshots; native
+logout and push lifecycle use transport-mocked component tests rather than live
+notification delivery.
 
-### EVENTS-UX-01: Go together hierarchy
-**Fix:** the section now has three levels: a concise purpose line, a bold queue status, then a wrapping action row with a 10px gap. Service limits and the legacy Company/compatibility note follow as quiet 13px notes. All copy, roles and button names are unchanged, so existing tests keep passing. "Background processing is not enabled" stays visible, as `e2e/event-group-queue.spec.ts` requires. That is why the finding's disclosure option was not used. **Verified:** buttons sit 10px apart at 390–1920 and stack 10px apart at 320. There is no horizontal overflow. The 1920 selected-event preview uses the same structure.
+### Repeated-loop evidence
 
-### MATCH-UX-01: Preferences editor density
-**Fix (scoped to `.match-preferences.match-live-dialog`):**
-- Heading changed from 29.6px Georgia to a 22px app-stack heading on one line.
-- Inherited `.pt-app label` 15px margins removed; the `.match-live fieldset label { display: flex }` override reset, so labels stack.
-- Each interest's textarea and Remove action grouped together.
-- The form's inherited 16px grid gap removed.
-- Header and footer dividers restored. The original `.match-preferences > header/footer` rules never matched because a `<form>` wraps those elements.
-- Footer labels kept on one line, with compact padding at ≤800px.
+- Initial six-area hunt found failures despite the previously passing suite.
+- Lead triage scratch suite confirmed email diagnostics, Events state/catalog
+  loss, stale Garden writes, large-text inventory collapse and duplicate send IDs.
+- Native Back first pass fixed dialogs; second pass exposed chat-options ordering
+  and fixed it separately. Emulator rounds **3 and 4: 6/6 each**, with no new issue.
+- Three-button navigation emulator pass: **6/6**, then restored gesture mode.
+- Native IME shown and dismissed: draft/route preserved; composer remains above
+  navigation. This uses actual Android keyboard, not viewport approximation.
+- Actual Android `font_scale=2.0` at 320 CSS px confirmed both large-text findings;
+  emulator display/font settings are restored in a `finally` block.
+- Garden's first stale-snapshot patch was rejected as incomplete when simultaneous
+  two-tab stress lost **7/50** purchase pairs. A subsequent Web Locks/localStorage
+  repair also failed independent no-reseed refund stress. Neither was accepted as
+  a clean pass. IndexedDB readwrite transactions replaced localStorage authority.
+- Final original no-reseed refund probe passed twice independently. Product
+  100-cycle build/refund and transport-only IndexedDB stress passed twice, including
+  transport tests without Web Locks. Migration, stale mirrors, aborts, account
+  switching, stale Undo and explicitly unsaved fallback behavior are covered.
+- Final **268 browser, 793 unit, 9 deployment tests** pass; typecheck, lint,
+  web/mobile/API builds and diff checks pass. Independent final verification
+  repeated the full unit/browser suites: see `verify-final.md` for exact scope.
+- Actual API36 emulator final rounds `atomic-1` and `atomic-2`: **7/7 each**,
+  including cold event-detail Back preserving search. Actual 200% Android system
+  fonts verified readable inventory and contained five-tab labels at 320px.
+- Real Firebase token callbacks and native opt-out passed with the device API
+  mocked locally. No real account binding or end-to-end push delivery occurred.
+- Actual bundled APK smoke passed secure `https://localhost` startup, login and
+  register forms, policy Back/non-secret draft preservation, root minimize/resume,
+  and absence of development navigation. Signature/private-env exclusion checked.
 
-**Verified:**
+## Limits and cleanup
 
-| Viewport | Scroll body before | Scroll body after | Heading | Save button |
-| --- | --- | --- | --- | --- |
-| 320×568 | 205px, ~1 field visible | 295px, 3 fields | 27.5px, one line | 46px, one line (was 102px footer) |
-| Desktop | 1,690px total scroll | 1,508px total scroll | — | — |
-
-At 320px the total scroll height dropped from 1,980px to 1,708px. There is no horizontal overflow at any size. Two regressions appeared during integration and were fixed before verification: footer `nowrap` widened the dialog at 320, and a `min-height: 0` reset collapsed the scroll body's grid rows. **Test:** `e2e/matchmaking-preferences-layout.spec.ts` at 320 and 390.
-
-### FORMS-01 to FORMS-04
-- **FORMS-01:** the presence-dot selector now excludes `.pt-avatar`. The portrait is 132px (compact) or 204px (expanded) tall, down from 0, and spans the cover edge.
-- **FORMS-02:** the direct Settings fieldset gets 16px or 20/24px padding. The inset is 17px compact and 25px expanded (was 1px).
-- **FORMS-03:** non-button links in `.pt-auth` use the forest ink and green hover. Computed color is `rgb(31, 90, 60)` (was `rgb(0, 0, 238)`).
-- **FORMS-04:** the inbox heading wrapper gets an intrinsic flex basis, so Refresh wraps below "Messages". Overlap is 0 at 801, 1024 and 1280 (was 67×35px at 801).
-- **Test:** `e2e/forms-formatting.spec.ts`.
-
-### MSG-UX-01: Empty Messages details column (user-reported)
-**Fix:** the details aside renders only with content: Participants when there are more than 2 people (per your direction), or the local demo plan. Otherwise `.is-two-pane` gives 26/74 columns, so the chat fills the gap. DESIGN.md is updated. **Verified:** columns are 302/860px at 1280; no overflow; bubbles stay capped. **Test:** `e2e/messaging-persistence.spec.ts` (direct chat has no aside and fills the edge; 3-person group lists all 3). The fixture group gains a third member, Casey.
-
-## Nitpicks (P3, not fixed)
-- Messages · at 801px the inbox names and timestamps truncate heavily in the 26% column. This was not in scope; the 26/48/26 split is prescribed by DESIGN.md.
-- All areas · `404` console noise from the missing favicon (known).
-
-## Design questions for you
-- Events · should the legacy "Old Company interest and compatibility opt-in do not enroll you" note stay user-facing at all? It is now a quiet footnote. It could be removed once no users have old consent.
-
-## Changes made
-
-| File | Change | For |
-| --- | --- | --- |
-| `src/auth/AuthScreen.tsx` | Removed "New to Pebble? Create an account" (your explicit request during the Codex run) | User edit |
-| `src/auth/account.css` | Forest link and hover colors scoped to `.pt-auth` | FORMS-03 |
-| `src/features/prototype/profile.css` | Presence-dot selector excludes the avatar | FORMS-01 |
-| `src/features/prototype/settings.css` | Fieldset body padding | FORMS-02 |
-| `src/features/messaging/messaging.css` | Heading wrapper flex basis | FORMS-04 |
-| `src/features/prototype/calm.css` | Community bell positioned in the existing toolbar | UX-COMMUNITY-01 |
-| `src/features/prototype/home-preview.css` | Expanded Home focal size and action width | UX-HOME-01 |
-| `src/features/events/client.ts` | Multi-day / cross-year `eventDate` | EVENTS-UX-02 |
-| `src/features/events/EventGroupQueue.tsx` | Purpose / status / actions / notes structure | EVENTS-UX-01 |
-| `src/features/events/events.css` | Queue spacing and action row; themed title links | EVENTS-UX-01, EVENTS-UX-03 |
-| `src/features/prototype/matchmaking.css` | Scoped preferences-editor density rules | MATCH-UX-01 |
-| `src/features/messaging/Feature.tsx` | Details aside only with content; Participants only for >2 people | MSG-UX-01 |
-| `src/features/prototype/messages.css` | `.is-two-pane` 26/74 columns | MSG-UX-01 |
-| `docs/DESIGN.md` | Messages details-column rule | MSG-UX-01 |
-| `e2e/messaging-fixture.ts`, `e2e/messaging-persistence.spec.ts` | 3-person fixture group; two-pane and Participants assertions | MSG-UX-01 |
-
-Tests added:
-- `e2e/community-toolbar.spec.ts`
-- `e2e/forms-formatting.spec.ts`: Codex wrote it; Claude fixed a strict-mode avatar locator and a loading-header race.
-- `e2e/matchmaking-preferences-layout.spec.ts`
-- `tests/events-dates.test.ts`
-
-The delta for this pass alone is `patches/ux-pass.patch`; `patches/pre-ux-working-tree.patch` is the starting state. `git diff --stat` for the whole working tree, including the earlier run: 23 files changed, 354 insertions(+), 60 deletions(-), plus 8 new test files.
-
-## Checks
-- `pnpm typecheck`: pass. `pnpm lint`: pass. `pnpm build`: pass.
-- `pnpm test`: 50 files, 324 tests pass, including 4 new date tests.
-- e2e (`e2e-vs-baseline.sh`, after MSG-UX-01): 116 passed, 20 failed. 19 are the baseline. The 20th, `build-purchases.spec.ts` at 320px, is a timing-sensitive pixel-buffer comparison: it passed in the previous full run and 15/15 in isolation (`--repeat-each=5`). The new specs pass 45/45 with `--repeat-each=3`; the messaging, forms, responsive and connections specs pass 28/28.
-- One unit test, `tests/auth.test.tsx` (late email lookup), failed once under full-suite load. It passed in 3 isolated reruns and in the full rerun.
-- Browser re-tests: `scratch/lead/after.mjs` is read-only and runs as seeded users. Screenshots are in `screenshots/after/`; metrics are quoted in each section above.
-
-## Not covered
-- `/reset-password` expired-link state was not re-shot. It shares the `.pt-auth` link rule verified on the password step.
-- Onboarding and registration were not re-shot. No findings touched them.
-- Real Android and iOS devices were not tested; only Chromium was.
+- Live Google sign-in, Maps provider configuration, end-to-end push delivery,
+  database integration replay and OEM/physical-device acceptance are not established.
+- Garden persistence is browser-local, not server/cross-device sync. Legacy saves
+  import once; localStorage is only a mirror. Older tabs must reload. Denied
+  persistence is visibly unsaved; site-data eviction/clearing and power-loss
+  durability are not prevented.
+- Cancellation cannot roll back native/server work already accepted. Push cleanup
+  is bounded and best effort. Cosmetic notification-toggle styling is not claimed
+  as fully polished by this pass.
+- No provider changes, production deployment, backend scheduling/activation or
+  matching eligibility changes were included.
+- All seven temporary QA worktrees removed; complete Garden backup patch retained
+  in `patches/garden-complete-worktree-backup.patch`. QA emulator and owned isolated
+  Vite server stopped. Downloaded tools/caches remain isolated in
+  `~/Downloads/pebble-android-build/` (approximately 12 GB), removable after testing.
+  Original `~/Downloads/env.android-dev` is outside that folder and preserved.
+- Canonical `qa/REPORT.md` is intentionally local/uncommitted; no product sources
+  changed after the verified APK build. Evidence remains in this run's `scratch/`
+  and `screenshots/`, with independent findings in `verify-round2.md` through
+  `verify-final.md`.
