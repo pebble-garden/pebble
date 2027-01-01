@@ -92,7 +92,7 @@
   margin-bottom: 16px;
   align-items: center;
 }
-.events-page .pagehead h2 {
+.events-page .pagehead :is(h1, h2) {
   color: var(--event-green);
   margin: 0;
   font-size: 30px;

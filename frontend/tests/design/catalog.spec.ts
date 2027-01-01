@@ -1,5 +1,3 @@
-import AxeBuilder from '@axe-core/playwright'
-import { editor } from '../fixtures/editor'
 import { expect, test, type Page } from '@playwright/test'
 
 async function story(page: Page, id: string) {
@@ -26,9 +24,9 @@ test('mobile actions and inputs retain their appearance and behavior', async ({ 
   await expect(page.getByRole('button', { name: 'Saving…' })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Done' })).toHaveCSS('min-height', '44px')
   await expect(page.getByRole('button', { name: 'Send request' })).toHaveCSS('min-height', '48px')
-  await expect.soft(page.locator('main')).toHaveScreenshot('actions.png')
+  await expect(page.locator('main')).toHaveScreenshot('actions.png')
   await story(page, 'components-controls--profile')
-  await expect.soft(page.locator('main')).toHaveScreenshot('profile.png')
+  await expect(page.locator('main')).toHaveScreenshot('profile.png')
   const chip = page.getByRole('button', { name: 'Hiking' })
   await expect(chip).toHaveAttribute('aria-pressed', 'true')
   await expect(chip).toHaveCSS('animation-name', 'none')
@@ -53,7 +51,7 @@ test('desktop visual reference for Storybook palette roles', async ({ page }) =>
   await page.setViewportSize({ width: 1024, height: 768 })
   await story(page, 'foundations-pebble--colors')
   await expect(page.getByTitle('--action-primary').getByText('#990000')).toBeVisible()
-  await expect.soft(page.locator('main')).toHaveScreenshot('colors.png')
+  await expect(page.locator('main')).toHaveScreenshot('colors.png')
 })
 
 test('the Storybook palette uses the same primary action across features', async ({ page }) => {
@@ -152,13 +150,13 @@ test('graphite and refined proposals work together on a compact screen', async (
   await expect(action).toHaveCSS('border-radius', '8px')
   await expect(page.getByRole('button', { name: 'Friends' })).toHaveCSS('color', 'rgb(255, 112, 122)')
   await page.getByRole('button', { name: 'Events' }).click()
-  await expect.soft(page.locator('main')).toHaveScreenshot('graphite.png')
+  await expect(page.locator('main')).toHaveScreenshot('graphite.png')
 })
 
 test('campus search and event filter drafts stay separate until applied', async ({ page }) => {
   await story(page, 'screens-mobile--events')
   await expect(page.locator('a[aria-current=page]')).toHaveAccessibleName('Events')
-  await expect.soft(page.locator('main')).toHaveScreenshot('campus-events.png')
+  await expect(page.locator('main')).toHaveScreenshot('campus-events.png')
   const filters = page.getByRole('button', { name: 'Filter events' })
   await filters.click()
   const dialog = page.getByRole('dialog')
@@ -249,43 +247,3 @@ test('radio selection and age bounds work from the keyboard', async ({ page }) =
   await page.keyboard.press('End')
   await expect(page.locator('output').first()).toHaveText('24–40+')
 })
-
-for (const width of [320, 1024]) {
-  test(`accessibility and keyboard recovery at ${width}px`, async ({ page }, info) => {
-    await page.setViewportSize({ width, height: 800 })
-    async function scan(label: string) {
-      const { violations } = await new AxeBuilder({ page }).include('main.catalog').analyze()
-      if (violations.length) await info.attach(label, { body: JSON.stringify(violations), contentType: 'application/json' })
-      expect.soft(violations.map(v => [v.id, v.nodes.map(n => n.target)]), label).toEqual([])
-    }
-    for (const id of ['components-button--states', 'components-controls--profile', 'patterns-service-states--recovery']) {
-      await story(page, id)
-      await scan(id)
-    }
-    const reload = page.getByRole('button', { name: 'Reload saved data' })
-    await expect(page.getByRole('alert')).toHaveText(editor.offline)
-    await page.keyboard.press('Tab')
-    await expect(reload).toBeFocused()
-    await page.keyboard.press('Enter')
-    const field = page.getByRole('textbox', { name: 'Display name' })
-    const save = page.getByRole('button', { name: 'Save changes' })
-    await field.fill('')
-    await expect(field).toHaveAccessibleDescription(editor.invalid)
-    await expect(save).toBeDisabled()
-    await scan('validation')
-    await field.fill(editor.draft)
-    await page.keyboard.press('Tab')
-    await expect(save).toBeFocused()
-    await page.keyboard.press('Tab')
-    await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused()
-    await page.keyboard.press('Enter')
-    await expect(field).toHaveValue(editor.saved)
-    await field.fill(editor.draft)
-    await save.click()
-    await expect(page.getByRole('alert')).toHaveText(editor.uncertain)
-    await expect(save).toBeDisabled()
-    await scan('uncertain')
-    await reload.click()
-    await expect(field).toHaveValue(editor.saved)
-  })
-}

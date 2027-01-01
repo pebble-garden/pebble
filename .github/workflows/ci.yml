@@ -46,9 +46,9 @@ jobs:
       - name: Install lockfile Chromium and Linux dependencies
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dev'
         run: pnpm --filter @pebble/frontend exec playwright install --with-deps chromium
-      - name: Check Storybook interactions, accessibility and reviewed screenshots
+      - name: Check built apps and standalone prototype for visual and accessibility regressions
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dev'
-        run: pnpm test:design
+        run: pnpm test:review
       - uses: actions/upload-artifact@v4
         if: failure() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/dev')
         with:

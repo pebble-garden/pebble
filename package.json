@@ -16,6 +16,7 @@
     "verify": "pnpm lint && pnpm test && pnpm build",
     "storybook": "pnpm --filter @pebble/frontend storybook",
     "storybook:build": "pnpm --filter @pebble/frontend storybook:build",
+    "test:review": "pnpm --filter @pebble/frontend test:review",
     "test:design": "pnpm --filter @pebble/frontend test:design"
   },
   "devDependencies": {
