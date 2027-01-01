@@ -43,6 +43,19 @@ jobs:
         run: pnpm --filter @pebble/backend db:check
       - name: Frontend unit tests
         run: pnpm test
+      - name: Install lockfile Chromium and Linux dependencies
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dev'
+        run: pnpm --filter @pebble/frontend exec playwright install --with-deps chromium
+      - name: Check Storybook interactions, accessibility and reviewed screenshots
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dev'
+        run: pnpm test:design
+      - uses: actions/upload-artifact@v4
+        if: failure() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/dev')
+        with:
+          name: design-diffs-and-traces
+          path: frontend/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
       - name: Start Postgres
         run: docker compose up -d --wait db
       - name: Backend integration tests

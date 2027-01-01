@@ -1,3 +1,5 @@
+import AxeBuilder from '@axe-core/playwright'
+import { editor } from '../fixtures/editor'
 import { expect, test, type Page } from '@playwright/test'
 
 async function story(page: Page, id: string) {
@@ -247,3 +249,43 @@ test('radio selection and age bounds work from the keyboard', async ({ page }) =
   await page.keyboard.press('End')
   await expect(page.locator('output').first()).toHaveText('24–40+')
 })
+
+for (const width of [320, 1024]) {
+  test(`accessibility and keyboard recovery at ${width}px`, async ({ page }, info) => {
+    await page.setViewportSize({ width, height: 800 })
+    async function scan(label: string) {
+      const { violations } = await new AxeBuilder({ page }).include('main.catalog').analyze()
+      if (violations.length) await info.attach(label, { body: JSON.stringify(violations), contentType: 'application/json' })
+      expect.soft(violations.map(v => [v.id, v.nodes.map(n => n.target)]), label).toEqual([])
+    }
+    for (const id of ['components-button--states', 'components-controls--profile', 'patterns-service-states--recovery']) {
+      await story(page, id)
+      await scan(id)
+    }
+    const reload = page.getByRole('button', { name: 'Reload saved data' })
+    await expect(page.getByRole('alert')).toHaveText(editor.offline)
+    await page.keyboard.press('Tab')
+    await expect(reload).toBeFocused()
+    await page.keyboard.press('Enter')
+    const field = page.getByRole('textbox', { name: 'Display name' })
+    const save = page.getByRole('button', { name: 'Save changes' })
+    await field.fill('')
+    await expect(field).toHaveAccessibleDescription(editor.invalid)
+    await expect(save).toBeDisabled()
+    await scan('validation')
+    await field.fill(editor.draft)
+    await page.keyboard.press('Tab')
+    await expect(save).toBeFocused()
+    await page.keyboard.press('Tab')
+    await expect(page.getByRole('button', { name: 'Cancel' })).toBeFocused()
+    await page.keyboard.press('Enter')
+    await expect(field).toHaveValue(editor.saved)
+    await field.fill(editor.draft)
+    await save.click()
+    await expect(page.getByRole('alert')).toHaveText(editor.uncertain)
+    await expect(save).toBeDisabled()
+    await scan('uncertain')
+    await reload.click()
+    await expect(field).toHaveValue(editor.saved)
+  })
+}

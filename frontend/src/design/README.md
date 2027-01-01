@@ -148,3 +148,13 @@ Tests cover every story at 320px, actions and choices, focus return, reduced mot
 contrast, feature action colors and screenshot baselines. For intentional changes, inspect the diffs and
 review the output of `pnpm test:design --update-snapshots` in
 [tests/design/snapshots](../../tests/design/snapshots). The baselines use Linux Chromium.
+
+### Review browser regressions
+
+PR and dev checks install the Chromium revision from the pinned Playwright
+dependency on Linux. DM Sans is bundled. CI never writes missing baselines.
+Download design-diffs-and-traces for expected, actual, diff, axe JSON and
+Playwright traces. For an intended change, explain it in the PR and request
+review of each changed image beside its previous version before merging.
+Use the service states recovery example to check Tab, Enter, cancellation,
+invalid input and an interrupted save at phone and desktop widths.
