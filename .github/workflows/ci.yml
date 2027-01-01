@@ -62,6 +62,17 @@ jobs:
         run: pnpm test:backend
       - name: Build the api and web images
         run: docker compose --profile app build
+      - name: Test product builds with isolated fixtures
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        # Reuse Chromium and both builds from the visual check on this hosted runner.
+        run: bash scripts/e2e.sh
+      - uses: actions/upload-artifact@v4
+        if: failure() && github.ref == 'refs/heads/dev'
+        with:
+          name: app-failure-traces
+          path: frontend/test-results/app/
+          retention-days: 3
+          if-no-files-found: ignore
       - name: Remove the Compose project
         if: always()
         run: docker compose --profile app down --volumes --remove-orphans

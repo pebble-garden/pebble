@@ -12,8 +12,7 @@ is in progress. Some existing screens still show features outside launch scope.
 ## Design system
 
 Browse [shared React components, color roles and visual rules](frontend/src/design/README.md).
-After installing dependencies, run `pnpm storybook` for the local catalog at
-[127.0.0.1:6006](http://127.0.0.1:6006/). The catalog runs independently of the API.
+Use [the standalone HTML file](prototypes/pebble.html) for design review and sharing.
 
 ## Develop
 
@@ -21,8 +20,7 @@ You need Node 22, pnpm (version pinned in `package.json`) and Docker or Podman w
 Compose v2. `nix develop` (or direnv) provides all but the container engine.
 
 ```sh
-cp .env.example .env              # the defaults work as they are
-pnpm install --frozen-lockfile
+pnpm run setup                    # frozen install, creates .env only if absent
 pnpm dev
 ```
 
@@ -57,3 +55,32 @@ deploy/        production stacks, rollout and backups: see docs/DEPLOY.md
 ```
 
 Design authority: [docs/DESIGN.md](docs/DESIGN.md); route plan: [docs/UI-PLAN.md](docs/UI-PLAN.md).
+
+## Development checks
+
+Use Node 22, the pinned pnpm, Bash, curl and Docker Compose v2. From the root,
+run `pnpm --filter @pebble/frontend exec playwright install --with-deps chromium`
+once for Linux browser tests.
+
+| Root command | Purpose |
+| --- | --- |
+| `pnpm services:up` / `pnpm services:stop` | Start or stop Postgres (54329) and Mailpit (1025, UI 8025), retaining data |
+| `pnpm dev` / `pnpm health` | Run both clients and API, then check Compose and API readiness on 3001 in another shell |
+| `pnpm seed:test` | Validate fictional seed data in a new disposable database and discard it |
+| `pnpm verify`, `pnpm typecheck`, `pnpm exec knip` | Lint, units, builds, workspace types and unused code |
+| `pnpm test:review` / `pnpm test:a11y` | Screenshots, axe and keyboard checks on web 6320, mobile 6322 and offline HTML |
+| `pnpm preview:build` | Separate static web and mobile outputs in frontend/dist |
+| `pnpm test:e2e` | Build both apps and run Chromium against web 6310, test API 6311 and mobile 6312 |
+
+PR previews use only static files. The full API journey runs on the GitHub-hosted
+dev push runner before deployment and can also run locally. Only the shared dev
+environment persists.
+
+E2E reserves these loopback ports and fails on collisions. Each run creates a
+random Compose project, ephemeral PostGIS port, database and password. The API
+uses the real routes and realtime service with captured mail, canned geocoding,
+no push credentials and no scheduled ingestion. The shell removes the project on
+exit. Never point this harness at an existing database. On failure use
+`pnpm --filter @pebble/frontend exec playwright show-trace <trace.zip>` locally.
+Native Back, safe areas, permission dialogs, push, deep links and the soft keyboard
+still need device checks.

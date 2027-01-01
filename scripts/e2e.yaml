@@ -1,0 +1,13 @@
+services:
+  db:
+    image: docker.io/postgis/postgis:17-3.5
+    environment:
+      POSTGRES_USER: pebble
+      POSTGRES_PASSWORD: ${E2E_KEY:?}
+      POSTGRES_DB: e2e_${E2E_KEY:?}
+    ports: ["127.0.0.1::5432"]
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "pebble", "-d", "e2e_${E2E_KEY}"]
+      interval: 1s
+      retries: 60
