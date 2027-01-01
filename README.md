@@ -12,8 +12,7 @@ is in progress. Some existing screens still show features outside launch scope.
 ## Design system
 
 Browse [shared React components, color roles and visual rules](frontend/src/design/README.md).
-After installing dependencies, run `pnpm storybook` for the local catalog at
-[127.0.0.1:6006](http://127.0.0.1:6006/). The catalog runs independently of the API.
+Use [the standalone HTML file](prototypes/pebble.html) for design review and sharing.
 
 ## Develop
 
@@ -69,9 +68,13 @@ once for Linux browser tests.
 | `pnpm dev` / `pnpm health` | Run both clients and API, then check Compose and API readiness on 3001 in another shell |
 | `pnpm seed:test` | Validate fictional seed data in a new disposable database and discard it |
 | `pnpm verify`, `pnpm typecheck`, `pnpm exec knip` | Lint, units, builds, workspace types and unused code |
-| `pnpm storybook` / `pnpm test:a11y` | Catalog on 6006 or design suite on 6016 including keyboard checks |
-| `pnpm preview:build` | Separate web, mobile and Storybook outputs in frontend/dist |
+| `pnpm test:review` / `pnpm test:a11y` | Screenshots, axe and keyboard checks on web 6320, mobile 6322 and offline HTML |
+| `pnpm preview:build` | Separate static web and mobile outputs in frontend/dist |
 | `pnpm test:e2e` | Build both apps and run Chromium against web 6310, test API 6311 and mobile 6312 |
+
+PR previews use only static files. The full API journey runs on the GitHub-hosted
+dev push runner before deployment and can also run locally. Only the shared dev
+environment persists.
 
 E2E reserves these loopback ports and fails on collisions. Each run creates a
 random Compose project, ephemeral PostGIS port, database and password. The API

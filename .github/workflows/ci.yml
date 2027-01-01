@@ -50,12 +50,11 @@ jobs:
       - name: Build the api and web images
         run: docker compose --profile app build
       - name: Test product builds with isolated fixtures
-        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dev'
-        run: |
-          pnpm --filter @pebble/frontend exec playwright install --with-deps chromium
-          pnpm test:e2e
+        if: github.event_name == 'push' && github.ref == 'refs/heads/dev'
+        # Reuse Chromium and both builds from the visual check on this hosted runner.
+        run: bash scripts/e2e.sh
       - uses: actions/upload-artifact@v4
-        if: failure() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/dev')
+        if: failure() && github.ref == 'refs/heads/dev'
         with:
           name: app-failure-traces
           path: frontend/test-results/app/

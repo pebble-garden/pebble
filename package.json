@@ -23,8 +23,8 @@
     "health": "docker compose ps && curl -fsS http://127.0.0.1:3001/api/ready",
     "seed:test": "bash scripts/e2e.sh seed",
     "test:e2e": "pnpm --filter @pebble/frontend build && bash scripts/e2e.sh",
-    "test:a11y": "pnpm test:design",
-    "preview:build": "pnpm --filter @pebble/frontend build && pnpm storybook:build"
+    "test:a11y": "pnpm test:review",
+    "preview:build": "pnpm --filter @pebble/frontend build"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

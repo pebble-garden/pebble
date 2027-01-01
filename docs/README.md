@@ -26,5 +26,5 @@ See [development checks](../README.md#development-checks) for setup, browser
 installation, test isolation and device coverage. Use Node 22, pinned pnpm,
 Bash, curl and Docker Compose v2. Run `pnpm run setup`, `pnpm dev` (3000–3002)
 and `pnpm health`. Use `pnpm services:up` and `pnpm services:stop` for dependencies.
-Run `pnpm verify`, `pnpm seed:test`, `pnpm test:e2e` (6310–6312), `pnpm storybook`
-(6006), `pnpm test:a11y` (6016) and `pnpm preview:build` from the root.
+Run `pnpm verify`, `pnpm seed:test`, `pnpm test:e2e` (6310–6312), `pnpm test:review`
+(6320 and 6322, includes `pnpm test:a11y` coverage) and `pnpm preview:build` from the root.
