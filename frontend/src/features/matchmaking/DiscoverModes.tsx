@@ -1,5 +1,5 @@
 import { Link } from 'react-router'
-import { Icon } from '../../ui/common'
+import { Icon } from '@pebble/ui'
 import './discover-modes.css'
 
 type DiscoveryMode = 'Friends' | 'Dating'

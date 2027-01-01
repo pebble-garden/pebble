@@ -5,9 +5,8 @@ import type { Message } from '../../../../shared/messaging'
 import { useCachedLoad } from '../../data/useCachedLoad'
 import { eventDate, eventImagePlaceholder, getEvent, safeImage } from './client'
 import { eventMessageText, pickReasonText } from './picks'
-import { ErrorMessage, Icon, Modal } from '../../ui/common'
+import { ErrorMessage, Icon, Modal, MediaImage } from '@pebble/ui'
 import { eventPicksView, picksDismissed, setPicksDismissed } from './event-picks-state'
-import { MediaImage } from '../../ui/loading/MediaImage'
 import { eventCanBeSuggested, sharedEvents, type EventPickSender } from './useEventPicks'
 
 

@@ -38,7 +38,7 @@
 .web-landing .landing-mode-indicator { position: absolute; top: 4px; bottom: 4px; left: 4px; width: calc((100% - 8px)/2); background: #524c3d; border-radius: 10px; box-shadow: 0 2px 6px #4934211a; z-index: -1; will-change: transform; }
 .web-landing .landing-mode-indicator.dating { transform: translateX(100%); background: #64444d; }
 .web-landing .landing-mode button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; padding: 10px 14px; min-height: 38px; font-size: 13px; font-weight: 500; color: #817567; border-radius: 10px; white-space: nowrap; transition: color .12s ease; }
-.web-landing .landing-mode button[aria-pressed=true] { color: #fffdf9; }
+.web-landing .landing-mode button[aria-pressed=true] { color: var(--surface-paper); }
 .web-landing .landing-mode .ui-icon { width: 16px; height: 16px; flex: none; stroke-width: 1.8; transform-origin: 50% 55%; transition: color .15s ease, transform .15s ease; }
 .web-landing .landing-mode button:first-of-type .ui-icon { color: #a77c43; }
 .web-landing .landing-mode button:last-of-type .ui-icon { color: #b56e83; }

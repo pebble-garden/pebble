@@ -5,8 +5,8 @@ import { DiscoverPhotos } from '../../src/features/account/PhotoGallery'
 vi.mock('../../src/features/account/photos-client', () => ({
   usePhotoUrl: () => ({ url: 'blob:photo', loading: false, failed: false }),
 }))
-vi.mock('../../src/ui/common', async importOriginal => ({
-  ...await importOriginal<typeof import('../../src/ui/common')>(),
+vi.mock('../../src/features/account/PersonPhoto', async importOriginal => ({
+  ...await importOriginal<typeof import('../../src/features/account/PersonPhoto')>(),
   PersonPhoto: () => <img alt="first"/>,
 }))
 

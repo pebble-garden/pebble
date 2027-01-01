@@ -1,3 +1,4 @@
+import { PersonPhoto } from '../account/PersonPhoto'
 import { canShowDating } from '../account/age-visibility'
 import { PullToRefresh } from '../../ui/PullToRefresh'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -6,11 +7,10 @@ import { connections } from './client'
 import { personName } from './person'
 import { useAction } from '../../ui/hooks'
 import { useCachedLoad } from '../../data/useCachedLoad'
-import { ActionButton, EmptyState, ErrorMessage, Icon, PersonPhoto, ResourceState } from '../../ui/common'
+import { ActionButton, EmptyState, ErrorMessage, Icon, ResourceState, PageSkeleton } from '@pebble/ui'
 import { useCurrent } from '../../auth/current'
 import { SafetyActions } from '../account/Safety'
 import { SentRequests } from './SentRequests'
-import { PageSkeleton } from '../../ui/loading/PageSkeleton'
 import { useMessagingRealtime } from '../messaging/useMessagingRealtime'
 
 export function Requests() {

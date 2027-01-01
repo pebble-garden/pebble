@@ -16,7 +16,7 @@
 .onboarding-intro { margin-bottom: 18px; }
 .onboarding-intro h1 { margin: 0; font-size: clamp(28px, 7vw, 38px); line-height: 1.12; }
 .onboarding-intro img { width: clamp(62px, 20vw, 84px); height: auto; image-rendering: pixelated; mix-blend-mode: multiply; animation: pop-in 520ms var(--ease-out) both, gentle-float 3.6s ease-in-out 600ms infinite; transform-origin: 50% 90%; }
-.onboarding-card input { width: 100%; min-width: 0; min-height: 48px; font-size: 16px; background: #fffdf9; }
+.onboarding-card input { width: 100%; min-width: 0; min-height: 48px; font-size: 16px; background: var(--surface-paper); }
 .onboarding-card label small, .onboarding-birthday p { color: var(--muted); font-size: 13px; font-weight: 400; }
 .onboarding-birthday { margin-block: 4px 16px; margin: 0; padding: 0; border: 0; min-width: 0; }
 .onboarding-birthday legend { padding: 0; font-weight: 600; }

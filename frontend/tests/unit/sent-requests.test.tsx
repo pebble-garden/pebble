@@ -4,8 +4,8 @@ import { SentRequests } from '../../src/features/connections/SentRequests'
 
 const cancel = vi.hoisted(() => vi.fn())
 vi.mock('../../src/features/connections/client', () => ({ connections: { cancel } }))
-vi.mock('../../src/ui/common', async () => ({
-  ...(await vi.importActual<object>('../../src/ui/common')),
+vi.mock('../../src/features/account/PersonPhoto', async () => ({
+  ...(await vi.importActual<object>('../../src/features/account/PersonPhoto')),
   PersonPhoto: ({ name }: { name: string }) => <span>{name} photo</span>,
 }))
 afterEach(() => { cleanup(); cancel.mockReset() })

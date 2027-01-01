@@ -6,9 +6,8 @@ import { mountSearchMap, type SearchMap } from './location-map'
 import { searchLocationClient } from './search-location-client'
 import { useSettings } from '../account/useSettings'
 import { deviceLocationAvailable, requestDeviceLocation } from '../../platform/location'
-import { ErrorMessage, Icon } from '../../ui/common'
+import { ErrorMessage, Icon, useModalLayer } from '@pebble/ui'
 import { useCurrent } from '../../auth/current'
-import { useModalLayer } from '../../ui/modal-layer'
 
 type Props = {
   mode: SearchMode

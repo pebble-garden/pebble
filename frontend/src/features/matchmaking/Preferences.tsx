@@ -11,7 +11,7 @@ import {
 import { useFriendsPreferences } from "./useFriendsPreferences";
 import { friendsClient } from "./friends-client";
 import { useDatingPreferences } from "./useDatingPreferences";
-import { ErrorMessage, Icon, Modal, ResourceState } from "../../ui/common";
+import { ErrorMessage, Icon, Modal, ResourceState } from "@pebble/ui";
 import { SharedProfileEditor } from '../account/SharedProfileEditor';
 import { useCurrent } from "../../auth/current";
 import { LocationPicker } from './SearchAreaPicker';

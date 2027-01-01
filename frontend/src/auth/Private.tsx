@@ -5,7 +5,7 @@ import { useAccountSummary } from "./useAccountSummary";
 import { safeReturnTo } from "./returnTo";
 import type { Session } from "./session-store";
 import { signOutOfApp } from "./signOut";
-import { ActionButton, Brand, ErrorMessage, Modal, ResourceState } from "../ui/common";
+import { ActionButton, Brand, ErrorMessage, Modal, ResourceState } from "@pebble/ui";
 import { useAction } from "../ui/hooks";
 import { BootLoading } from '../ui/loading/BootLoading';
 import { meetsMinimumAge } from '../features/account/age-visibility';

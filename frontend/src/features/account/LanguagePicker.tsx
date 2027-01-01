@@ -1,7 +1,7 @@
 import { useId, useRef, useState } from 'react';
 import { ProfileFactsSchema, profileLanguageKey } from '../../../../shared/profile-details';
 import { languageChoices } from './language-choices';
-import { ErrorMessage } from '../../ui/common';
+import { ErrorMessage } from '@pebble/ui';
 
 export function LanguagePicker({ value, change }: { value: string[]; change: (languages: string[]) => void }) {
   const id = useId(), input = useRef<HTMLInputElement>(null);

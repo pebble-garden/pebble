@@ -34,7 +34,7 @@
   margin: 0;
   padding: calc(24px + env(safe-area-inset-top)) 24px max(32px, env(safe-area-inset-bottom));
   background: #fff;
-  color: #302b28;
+  color: var(--text-warm);
 }
 .requests-header {
   display: flex;
@@ -53,8 +53,8 @@
   width: 44px;
   height: 44px;
   flex: none;
-  border: 1px solid #e7dfd5;
-  background: #fffdf9;
+  border: 1px solid var(--border-warm);
+  background: var(--surface-paper);
   border-radius: 14px;
   display: inline-flex;
   align-items: center;
@@ -74,12 +74,12 @@
 }
 .request-copy { flex: 1; min-width: 0; }
 .request-copy h2 { font-family: inherit; font-size: 16px; font-weight: 650; letter-spacing: 0; margin: 0 0 6px; overflow-wrap: anywhere; }
-.request-copy p { color: #85796e; font-size: 14px; margin: 0; }
-.request-profile .photo-more { position: static; color: #302b28; }
+.request-copy p { color: var(--text-warm-muted); font-size: 14px; margin: 0; }
+.request-profile .photo-more { position: static; color: var(--text-warm); }
 .request-actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .request-actions .btn { min-height: 49px; padding: 13px 24px; font-size: 16px; border-radius: 14px; }
 .requests-reconcile { margin: 0 0 24px; }
-.requests-group { margin-bottom: 20px; border-top: 1px solid #e7dfd5; }
+.requests-group { margin-bottom: 20px; border-top: 1px solid var(--border-warm); }
 .requests-group > summary {
   min-height: 56px;
   display: flex;

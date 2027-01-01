@@ -1,6 +1,5 @@
 import { useRef, useState } from 'react'
-import { Icon } from '../../ui/common'
-import { MediaImage } from '../../ui/loading/MediaImage'
+import { Icon, MediaImage } from '@pebble/ui'
 
 export function ProfilePreview() {
   const [mode, setMode] = useState<'Friends' | 'Dating'>('Friends')

@@ -1,4 +1,4 @@
-import { Icon } from '../../ui/common'
+import { Icon } from '@pebble/ui'
 export function CurrencyIcon(){return <img src="/garden/geodes/pebble-currency.svg" width={32} height={32} alt="" aria-hidden="true" style={{imageRendering:'pixelated'}}/>}
 const paths: Record<string, string> = {
  build: 'M4 3h11l5 4v3l-5-3h-2v3H4Z M9 10v11h4V10',

@@ -3,7 +3,7 @@ import { useState, type ComponentProps } from 'react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import type { Point, SearchLocation } from '../../../shared/search-locations'
 import { CurrentContext } from '../../src/auth/current'
-import { ModalLayerContext } from '../../src/ui/modal-layer'
+import { ModalLayerContext } from '@pebble/ui'
 import { LocationPicker } from '../../src/features/matchmaking/SearchAreaPicker'
 
 type MapOptions = { center: Point; zoom: number; radiusMiles: number; onMoving: () => void; onMove: (center: Point) => void; signal: AbortSignal }

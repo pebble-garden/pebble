@@ -1,9 +1,9 @@
+import { PersonPhoto } from '../account/PersonPhoto'
 import { useState } from 'react'
 import { connections } from './client'
 import { personName } from './person'
 import type { ConnectionRequest } from '../../../../shared/connections'
-import { ActionButton, ErrorMessage, PersonPhoto } from '../../ui/common'
-import { toast } from '../../ui/feedback'
+import { ActionButton, ErrorMessage, toast } from '@pebble/ui'
 import './sent-requests.css'
 
 // A request sent again after a cancel is a new one with its own key, so it shows.

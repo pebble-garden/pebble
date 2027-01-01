@@ -1,3 +1,4 @@
+import { PersonPhoto } from '../account/PersonPhoto'
 import { useCallback, useState } from "react";
 import { PullToRefresh } from '../../ui/PullToRefresh';
 import { Link, useLocation, useNavigate } from "react-router";
@@ -5,14 +6,13 @@ import { connections } from "./client";
 import { personName } from "./person";
 import { useAction } from "../../ui/hooks";
 import { useCachedLoad } from '../../data/useCachedLoad';
-import { PageSkeleton } from '../../ui/loading/PageSkeleton';
+import { PageSkeleton } from '@pebble/ui';
 import {
   ActionButton,
-  PersonPhoto,
   ErrorMessage,
   ResourceState,
   Icon,
-} from "../../ui/common";
+} from "@pebble/ui";
 import { SafetyActions } from "../account/Safety";
 
 export function Activity() {

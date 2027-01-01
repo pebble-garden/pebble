@@ -1,7 +1,8 @@
 import { PhotoGalleryEditor, PhotoGalleryPanel } from './PhotoGallery';
 import { AudienceSelect, GardenShowcasePicker, InterestOrderEditor, OwnProfilePreview, ProfileFinishCard, PromptsEditor } from './ProfileCustomization';
 import { useProfileCustomization, useProfileDetails } from './profile-client';
-import { haptic, toast } from '../../ui/feedback';
+import { haptic } from '../../ui/feedback'
+import { toast } from '@pebble/ui';
 import { ProfileCustomizationValueSchema, sameCustomization, type ProfileCustomizationValue } from '../../../../shared/profile-customization';
 import { legalPublication } from '../public/legal-content';
 import { canShowDating } from './age-visibility'

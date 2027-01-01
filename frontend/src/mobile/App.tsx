@@ -39,11 +39,10 @@ import {
   Empty,
   ErrorMessage,
   Icon,
-} from "../ui/common";
+} from "@pebble/ui";
 import PushBridge from "../platform/PushBridge";
 import { useUsageHeartbeat } from "../features/usage/tracker";
-import { prefersReducedMotion } from "../ui/feedback";
-import { Toaster } from "../ui/FeedbackUi";
+import { prefersReducedMotion, Toaster } from '@pebble/ui'
 
 function Shell() {
   const client = useQueryClient(), current = useCurrent();

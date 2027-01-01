@@ -35,7 +35,7 @@
 }
 .eventgrid > .card:hover,
 .eventgrid > .card:focus-visible {
-  background: #fffdf9;
+  background: var(--surface-paper);
   box-shadow: 0 4px 20px #49342108;
 }
 @media (prefers-reduced-motion: reduce) {
@@ -64,7 +64,7 @@
   object-fit: cover;
   border-radius: 16px;
   margin-bottom: 18px;
-  background: #e7dfd5;
+  background: var(--border-warm);
 }
 @media (max-width: 650px) {
   .eventgrid {
@@ -391,7 +391,7 @@
 }
 .event-detail .event-detail-header { display: flex; align-items: flex-start; gap: 16px; margin-bottom: 18px; }
 .event-detail-header h1 { flex: 1; font-size: 26px; line-height: 1.2; letter-spacing: -1px; margin: 6px 0 0; }
-.event-detail-header .round { flex: none; display: grid; place-items: center; min-width: 44px; min-height: 44px; border: 1px solid #e7dfd5; border-radius: 15px; background: #fffdf9; text-decoration: none; }
+.event-detail-header .round { flex: none; display: grid; place-items: center; min-width: 44px; min-height: 44px; border: 1px solid var(--border-warm); border-radius: 15px; background: var(--surface-paper); text-decoration: none; }
 .event-detail .event-cover { width: 100%; height: 220px; object-fit: cover; border-radius: 16px; margin: 0; }
 .event-detail .event-detail-category { color: #637557; text-transform: uppercase; letter-spacing: 1px; font-size: 12px; font-weight: 600; margin: 16px 0 26px; }
 .event-detail .event-description { margin-bottom: 18px; font-size: 14px; line-height: 1.75; }
@@ -415,7 +415,7 @@
   padding: 6px 8px 5px;
   border-radius: 12px;
   background: #fffdf9eb;
-  color: #302b28;
+  color: var(--text-warm);
   box-shadow: 0 4px 12px #30251f1f;
   line-height: 1;
 }
