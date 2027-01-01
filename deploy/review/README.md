@@ -1,6 +1,7 @@
 # Static PR previews
 
-The Static review workflow produces web and mobile files on disposable GitHub
+Preview builds and publication are paused by default. When enabled, the
+Static review workflow produces web and mobile files on disposable GitHub
 runners. A fixed fictional event and signed-out responses replace network data.
 The two builds have separate origins. Never enter credentials in a preview.
 Forks get downloadable artifacts only. Design review uses the standalone
@@ -25,7 +26,8 @@ SPA fallback and no API proxy.
    PREVIEW_TEAM to its slug and PREVIEW_PREFIX to a unique reserved lowercase
    suffix, using 3–32 letters, digits and hyphens. Only these sites are
    disposable: pr-N-web-SUFFIX.netlify.app and pr-N-mobile-SUFFIX.netlify.app.
-4. Run Reconcile static previews manually once. Review links appear in the
+4. Set the repository variable `STATIC_PREVIEWS_ENABLED` to `true` only when ready.
+   Run Reconcile static previews manually once. Review links appear in the
    build summary. Confirm /revision.txt matches the PR head, refresh /explore,
    check the fictional listing, and verify /login is disabled. Push again
    and recheck the SHA. Close the PR and verify both sites disappear.
@@ -34,7 +36,7 @@ The publisher checks open dev PRs and the exact successful build SHA. It
 repackages the ZIP in memory with fixed static headers and SPA redirects,
 without executing PR code. Close and merge events trigger reconciliation.
 A six-hour sweep retries missed cleanup. To suspend publication, clear
-PREVIEW_PREFIX after removing outstanding preview sites and revoke the token.
+STATIC_PREVIEWS_ENABLED after removing outstanding preview sites and revoke the token.
 Run `python3 -B deploy/review/test_publish.py` to verify the lifecycle offline.
 See the [Netlify API](https://docs.netlify.com/api-and-cli-guides/api-guides/get-started-with-api/)
 and [GitHub workflow events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows).

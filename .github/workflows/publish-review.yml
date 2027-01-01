@@ -15,7 +15,7 @@ concurrency:
   cancel-in-progress: false
 jobs:
   reconcile:
-    if: github.repository == 'pebble-garden/pebble' && vars.PREVIEW_PREFIX != ''
+    if: github.repository == 'pebble-garden/pebble' && vars.STATIC_PREVIEWS_ENABLED == 'true' && vars.PREVIEW_PREFIX != ''
     runs-on: ubuntu-24.04
     environment: static-previews
     timeout-minutes: 10
