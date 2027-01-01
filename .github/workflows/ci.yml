@@ -49,6 +49,18 @@ jobs:
         run: pnpm test:backend
       - name: Build the api and web images
         run: docker compose --profile app build
+      - name: Test product builds with isolated fixtures
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dev'
+        run: |
+          pnpm --filter @pebble/frontend exec playwright install --with-deps chromium
+          pnpm test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure() && (github.event_name == 'pull_request' || github.ref == 'refs/heads/dev')
+        with:
+          name: app-failure-traces
+          path: frontend/test-results/app/
+          retention-days: 3
+          if-no-files-found: ignore
       - name: Remove the Compose project
         if: always()
         run: docker compose --profile app down --volumes --remove-orphans
