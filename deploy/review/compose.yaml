@@ -1,0 +1,11 @@
+name: pebble-static-review
+services:
+  files:
+    image: nginxinc/nginx-unprivileged:1.30-alpine
+    ports: ["127.0.0.1:18444:8080"]
+    environment:
+      REVIEW_HOST_PATTERN: ${REVIEW_HOST_PATTERN:?set an escaped independent review domain}
+    volumes:
+      - ${REVIEW_ROOT:-/srv/reviews}:/srv/reviews:ro
+      - ./review.conf.template:/etc/nginx/templates/default.conf.template:ro
+    restart: unless-stopped
