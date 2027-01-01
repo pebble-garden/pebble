@@ -158,3 +158,8 @@ Playwright traces. For an intended change, explain it in the PR and request
 review of each changed image beside its previous version before merging.
 Use the service states recovery example to check Tab, Enter, cancellation,
 invalid input and an interrupted save at phone and desktop widths.
+
+The original Arch Linux images remain at the snapshot root. The canonical
+GitHub runner uses Ubuntu 24.04 and the ubuntu subdirectory. Compare both sets
+for intentional visual changes. FreeType differs on glyph edges across the
+distributions. Neither set uses a pixel allowance.

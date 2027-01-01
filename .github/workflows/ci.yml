@@ -14,7 +14,7 @@ concurrency:
 jobs:
   check:
     # Keep dev and untrusted PRs off persistent runners and the deployment host.
-    runs-on: ${{ (github.event_name == 'pull_request' || github.ref == 'refs/heads/dev') && 'ubuntu-latest' || 'self-hosted' }}
+    runs-on: ${{ (github.event_name == 'pull_request' || github.ref == 'refs/heads/dev') && 'ubuntu-24.04' || 'self-hosted' }}
     permissions:
       contents: read
     timeout-minutes: 30

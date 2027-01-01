@@ -26,9 +26,9 @@ test('mobile actions and inputs retain their appearance and behavior', async ({ 
   await expect(page.getByRole('button', { name: 'Saving…' })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Done' })).toHaveCSS('min-height', '44px')
   await expect(page.getByRole('button', { name: 'Send request' })).toHaveCSS('min-height', '48px')
-  await expect(page.locator('main')).toHaveScreenshot('actions.png')
+  await expect.soft(page.locator('main')).toHaveScreenshot('actions.png')
   await story(page, 'components-controls--profile')
-  await expect(page.locator('main')).toHaveScreenshot('profile.png')
+  await expect.soft(page.locator('main')).toHaveScreenshot('profile.png')
   const chip = page.getByRole('button', { name: 'Hiking' })
   await expect(chip).toHaveAttribute('aria-pressed', 'true')
   await expect(chip).toHaveCSS('animation-name', 'none')
@@ -53,7 +53,7 @@ test('desktop visual reference for Storybook palette roles', async ({ page }) =>
   await page.setViewportSize({ width: 1024, height: 768 })
   await story(page, 'foundations-pebble--colors')
   await expect(page.getByTitle('--action-primary').getByText('#990000')).toBeVisible()
-  await expect(page.locator('main')).toHaveScreenshot('colors.png')
+  await expect.soft(page.locator('main')).toHaveScreenshot('colors.png')
 })
 
 test('the Storybook palette uses the same primary action across features', async ({ page }) => {
@@ -152,13 +152,13 @@ test('graphite and refined proposals work together on a compact screen', async (
   await expect(action).toHaveCSS('border-radius', '8px')
   await expect(page.getByRole('button', { name: 'Friends' })).toHaveCSS('color', 'rgb(255, 112, 122)')
   await page.getByRole('button', { name: 'Events' }).click()
-  await expect(page.locator('main')).toHaveScreenshot('graphite.png')
+  await expect.soft(page.locator('main')).toHaveScreenshot('graphite.png')
 })
 
 test('campus search and event filter drafts stay separate until applied', async ({ page }) => {
   await story(page, 'screens-mobile--events')
   await expect(page.locator('a[aria-current=page]')).toHaveAccessibleName('Events')
-  await expect(page.locator('main')).toHaveScreenshot('campus-events.png')
+  await expect.soft(page.locator('main')).toHaveScreenshot('campus-events.png')
   const filters = page.getByRole('button', { name: 'Filter events' })
   await filters.click()
   const dialog = page.getByRole('dialog')

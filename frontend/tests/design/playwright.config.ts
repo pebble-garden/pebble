@@ -1,10 +1,14 @@
+import { readFileSync } from "node:fs"
 import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
   updateSnapshots: 'none',
   testDir: '.',
   testMatch: 'catalog.spec.ts',
-  snapshotPathTemplate: '{testDir}/snapshots/{arg}{ext}',
+  // Arch and Ubuntu use different FreeType rasterizers for the same bundled font.
+  snapshotPathTemplate: process.platform === 'linux' && /^ID=arch$/m.test(readFileSync('/etc/os-release', 'utf8'))
+    ? '{testDir}/snapshots/{arg}{ext}'
+    : '{testDir}/snapshots/ubuntu/{arg}{ext}',
   use: {
     baseURL: 'http://127.0.0.1:6016',
     trace: 'retain-on-failure',
