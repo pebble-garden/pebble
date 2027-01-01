@@ -24,24 +24,31 @@ jobs:
         with:
           node-version: 22
       - run: pnpm install --frozen-lockfile
-      - run: pnpm --filter @pebble/frontend build && pnpm storybook:build
+      - run: pnpm --filter @pebble/frontend build
+      - run: python3 -B deploy/review/test_publish.py
+      - run: python3 -B deploy/review/prepare.py
       - uses: actions/upload-artifact@v4
         with:
           name: preview-${{ github.event.number }}
           path: |
             frontend/dist/web
             frontend/dist/mobile
-            frontend/dist/storybook
           retention-days: 7
           if-no-files-found: error
       - name: Review links
         env:
-          DOMAIN: ${{ vars.REVIEW_DOMAIN }}
+          PREFIX: ${{ vars.PREVIEW_PREFIX }}
           PR: ${{ github.event.number }}
           SAME_REPO: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
         run: |
-          if [[ "$SAME_REPO" == true && "$DOMAIN" =~ ^[a-z0-9.-]+$ ]]; then
-            echo "After publication · [Web](https://web-$PR.$DOMAIN) · [Mobile](https://mobile-$PR.$DOMAIN) · [Storybook](https://storybook-$PR.$DOMAIN)" >> "$GITHUB_STEP_SUMMARY"
+          if [[ "$SAME_REPO" == true && "$PREFIX" =~ ^[a-z0-9-]+$ ]]; then
+            echo "After publication · [Web](https://pr-$PR-web-$PREFIX.netlify.app) · [Mobile](https://pr-$PR-mobile-$PREFIX.netlify.app)" >> "$GITHUB_STEP_SUMMARY"
           else
             echo "Artifact only. Inspect offline in an isolated browser with fictional data." >> "$GITHUB_STEP_SUMMARY"
           fi
+
+  closed:
+    if: github.event.action == 'closed'
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo 'Request static preview cleanup'

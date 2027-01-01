@@ -1,58 +1,68 @@
-import io
-import tempfile
+from io import BytesIO
+import json
 import unittest
-from pathlib import Path
 from unittest.mock import patch
 from zipfile import ZipFile
 
 import publish
 
 
+def archive(extra=None):
+    result = BytesIO()
+    with ZipFile(result, 'w') as bundle:
+        for surface in publish.SURFACES:
+            bundle.writestr(surface + '/index.html', surface)
+            bundle.writestr(surface + '/review.js', '// test')
+        if extra:
+            bundle.writestr(extra, 'unexpected')
+    return result.getvalue()
+
+
 class PublishTest(unittest.TestCase):
     def test_lifecycle(self):
         pulls = [{'head': {'repo': {'full_name': publish.REPO}, 'sha': 'a'*40}, 'number': 12},
                  {'head': {'repo': {'full_name': 'fork/pebble'}}, 'number': 14}]
+        sites = {'unrelated': 'team', 'pr-7-web-peb': 'other'}
+        revisions = {}
+        uploads = []
 
-        def api(path):
-            if path.startswith('pulls?'):
-                return pulls
-            if path == 'commits/dev':
-                return {'sha': 'c'*40}
-            if path.endswith('/artifacts'):
-                return {'artifacts': [{'name': name, 'id': i, 'expired': False}
-                                      for i, name in enumerate(['preview-12', 'verified-catalog'])]}
-            return {'workflow_runs': [{'id': 1, 'head_sha': path.split('head_sha=')[1][:40],
-                                       'path': '.github/workflows/' + ('ci.yml' if 'event=push' in path else 'review.yml'),
-                                       'head_branch': 'dev', 'head_repository': {'full_name': publish.REPO}}]}
+        def api(path, method='GET', data=None):
+            if path == 'accounts/test':
+                return {'id': 'team'}
+            if path.startswith('sites?'):
+                return [{'name': name, 'id': name, 'account_id': team} for name, team in sites.items()]
+            if method == 'POST':
+                sites[data['name']] = 'team'
+                return {'id': data['name']}
+            site = path.split('/')[1]
+            if method == 'DELETE':
+                del sites[site]
+            elif method == 'GET':
+                return revisions.get(site, {})
+            elif path.endswith('/metadata'):
+                revisions[site] = data
+            else:
+                with ZipFile(BytesIO(data)) as bundle:
+                    self.assertEqual(bundle.read('index.html').decode(), site.split('-')[2])
+                    uploads.append(bundle.read('revision.txt').decode())
 
-        def download(command, stdout, check):
-            with ZipFile(stdout, 'w') as bundle:
-                for base in ([''] if command[-1].endswith('/1/zip') else ['web/', 'mobile/', 'storybook/']):
-                    bundle.writestr(base+'index.html', '<head></head>'+base)
-
-        with tempfile.TemporaryDirectory() as tmp, patch.object(publish, 'ROOT', Path(tmp)), \
-                patch.object(publish, 'api', api), patch.object(publish.subprocess, 'run', download):
-            root = Path(tmp)
-            publish.reconcile()
-            self.assertFalse((root / '14').exists())
-            self.assertNotIn('review.js', (root / 'design/index.html').read_text())
-            self.assertIn('review.js', (root / '12/web/index.html').read_text())
-            previous = (root / '12').resolve()
+        with patch.object(publish, 'github', side_effect=lambda _: json.dumps(pulls)), \
+                patch.object(publish, 'api', api), \
+                patch.object(publish, 'artifact', side_effect=lambda n, sha: publish.bundles(archive(), sha)):
+            publish.reconcile('test', 'peb')
+            publish.reconcile('test', 'peb')
+            self.assertEqual(uploads, ['a'*40]*2)
             pulls[0]['head']['sha'] = 'b'*40
-            publish.reconcile()
-            self.assertFalse(previous.exists())
-            self.assertTrue((root / '12/mobile/index.html').exists())
+            publish.reconcile('test', 'peb')
+            self.assertEqual(uploads[2:], ['b'*40]*2)
             pulls.clear()
-            publish.reconcile()
-            self.assertFalse((root / '12').exists())
-            self.assertTrue((root / 'design/index.html').is_file())
+            publish.reconcile('test', 'peb')
+            self.assertEqual(sites, {'unrelated': 'team', 'pr-7-web-peb': 'other'})
 
-    def test_rejects_traversal(self):
-        archive = io.BytesIO()
-        with ZipFile(archive, 'w') as bundle:
-            bundle.writestr('web/../bad', 'bad')
-        with tempfile.TemporaryDirectory() as tmp, self.assertRaises(ValueError):
-            publish.stage(archive, Path(tmp), False)
+    def test_rejects_unsafe_names(self):
+        for name in ('web/../bad', 'mobile/_redirects', 'web/netlify.toml', 'mobile/.env'):
+            with self.assertRaises(ValueError):
+                publish.bundles(archive(name), 'a'*40)
 
 
 if __name__ == '__main__':

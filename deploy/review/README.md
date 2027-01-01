@@ -1,55 +1,40 @@
-# Static review host
+# Static PR previews
 
-Use a dedicated, disposable static host. No application database, API, mail,
-push service, production tunnel, repository checkout or Actions runner belongs
-on this machine. The publisher only reads GitHub and writes local files.
-nginx sees the output read-only. Install trusted versions of these files
-outside any checkout. Never execute an uploaded build on the host.
+The Static review workflow produces web and mobile files on disposable GitHub
+runners. A fixed fictional event and signed-out responses replace network data.
+The two builds have separate origins. Never enter credentials in a preview.
+Forks get downloadable artifacts only. Design review uses the standalone
+[HTML file](../../prototypes/pebble.html), which can be shared offline.
 
-## Enable
+The shared dev server runs no publisher, preview process, database or container
+for these builds. Real API integration tests run on the hosted dev runner.
+Static files are portable. Serve each unpacked directory at its own origin with
+SPA fallback and no API proxy.
 
-1. Reserve a wildcard on an independent review domain. Keep preview cookies
-   separate from every Pebble site. Configure wildcard TLS at the edge and
-   forward the original Host through a dedicated tunnel to 127.0.0.1:18444.
-   Add design.pebble.garden separately with its own DNS record and HTTPS
-   certificate. Leave all existing production and dev records untouched.
-2. Install Python 3.11+, gh, Docker Compose v2 and these files. Create
-   /srv/reviews owned by an unprivileged publisher with mode 0755. Use
-   umask 022. Give only that process a fine-grained token for this repository
-   with Actions, Contents and Pull requests read access via GH_TOKEN in a
-   protected service environment. Keep it outside the document root.
-3. For a domain like reviews.example.net set the repository variable
-   REVIEW_DOMAIN to reviews.example.net and set the host shell variable
-   `export REVIEW_HOST_PATTERN='reviews[.]example[.]net'`. From this directory
-   run `docker compose up -d`. Schedule `python3 -B /opt/review/publish.py`
-   once per minute under the publisher account. Alert on nonzero exit,
-   disk usage and stale revision.txt. Use a disk quota for the review volume.
-4. Merge the catalog checks before enabling publication. A successful dev
-   push through check and verify-dev supplies verified-catalog. The newest
-   verified dev tip replaces the design symlink atomically. No main job
-   publishes to this host. The preview workflow builds the PR head without
-   secrets on disposable GitHub runners and links its origins in the job
-   summary. Forks get offline artifacts only. The poller only publishes
-   successful same-repository builds for open PRs targeting dev. A push
-   cancels older builds. The previous revision stays until a replacement
-   succeeds. Closing or merging removes all three surfaces on the next poll.
+## Enable external links
 
-## Verify and roll back
+1. Use an existing isolated Netlify team dedicated to disposable previews. Keep
+   production sites out of the account. Disable form detection, notifications
+   and integrations. Check the team's quotas before activation.
+2. Install the reviewed publisher workflow and deploy/review files on the
+   default branch through the regular release process. GitHub dispatches
+   workflow_run there. Do not run the publisher from a PR ref.
+3. Create the static-previews environment restricted to the default branch.
+   Give only this environment NETLIFY_AUTH_TOKEN for a dedicated service
+   identity with access to that preview team alone. Set repository variables
+   PREVIEW_TEAM to its slug and PREVIEW_PREFIX to a unique reserved lowercase
+   suffix, using 3–32 letters, digits and hyphens. Only these sites are
+   disposable: pr-N-web-SUFFIX.netlify.app and pr-N-mobile-SUFFIX.netlify.app.
+4. Run Reconcile static previews manually once. Review links appear in the
+   build summary. Confirm /revision.txt matches the PR head, refresh /explore,
+   check the fictional listing, and verify /login is disabled. Push again
+   and recheck the SHA. Close the PR and verify both sites disappear.
 
-Run `python3 -B deploy/review/test_publish.py` from the repository root.
-Check /revision.txt over HTTPS against the exact SHA at design.pebble.garden
-and on web-N, mobile-N and storybook-N under the wildcard. Refresh
-/?path=/story/screens-mobile--events, inspect DM Sans and images, and open
-Filter events. Check /explore for the fictional chess listing, /login for
-disabled inputs and the PR link. Review builds are untrusted. Use a clean
-browser profile without credentials. The mobile preview is signed out.
-Signed-in flows run only in disposable E2E. Confirm POST returns 405,
-a different PR has isolated storage, a second push updates revision.txt
-and closed PR URLs return 404.
-
-To roll back, create /srv/reviews/hold-design, then from /srv/reviews run
-`ln -s design-REVIEWED_SHA rollback && mv -Tf rollback design` with a retained
-revision. Check the URL and revision. Remove hold-design to resume. Retain
-the last known good design release when pruning old directories. To suspend
-all previews, disable the wildcard route and stop the timer. Keep the
-catalog route separate.
+The publisher checks open dev PRs and the exact successful build SHA. It
+repackages the ZIP in memory with fixed static headers and SPA redirects,
+without executing PR code. Close and merge events trigger reconciliation.
+A six-hour sweep retries missed cleanup. To suspend publication, clear
+PREVIEW_PREFIX after removing outstanding preview sites and revoke the token.
+Run `python3 -B deploy/review/test_publish.py` to verify the lifecycle offline.
+See the [Netlify API](https://docs.netlify.com/api-and-cli-guides/api-guides/get-started-with-api/)
+and [GitHub workflow events](https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows).

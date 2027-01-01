@@ -76,30 +76,6 @@ jobs:
           done
           echo "Both dev sites are ready at $GITHUB_SHA" >> "$GITHUB_STEP_SUMMARY"
 
-  catalog:
-    needs: verify-dev
-    if: github.event_name == 'push' && github.ref == 'refs/heads/dev' && github.repository == 'pebble-garden/pebble'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 15
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          persist-credentials: false
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm storybook:build
-      - uses: actions/upload-artifact@v4
-        with:
-          name: verified-catalog
-          path: frontend/dist/storybook
-          if-no-files-found: error
-          retention-days: 30
-
   # Once the repository variable DEPLOY_ENABLED is "true", every merge to main publishes the two
   # images, tagged with the commit SHA, and deploys them. Until production is set up
   # (docs/DEPLOY.md) the variable stays unset and a merge only runs the checks.
