@@ -1,4 +1,4 @@
-import { and, eq, ne } from 'drizzle-orm'
+import { and, eq, ne, sql } from 'drizzle-orm'
 import { describe, expect, it } from 'vitest'
 import { profiles } from '../../src/profile/schema.js'
 import { PersonSchema } from '../../../shared/api.js'
@@ -87,6 +87,8 @@ describe('a person in a listing', () => {
     await f.connect(viewer, blocked)
     await f.block(blocked, viewer)
 
+    // Refresh estimates after TRUNCATE so five profiles do not trigger expensive query JIT.
+    await h.db.execute(sql`analyze ${profiles}`)
     const people = await h.db.select({
       id: profiles.userId, displayName: visibleName(viewer.id, profiles.userId), photoId: visiblePhotoId(viewer.id, profiles.userId),
     }).from(profiles).where(ne(profiles.userId, viewer.id))

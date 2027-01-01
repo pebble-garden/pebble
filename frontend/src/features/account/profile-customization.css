@@ -14,7 +14,7 @@
 .interest-order-label { display: inline-flex; align-items: center; gap: 8px; min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
 .interest-top-badge {
   display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px;
-  border-radius: 999px; background: #9d503d; color: #fffdf9; font-size: 12px; font-weight: 700;
+  border-radius: 999px; background: var(--action-primary); color: #fffdf9; font-size: 12px; font-weight: 700;
 }
 .interest-top-badge .ui-icon { width: 12px; height: 12px; }
 .interest-order-actions { display: flex; gap: 4px; flex: none; }
@@ -36,9 +36,9 @@
   transition: border-color 160ms ease, background-color 160ms ease, transform 140ms var(--ease-out);
 }
 .garden-showcase-options label:active { transform: scale(0.97); }
-.garden-showcase-options label.is-selected { border-color: #9d503d; background: #fbefea; }
+.garden-showcase-options label.is-selected { border-color: var(--action-primary); background: #fbefea; }
 .garden-showcase-options input { position: absolute; opacity: 0; pointer-events: none; }
-.garden-showcase-options label:has(input:focus-visible) { outline: 3px solid #9d503d; outline-offset: 2px; }
+.garden-showcase-options label:has(input:focus-visible) { outline: 3px solid var(--action-primary); outline-offset: 2px; }
 .garden-showcase-art { display: grid; place-items: center; width: 52px; height: 52px; border-radius: 50%; background: #eef2e8; }
 .garden-showcase-art canvas { image-rendering: pixelated; }
 .garden-showcase-none { color: var(--muted); font-size: 20px; }
@@ -50,7 +50,7 @@
 }
 .profile-finish-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .profile-finish-head h3 { margin: 0; font-size: 16px; }
-.profile-finish-head span { color: #9d503d; font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.profile-finish-head span { color: var(--action-primary); font-size: 13px; font-weight: 700; font-variant-numeric: tabular-nums; }
 .profile-finish ul { display: grid; gap: 2px; margin: 0; padding: 0; list-style: none; }
 .profile-finish a, .profile-finish button {
   display: flex; align-items: center; gap: 10px; width: 100%; min-height: 44px; padding: 0 4px;
@@ -88,7 +88,7 @@
   animation: pop-in 420ms var(--ease-out) both;
 }
 .card-garden-item canvas { image-rendering: pixelated; }
-.dating-interest.is-top { border-color: #9d503d; background: #fbefea; color: #8a3f2c; font-weight: 700; }
+.dating-interest.is-top { border-color: var(--action-primary); background: #fbefea; color: #8a3f2c; font-weight: 700; }
 .dating-interest .ui-icon { width: 15px; height: 15px; flex: none; }
 .account-edit-fields .audience-select {
   display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 10px;

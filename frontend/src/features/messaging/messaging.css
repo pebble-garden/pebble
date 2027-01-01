@@ -247,7 +247,7 @@
 .chat-options { position: relative; }
 .chat-options > summary { display: grid; place-items: center; list-style: none; cursor: pointer; }
 .chat-options > summary::-webkit-details-marker { display: none; }
-.chat-options > summary:focus-visible { outline: 3px solid #9d503d; outline-offset: 3px; }
+.chat-options > summary:focus-visible { outline: 3px solid var(--action-primary); outline-offset: 3px; }
 .messaging-page .live-composer textarea { flex: 1; min-width: 0; resize: none; min-height:44px; border:0; border-radius:24px; padding:12px 18px; background:var(--cream); font-size:16px; line-height:20px; }
 .messaging-page .message-send {
   width: 44px;
@@ -435,7 +435,7 @@
   flex: none;
   border-radius: 50%;
   background: #f3e6dc;
-  color: #9d503d;
+  color: var(--action-primary);
 }
 .requests-row-copy {
   display: grid;
@@ -457,7 +457,7 @@
   padding: 0 6px;
   margin: 0;
   border-radius: 999px;
-  background: #9d503d;
+  background: var(--action-primary);
   color: #fffdf9;
   font-size: 12px;
   font-weight: 700;
@@ -508,7 +508,7 @@
   transform: scale(0.9);
 }
 .messaging-page .message-send:not(:disabled) {
-  background: #9d503d;
+  background: var(--action-primary);
   color: #fffdf9;
   opacity: 1;
 }

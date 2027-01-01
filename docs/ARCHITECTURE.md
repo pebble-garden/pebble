@@ -1,20 +1,20 @@
 # Pebble architecture and motivations
 
-What we are building on the `rebuild` branch and why. The step-by-step plan and its
-status live in [REBUILD.md](REBUILD.md); the old backend's behavior is in
-[contract/](contract/README.md); product UI is in [DESIGN.md](DESIGN.md).
+This records the backend rebuild and its original scope. See [REBUILD.md](REBUILD.md)
+for the implementation history, [contract/](contract/README.md) for the old
+backend's behavior and [DESIGN.md](DESIGN.md) for the current product UI.
 
-## Why we are rebuilding
+## Why the rebuild started
 
 Pebble was built fast as a CSE 416 class project, on school-funded GCP and a
 school-owned Supabase org. Three things made that untenable:
 
-- **We don't own the infrastructure.** GCP billing lapsed on 2026-12-07 and the
-  production API has returned 503 since.
-- **We don't understand the backend.** Its logic is spread across Express, Supabase SQL
+- **Infrastructure ownership.** GCP billing lapsed on 2026-12-07 and the
+  original production API began returning 503.
+- **Backend complexity.** Its logic was spread across Express, Supabase SQL
   functions, edge functions, pg_cron and Vault.
-- **The repo is cluttered.** It carries class and demo leftovers, dead prototypes, half a dozen
-  env files and a local setup that needs three terminals.
+- **Repository clutter.** It carried class and demo leftovers, dead prototypes, half a dozen
+  env files and a local setup that needed three terminals.
 
 ## Goals
 
@@ -24,8 +24,7 @@ school-owned Supabase org. Three things made that untenable:
 4. A repo where everything has a reason to be there. Every step deletes what it replaces.
 5. Existing users keep their accounts, data and photos.
 
-Not goals: redesigning the UI (it stays), or keeping the old API shape (the frontend's
-API clients are rewritten to a cleaner one).
+The backend migration preserved screen behavior while changing the API shape.
 
 ## The system
 

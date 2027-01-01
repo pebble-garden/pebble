@@ -8,12 +8,11 @@ import { validPassword } from "../../auth/credential-policy";
 import { useSettings } from "./useSettings";
 import { PushNotificationsToggle } from "./PushNotificationsToggle";
 import { useAction } from "../../ui/hooks";
-import { ErrorMessage, Icon, Modal, ResourceState } from "../../ui/common";
+import { Button, ErrorMessage, Icon, Modal, PageSkeleton, ResourceState, Toggle } from "@pebble/ui";
 import { useCurrent } from "../../auth/current";
 import { Blocklist } from "./Safety";
 import { settingsCategories } from './settings-navigation';
 import { MatchingSchedule } from '../matchmaking/MatchingSchedule';
-import { PageSkeleton } from '../../ui/loading/PageSkeleton';
 import { toast } from '../../ui/feedback';
 import { DeleteAccountPanel } from './DeleteAccountPanel';
 
@@ -49,22 +48,19 @@ function SettingSwitches({
     <form onSubmit={(event) => event.preventDefault()}>
       <fieldset disabled={!resource.canWrite}>
         {settings && names.map((name) => (
-          <label className="settings-switch" key={name}>
-            <span>{switchLabels[name]}</span>
-            <input
-              type="checkbox"
-              role="switch"
-              checked={settings[name]}
-              onChange={(event) => {
-                setNotice("");
-                void resource.save({ [name]: event.target.checked }).then((ok) => {
-                  if (!ok) return;
-                  setNotice(saved);
-                  toast("Saved");
-                });
-              }}
-            />
-          </label>
+          <Toggle
+            key={name}
+            label={switchLabels[name]}
+            checked={settings[name]}
+            onChange={(event) => {
+              setNotice("");
+              void resource.save({ [name]: event.target.checked }).then((ok) => {
+                if (!ok) return;
+                setNotice(saved);
+                toast("Saved");
+              });
+            }}
+          />
         ))}
         <p className="account-note">{note}</p>
       </fieldset>
@@ -160,7 +156,7 @@ function Credentials() {
               autoComplete="email"
             />
           </label>
-          <button className="btn light">Change email</button>
+          <Button type="submit" variant="secondary">Change email</Button>
         </fieldset>
       </form>
       </details>
@@ -213,7 +209,7 @@ function Credentials() {
               onChange={(event) => setConfirmation(event.target.value)}
               required
             />
-          <button className="btn light">Update password</button>
+          <Button type="submit" variant="secondary">Update password</Button>
         </fieldset>
       </form>
       )}

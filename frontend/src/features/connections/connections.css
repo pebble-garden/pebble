@@ -91,7 +91,7 @@
   font-weight: 600;
 }
 .requests-group > summary::-webkit-details-marker { display: none; }
-.requests-group > summary:focus-visible { outline: 3px solid #9d503d; outline-offset: 3px; }
+.requests-group > summary:focus-visible { outline: 3px solid var(--action-primary); outline-offset: 3px; }
 .requests-group.dating > summary { color: #69454e; }
 .requests-group .requests-chevron { margin-left: auto; transition: rotate 150ms ease; }
 .requests-group:not([open]) .requests-chevron { rotate: -90deg; }
@@ -139,7 +139,7 @@
   min-height: 44px;
   display: inline-flex;
   align-items: center;
-  color: #9d503d;
+  color: var(--action-primary);
   font-weight: 700;
   text-decoration: none;
 }

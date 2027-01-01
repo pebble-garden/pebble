@@ -1,0 +1,54 @@
+/* Palette values. Use roles below in product styles. */
+:root {
+  --terracotta: #9d503d;
+  --terracotta-deep: #823f2e;
+  --terracotta-pale: #f7e6de;
+  --pine: #1f5a3f;
+  --sage: #e5f0e8;
+  --berry: #a8455f;
+  --brick: #9d3d2d;
+  --paper: #fffdf9;
+  --white: #fff;
+  --sand: #faf6f1;
+  --clay: #f2ebe3;
+  --stone: #ebe2d8;
+  --bark: #2a2421;
+  --taupe: #6f645b;
+
+  --action-primary: var(--terracotta);
+  --accent-text: var(--action-primary);
+  --divider: var(--border);
+  --text-meta: var(--text-secondary);
+  --control-border: var(--text-secondary);
+  --action-pressed: var(--terracotta-deep);
+  --action-soft: var(--terracotta-pale);
+  --action-destructive: var(--brick);
+  --on-action: var(--white);
+  --action-focus: color-mix(in srgb, var(--action-primary) 18%, transparent);
+  --text-error: #a04032;
+  --switch-track: #d8ccbc;
+  --events: var(--pine);
+  --events-soft: var(--sage);
+  --dating: var(--berry);
+
+  /* Base and public web. Mobile replaces only the surface and text roles. */
+  --background: #faf7f2;
+  --text-primary: #302b28;
+  --text-secondary: #85796e;
+  --border: #e7dfd5;
+  --surface: var(--paper);
+  --surface-soft: var(--clay);
+
+  /* Compatibility names for existing Pebble screens. */
+  --green: var(--action-primary);
+  --primary-strong: var(--action-pressed);
+  --primary-soft: var(--action-soft);
+  --forest: var(--events);
+  --forest-soft: var(--events-soft);
+  --rose: var(--dating);
+  --ink: var(--text-primary);
+  --muted: var(--text-secondary);
+  --cream: var(--background);
+  --line: var(--border);
+  --purple: #f1e1d4;
+}

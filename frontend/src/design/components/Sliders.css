@@ -1,0 +1,14 @@
+.ui-slider > div:first-child { display: flex; align-items: baseline; justify-content: space-between; }
+.ui-slider label, .ui-slider strong { margin: 0; font-size: var(--type-body); font-weight: 600; }
+.ui-slider output { color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.ui-slider input[type=range] { margin: 0; display: block; }
+.ui-slider input[type=range]::-webkit-slider-runnable-track { background: var(--border); }
+.ui-slider input[type=range]::-moz-range-track { background: var(--border); }
+.ui-slider input[type=range]::-webkit-slider-thumb { background: var(--accent-text); border-color: var(--surface); pointer-events: auto; }
+.ui-slider input[type=range]::-moz-range-thumb { background: var(--accent-text); border-color: var(--surface); pointer-events: auto; }
+.ui-range { height: var(--target-min); position: relative; }
+.ui-range input[type=range] { position: absolute; inset: 0; pointer-events: none; }
+.ui-range input[type=range]::-webkit-slider-runnable-track { background: transparent; }
+.ui-range input[type=range]::-moz-range-track { background: transparent; }
+.ui-range-track { position: absolute; inset: calc(50% - 2px) 10px auto; height: 4px; background: var(--border); }
+.ui-range-track span { position: absolute; inset-block: 0; background: var(--accent-text); }

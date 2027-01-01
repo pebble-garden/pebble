@@ -1,0 +1,19 @@
+.catalog:has(.ui-page) { padding: 0; }
+.catalog .ui-page { max-width: 30rem; }
+.example-tools, .example-person, .example-pager { display: flex; align-items: center; }
+.example-tools .ui-segments { margin-right: auto; }
+.example-tools .ui-search { margin-right: var(--space-2); }
+.example-filters { color: var(--text-secondary); font-size: var(--type-label); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.example-cover, .example-food img { width: 100%; border-radius: var(--radius-card); }
+.example-food { margin-top: var(--space-5); }
+.example-food h2 { margin-top: var(--space-2); }
+.example-options details { background: var(--surface-soft); border-radius: var(--radius-card); padding: var(--space-2); }
+.example-options summary { padding: var(--space-2); cursor: pointer; font-weight: 600; }
+.example-options summary:focus-visible { outline-color: var(--accent-text); outline-offset: 0; }
+.example-person { justify-content: space-between; margin-bottom: var(--space-4); gap: var(--space-3); }
+.example-person p { color: var(--text-meta); }
+.example-person button { padding: 0; border-radius: 50%; }
+.example-person img { display: block; width: 64px; height: 64px; border-radius: 50%; object-fit: cover; }
+.example-pager { gap: var(--space-2); justify-content: center; }
+.example-pager span { width: var(--space-2); height: var(--space-2); border-radius: 50%; background: var(--border); }
+.example-pager span[data-selected=true] { background: var(--accent-text); }

@@ -52,7 +52,7 @@
   display: flex; align-items: flex-start; gap: 5px;
   font-size: 12px; color: #6f655b; overflow-wrap: anywhere;
 }
-.event-pick-why .ui-icon { flex: none; width: 13px; height: 13px; color: #9d503d; }
+.event-pick-why .ui-icon { flex: none; width: 13px; height: 13px; color: var(--action-primary); }
 .event-picks-copy h4:focus { outline: 2px solid var(--green); outline-offset: 3px; }
 @media (pointer: coarse) { .event-picks-rail { scroll-snap-type: x proximity; } }
 .chat-history-content { display: flex; flex-direction: column; gap: 16px; flex: none; min-width: 0; }
@@ -116,7 +116,7 @@
 }
 .event-pick-reasons h4 { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #6f655b; }
 .event-pick-reasons p { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
-.event-pick-reasons .ui-icon { width: 16px; height: 16px; color: #9d503d; }
+.event-pick-reasons .ui-icon { width: 16px; height: 16px; color: var(--action-primary); }
 dialog.account-modal.event-pick-detail { background: #fffdf9; }
 .event-pick-actions {
   position: sticky; bottom: 0; z-index: 1;

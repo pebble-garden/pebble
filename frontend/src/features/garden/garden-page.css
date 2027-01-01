@@ -37,10 +37,10 @@
   display: none;
 }
 .garden-activity > summary:hover {
-  color: #9d503d;
+  color: var(--action-primary);
 }
 .garden-activity > summary:focus-visible {
-  outline: 3px solid #9d503d;
+  outline: 3px solid var(--action-primary);
   outline-offset: 4px;
 }
 .garden-activity > summary .ui-icon {

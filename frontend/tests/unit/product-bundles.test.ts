@@ -3,6 +3,7 @@ import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import { build } from 'vite'
 import { expect, it, vi } from 'vitest'
+import { uiAliases } from '../../vite.config'
 import { mobileEntry } from '../../vite.mobile.config'
 
 it.each(['web', 'mobile'])('builds the sign-in screens into the app and keeps them out of the public site: %s', async product => {
@@ -11,6 +12,7 @@ it.each(['web', 'mobile'])('builds the sign-in screens into the app and keeps th
     const result = await build({
       root: fileURLToPath(new URL('../..', import.meta.url)),
       configFile: false,
+      resolve: { alias: uiAliases },
       envDir: false,
       mode: 'production',
       plugins: [react(), ...(product === 'mobile' ? [mobileEntry] : [])],

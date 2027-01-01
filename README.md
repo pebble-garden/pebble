@@ -1,12 +1,19 @@
 # Pebble
 
-A student social app for finding friends, dates and campus events.
+Pebble helps Stony Brook students meet friends and discover campus events.
+The React clients share a TypeScript API backed by Postgres. The mobile redesign
+is in progress. Some existing screens still show features outside launch scope.
 
-**This branch (`rebuild`) is mid-rewrite.** The Express + Supabase backend has been
-removed and is being replaced by a self-hosted TypeScript + Postgres backend. See
-[docs/REBUILD.md](docs/REBUILD.md) for the plan and decisions, and
-[docs/contract/](docs/contract/README.md) for the old backend's recorded behavior.
-The old code remains on `main`.
+- [Start here](docs/README.md) for project ownership, scope and decisions.
+- [Review the prototype](prototypes/README.md) and [handoff](prototypes/HANDOFF.md) without an API.
+- [Check feature status](docs/product/FEATURE-STATUS.md) before connecting a screen.
+- [Choose a checkout](docs/WORKTREES.md) before editing or running services.
+
+## Design system
+
+Browse [shared React components, color roles and visual rules](frontend/src/design/README.md).
+After installing dependencies, run `pnpm storybook` for the local catalog at
+[127.0.0.1:6006](http://127.0.0.1:6006/). The catalog runs independently of the API.
 
 ## Develop
 
