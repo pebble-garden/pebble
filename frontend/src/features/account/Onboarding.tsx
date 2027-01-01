@@ -3,11 +3,11 @@ import { Link, Navigate, useSearchParams } from 'react-router'
 import { OnboardingSchema } from '../../../../shared/account'
 import { checkUsernameWrite } from '../../../../shared/username'
 import { safeReturnTo } from '../../auth/returnTo'
-import { Brand, Button, ErrorMessage, Input } from '@pebble/ui'
+import { Brand, Button, ErrorMessage, Input, toast } from '@pebble/ui'
 import { useCurrent } from '../../auth/current'
 import { useAction } from '../../ui/hooks'
 import { meetsMinimumAge } from './age-visibility'
-import { haptic, toast, useShakeOnError } from '../../ui/feedback'
+import { haptic, useShakeOnError } from '../../ui/feedback'
 import './onboarding.css'
 
 export function Onboarding() {

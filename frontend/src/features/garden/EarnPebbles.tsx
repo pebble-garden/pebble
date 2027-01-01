@@ -2,7 +2,7 @@ import { useRef, useState } from 'react'
 import type { GardenRewards } from '../../../../shared/garden'
 import type { GardenReward } from './state'
 import { Link } from 'react-router'
-import { Modal } from '../../ui/common'
+import { Modal,  } from '@pebble/ui'
 import { haptic } from '../../ui/feedback'
 
 const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']

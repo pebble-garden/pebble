@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { useNavigate } from 'react-router'
 import { endSession } from '../../auth/session-store'
-import { ActionButton } from '../../ui/common'
+import { ActionButton } from '@pebble/ui'
 import { deleteMyAccount } from './account-client'
 import './delete-account.css'
 

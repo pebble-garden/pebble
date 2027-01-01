@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
-import { MediaImage } from '../../ui/loading/MediaImage'
+import { MediaImage } from '@pebble/ui'
 
 // Crops of the garden sprite atlas, drawn on low-resolution canvases.
 const items = [

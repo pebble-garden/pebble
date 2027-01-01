@@ -8,7 +8,7 @@ import { accountFixture } from './complete-profile-fixture';
 
 const mocks = vi.hoisted(() => ({ current: {} as Record<string, unknown>, facts: {} as Record<string, unknown>, toast: vi.fn() }));
 vi.mock('../../src/auth/current', () => ({ useCurrent: () => mocks.current }));
-vi.mock('../../src/ui/feedback', async importOriginal => ({ ...await importOriginal<typeof import('../../src/ui/feedback')>(), toast: mocks.toast }));
+vi.mock('@pebble/ui', async importOriginal => ({ ...await importOriginal<typeof import('@pebble/ui')>(), toast: mocks.toast }));
 vi.mock('../../src/features/account/photos-client', () => ({
   galleryKey: (owner: string) => ['photo-gallery', owner],
   photosClient: {},

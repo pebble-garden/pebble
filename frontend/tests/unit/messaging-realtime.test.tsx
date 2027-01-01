@@ -21,8 +21,8 @@ vi.mock('../../src/auth/realtime-socket', () => ({ openRealtimeSocket: realtime.
 vi.mock('../../src/features/events/picks', async importOriginal => ({ ...(await importOriginal<object>()), eventPicksRequest: async () => ({ picks: [] }) }))
 vi.mock('../../src/auth/current', () => ({ useCurrent: () => ({ session: { user: { id: identity.id } } }) }))
 vi.mock('../../src/features/account/Safety', () => ({ SafetyActions: () => null }))
-vi.mock('../../src/ui/common', async importOriginal => {
-  const original = await importOriginal<typeof import('../../src/ui/common')>()
+vi.mock('../../src/features/account/PersonPhoto', async importOriginal => {
+  const original = await importOriginal<typeof import('../../src/features/account/PersonPhoto')>()
   return { ...original, PersonPhoto: () => null }
 })
 

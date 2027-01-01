@@ -1,9 +1,5 @@
-// Compatibility entry for existing screens. Keep the account query outside design.
-import { Avatar } from '../design/components/Avatar'
-import { usePhotoUrl } from '../features/account/photos-client'
-
-export { Avatar }
-export { ActionButton, Brand, Empty, EmptyState, ErrorMessage, Icon, Modal, ResourceState } from '@pebble/ui'
+import { Avatar } from '@pebble/ui'
+import { usePhotoUrl } from './photos-client'
 
 /** A person's photo by its id, or their initial while they have none the viewer may see. */
 export function PersonPhoto({

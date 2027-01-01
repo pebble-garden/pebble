@@ -10,12 +10,12 @@ import { landscapeNames, loadGardenArt, type GardenArt } from './art'
 import { drawGardenSky, gardenProjection } from './sky'
 import { Link } from 'react-router'
 import { haptic } from '../../ui/feedback'
+import { PageSkeleton } from '@pebble/ui'
 import { CountUp } from './CountUp'
 import './garden.css'
 import { WeeklyActivity } from './WeeklyActivity'
 import { ArtPreview } from './ArtPreview'
 import { recordGardenDay, type GardenSnapshot } from './history'
-import { PageSkeleton } from '../../ui/loading/PageSkeleton'
 
 
 // An unconfirmed balance shows a dash, never 0, so loading or a failed load can't look like an empty wallet.

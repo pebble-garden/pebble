@@ -1,3 +1,4 @@
+import { PersonPhoto } from '../account/PersonPhoto'
 import {
   Fragment,
   useCallback,
@@ -25,23 +26,22 @@ import type { EventPickReason } from '../../../../shared/event-picks';
 import { EventMessageCard, EventPickDetail, EventPicksBar } from '../events/EventPicks';
 import { sharedEvents, useEventPickSend, useEventPicks } from '../events/useEventPicks';
 import { useAction } from "../../ui/hooks";
-import { haptic } from "../../ui/feedback";
+import { haptic } from '../../ui/feedback'
+import { PageSkeleton } from '@pebble/ui'
 import { SwipeReveal } from "./SwipeReveal";
 import {
   ActionButton,
   Avatar,
   Icon,
-  PersonPhoto,
   Empty,
   ErrorMessage,
   ResourceState,
   Modal,
-} from "../../ui/common";
+} from "@pebble/ui";
 import { useCurrent } from "../../auth/current";
 import { SafetyActions } from "../account/Safety";
 import { connections } from '../connections/client';
 import { personName } from '../connections/person';
-import { PageSkeleton } from '../../ui/loading/PageSkeleton';
 import { useOwnPhotoId } from '../account/photos-client';
 
 function inboxTime(value: string | undefined) {

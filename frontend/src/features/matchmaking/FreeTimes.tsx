@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { AvailabilityWindowSchema, type AvailabilityWindow } from '../../../../shared/schedule'
 import { scheduleClient as client } from './schedule-client'
-import { ActionButton, ErrorMessage } from '../../ui/common'
+import { ActionButton, ErrorMessage } from '@pebble/ui'
 
 const weekdays = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday']
 const MIDNIGHT = '24:00:00'

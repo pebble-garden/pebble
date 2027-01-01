@@ -3,7 +3,7 @@ import {
   legalDocuments,
   legalPublication,
 } from "./legal-content";
-import { Brand } from "../../ui/common";
+import { Brand } from "@pebble/ui";
 import { safeReturnTo } from "../../auth/returnTo";
 
 export function Legal({ kind }: { kind: keyof typeof legalDocuments }) {

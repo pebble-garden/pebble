@@ -1,7 +1,6 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { Avatar, AvatarGroup, Button, Chip, DatePicker, Dropdown, EventRow, IconButton, Input, PersonRow, ProfileCard, RangeSlider, SearchBar, Toggle } from '@pebble/ui'
-import { ActionButton } from '../../src/ui/common'
+import { Avatar, AvatarGroup, Button, Chip, DatePicker, Dropdown, EventRow, IconButton, Input, PersonRow, ProfileCard, RangeSlider, SearchBar, Toggle, ActionButton } from '@pebble/ui'
 
 afterEach(cleanup)
 

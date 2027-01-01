@@ -19,6 +19,20 @@ export default tseslint.config(
       }],
     },
   },
+  {
+    files: ['frontend/src/**/*.{ts,tsx}', 'frontend/tests/unit/**/*.{ts,tsx}'],
+    ignores: ['frontend/src/design/**'],
+    rules: {
+      'no-restricted-imports': ['error', {
+        patterns: [{
+          group: ['**/ui/common*', '**/ui/FeedbackUi*', '**/ui/modal-layer*', '**/ui/loading/MediaImage*',
+            '**/ui/loading/PageSkeleton*', '**/design/components/**', '**/design/patterns/**', '**/design/icons/**', '**/design/layouts/**', '**/design/brand/**',
+            '**/design/index*', '**/design/catalog/**'],
+          message: 'Use the @pebble/ui public entry. Keep examples in Storybook.',
+        }],
+      }],
+    },
+  },
   ...tseslint.configs.recommended,
   { languageOptions: { parserOptions: { tsconfigRootDir: import.meta.dirname } } },
   {

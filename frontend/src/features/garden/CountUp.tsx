@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { prefersReducedMotion } from '../../ui/feedback'
+import { prefersReducedMotion } from '@pebble/ui'
 
 // Counts from the previous value to the new one. Increases also show a short
 // "+N" badge beside the number; decreases (spending) just count down.

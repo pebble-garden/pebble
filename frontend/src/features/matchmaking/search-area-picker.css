@@ -8,7 +8,7 @@
 .search-location-sheet { display: grid; grid-template-rows: auto auto minmax(160px, 1fr) auto; height: 100%; min-width: 0; background: #fff; }
 .search-location-sheet > header { gap: 12px; padding: max(16px, env(safe-area-inset-top)) 16px 12px; }
 .search-location-sheet > header h2 { margin: 0; font-size: 21px; letter-spacing: -.6px; }
-.search-location-sheet > header .round { flex-shrink: 0; border: 1px solid var(--line); border-radius: 13px; background: #fffdf9; }
+.search-location-sheet > header .round { flex-shrink: 0; border: 1px solid var(--line); border-radius: 13px; background: var(--surface-paper); }
 .location-search-controls { position: relative; z-index: 2; padding: 0 16px 8px; }
 .location-search-controls input[type=search] { display: block; width: 100%; min-height: 48px; padding: 12px 14px; margin: 0; border: 1px solid var(--line); border-radius: 13px; background: var(--cream); font: inherit; font-size: 16px; color: var(--ink); }
 .location-search-controls .location-current { display: flex; align-items: center; gap: 9px; min-height: 44px; padding: 8px 2px; border: 0; background: transparent; color: var(--green); font: inherit; font-size: 14px; font-weight: 600; text-align: left; }
@@ -26,7 +26,7 @@
 .location-map-frame .location-map canvas:focus-visible { outline: 2px solid var(--green); outline-offset: -2px; }
 .location-map-loading { position: absolute; inset: 40% 16px auto; margin: 0; color: var(--muted); text-align: center; font-size: 14px; }
 .location-center-pin { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -100%); color: var(--green); filter: drop-shadow(0 2px 2px #302b2840); pointer-events: none; }
-.location-center-pin .ui-icon { display: block; width: 42px; height: 48px; fill: #fffdf9; stroke-width: 1.7; }
+.location-center-pin .ui-icon { display: block; width: 42px; height: 48px; fill: var(--surface-paper); stroke-width: 1.7; }
 .location-center-pin.moving { transform: translate(-50%, calc(-100% - 4px)); }
 .location-picker-footer { display: grid; gap: 10px; max-height: 42dvh; overflow: auto; padding: 16px 20px max(20px, env(safe-area-inset-bottom)); }
 .location-picker-footer .location-chosen { margin: 0; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }

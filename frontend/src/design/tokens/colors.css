@@ -15,6 +15,12 @@
   --bark: #2a2421;
   --taupe: #6f645b;
 
+  --surface-paper: var(--paper);
+  --border-warm: #e7dfd5;
+  --text-warm: #302b28;
+  --text-warm-muted: #85796e;
+  --canvas-warm: #faf7f2;
+
   --action-primary: var(--terracotta);
   --accent-text: var(--action-primary);
   --divider: var(--border);
@@ -32,10 +38,10 @@
   --dating: var(--berry);
 
   /* Base and public web. Mobile replaces only the surface and text roles. */
-  --background: #faf7f2;
-  --text-primary: #302b28;
-  --text-secondary: #85796e;
-  --border: #e7dfd5;
+  --background: var(--canvas-warm);
+  --text-primary: var(--text-warm);
+  --text-secondary: var(--text-warm-muted);
+  --border: var(--border-warm);
   --surface: var(--paper);
   --surface-soft: var(--clay);
 

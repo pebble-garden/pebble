@@ -33,7 +33,7 @@
 .event-pick {
   flex: none; display: flex; align-items: center; gap: 8px;
   width: min(296px, calc(100% - 36px)); padding: 8px; box-sizing: border-box;
-  background: #fffdf9; border: 1px solid #ebe3d8; border-radius: 14px; scroll-snap-align: start;
+  background: var(--surface-paper); border: 1px solid #ebe3d8; border-radius: 14px; scroll-snap-align: start;
 }
 .event-pick-main {
   flex: 1; display: flex; gap: 10px; min-width: 0; padding: 0;
@@ -83,7 +83,7 @@
   /* A fixed width, so a long title or place can't widen the message and
      leave the card short of the edge. */
   display: flex; flex-direction: column; box-sizing: border-box; width: 256px; max-width: 100%; overflow: hidden;
-  background: #fffdf9; border: 5px solid #efeae3; border-radius: 17px 17px 17px 4px;
+  background: var(--surface-paper); border: 5px solid #efeae3; border-radius: 17px 17px 17px 4px;
 }
 .messaging-page .live-message.mine > .event-message-card,
 .live-message.mine > .event-message-card { margin-left: auto; border-color: #e9d7c9; border-radius: 17px 17px 4px 17px; }
@@ -117,12 +117,12 @@
 .event-pick-reasons h4 { margin: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.6px; text-transform: uppercase; color: #6f655b; }
 .event-pick-reasons p { display: flex; align-items: center; gap: 8px; margin: 0; font-size: 13px; }
 .event-pick-reasons .ui-icon { width: 16px; height: 16px; color: var(--action-primary); }
-dialog.account-modal.event-pick-detail { background: #fffdf9; }
+dialog.account-modal.event-pick-detail { background: var(--surface-paper); }
 .event-pick-actions {
   position: sticky; bottom: 0; z-index: 1;
   display: flex; flex-direction: column; gap: 8px;
   margin-top: 16px; padding: 12px 0 4px;
-  background: #fffdf9; border-top: 1px solid var(--line);
+  background: var(--surface-paper); border-top: 1px solid var(--line);
 }
 .event-pick-send-large { display: inline-flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 48px; }
 .event-pick-send-large .ui-icon { width: 18px; height: 18px; }

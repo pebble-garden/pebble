@@ -438,7 +438,7 @@
     z-index: 4;
     padding: 19px 0 12px;
     border: 0;
-    background: linear-gradient(0deg, #faf7f2 70%, #faf7f200);
+    background: linear-gradient(0deg, var(--canvas-warm) 70%, #faf7f200);
     gap: 20px;
     transform: none;
   }
@@ -573,10 +573,10 @@ button.dating-interest:focus-visible {
   gap: 6px;
   min-height: 36px;
   padding: 6px 12px;
-  border: 1px solid #e7dfd5;
+  border: 1px solid var(--border-warm);
   border-radius: 999px;
-  background: #fffdf9;
-  color: #302b28;
+  background: var(--surface-paper);
+  color: var(--text-warm);
   font-size: 13px;
   font-weight: 600;
   white-space: nowrap;
@@ -601,7 +601,7 @@ button.dating-interest:focus-visible {
     margin: 0 auto;
     padding: 19px 0 12px;
     border: 0;
-    background: linear-gradient(0deg, #faf7f2 70%, #faf7f200);
+    background: linear-gradient(0deg, var(--canvas-warm) 70%, #faf7f200);
     z-index: 6;
   }
   .discovery-page .discovery-profile .dating-card .discovery-photo {
@@ -719,9 +719,9 @@ a.round:active,
   place-items: center;
   width: 44px;
   height: 44px;
-  border: 1px solid #e7dfd5;
+  border: 1px solid var(--border-warm);
   border-radius: 50%;
-  background: #fffdf9;
+  background: var(--surface-paper);
 }
 .discovery-page .discover-tool-label {
   font-size: 12px;

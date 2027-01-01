@@ -1,3 +1,4 @@
+import { flags } from '../flags'
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router";
 import { legalPublication } from "../features/public/legal-content";
@@ -15,9 +16,8 @@ import {
   signUp,
 } from "./auth-client";
 import { useAction } from "../ui/hooks";
-import { ErrorMessage } from "@pebble/ui";
-import { BusyLabel } from "../ui/FeedbackUi";
-import { useShakeOnError } from "../ui/feedback";
+import { ErrorMessage, BusyLabel,  } from '@pebble/ui'
+import { useShakeOnError } from '../ui/feedback'
 
 import { PasswordField } from "./PasswordField";
 
@@ -288,7 +288,7 @@ export function Auth({
             </div>
           </div>
         ) : (<>
-        {mode === 'login' && <p className="auth-introduction">Sign in or create an account to find your people.</p>}
+        {mode === 'login' && <p className="auth-introduction">{flags.compactLogin ? 'Sign in or create an account.' : 'Sign in or create an account to find your people.'}</p>}
         <form ref={form} onSubmit={(event) => void submit(event)}>
           {!reset && (
             <>

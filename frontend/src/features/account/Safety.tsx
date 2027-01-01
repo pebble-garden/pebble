@@ -7,7 +7,7 @@ import {
 import { ApiRequestError } from "../../auth/authorizedRequest";
 import { safetyClient } from "./safety-client";
 import { useAction, useLoad } from "../../ui/hooks";
-import { ActionButton, ErrorMessage, Icon, Modal, ResourceState } from "../../ui/common";
+import { ActionButton, ErrorMessage, Icon, Modal, ResourceState } from "@pebble/ui";
 
 // A send can fail without saying whether the report arrived: no answer, an answer that is not
 // the API's, or an error on the server's side. Every other failure is the API refusing it.

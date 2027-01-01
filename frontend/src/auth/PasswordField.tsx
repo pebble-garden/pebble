@@ -1,5 +1,5 @@
 import { useId, useState, type InputHTMLAttributes } from 'react'
-import { Icon } from '../ui/common'
+import { Icon } from '@pebble/ui'
 
 type Props = Omit<InputHTMLAttributes<HTMLInputElement>, 'type'> & { label: string }
 

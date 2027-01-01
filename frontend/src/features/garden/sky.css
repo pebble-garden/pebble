@@ -59,7 +59,7 @@
 .integrated-sky-garden .garden-build-footer .garden-tools button{display:flex;align-items:center;justify-content:center;gap:5px;min-width:0;min-height:44px;padding:8px 4px;font-size: 12px;border:1px solid #e7e7d9;border-radius:12px;white-space:normal;overflow-wrap:anywhere;color:#526349}
 .integrated-sky-garden .garden-build-footer .garden-tools button:last-child{color:var(--action-primary)}
 .integrated-sky-garden .garden-build-footer small{text-align:center;max-width:none;color:#8a927c}
-.garden-week{width:310px;max-width:calc(100vw - 34px);padding:9px 12px 8px;background:#fffdf5;border:1px solid #fffdf9;border-radius:20px;box-shadow:0 8px 28px #31422e14}
+.garden-week{width:310px;max-width:calc(100vw - 34px);padding:9px 12px 8px;background:#fffdf5;border:1px solid var(--surface-paper);border-radius:20px;box-shadow:0 8px 28px #31422e14}
 .garden-week header{display:flex;align-items:center;justify-content:space-between;gap:8px}
 .garden-week header>div{display:flex;align-items:baseline;gap:9px}
 .garden-week strong{font-size:12px;color:#333d32}

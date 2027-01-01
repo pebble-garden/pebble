@@ -8,12 +8,11 @@ import { validPassword } from "../../auth/credential-policy";
 import { useSettings } from "./useSettings";
 import { PushNotificationsToggle } from "./PushNotificationsToggle";
 import { useAction } from "../../ui/hooks";
-import { Button, ErrorMessage, Icon, Modal, PageSkeleton, ResourceState, Toggle } from "@pebble/ui";
+import { Button, ErrorMessage, Icon, Modal, PageSkeleton, ResourceState, Toggle, toast } from '@pebble/ui'
 import { useCurrent } from "../../auth/current";
 import { Blocklist } from "./Safety";
 import { settingsCategories } from './settings-navigation';
 import { MatchingSchedule } from '../matchmaking/MatchingSchedule';
-import { toast } from '../../ui/feedback';
 import { DeleteAccountPanel } from './DeleteAccountPanel';
 
 type SwitchName = Exclude<keyof SettingsValues, 'availability'>;

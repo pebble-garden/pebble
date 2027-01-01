@@ -30,9 +30,9 @@
 .discover-modes [aria-current="page"] .ui-icon { color: #e1efdf; }
 .discover-modes [data-mode="Friends"] .ui-icon circle { fill: currentColor; fill-opacity: 0.22; }
 .discover-modes [data-mode="Dating"] .ui-icon path { fill: currentColor; fill-opacity: 0.16; }
-.discover-modes > [aria-pressed="true"] { background: #524c3d; color: #fffdf9; box-shadow: 0 2px 6px #4934211a; }
+.discover-modes > [aria-pressed="true"] { background: #524c3d; color: var(--surface-paper); box-shadow: 0 2px 6px #4934211a; }
 .discover-modes > [data-mode="Dating"][aria-pressed="true"] { background: #64444d; }
-.discover-modes > [aria-current="page"] { background: #365b46; color: #fffdf9; cursor: default; }
+.discover-modes > [aria-current="page"] { background: #365b46; color: var(--surface-paper); cursor: default; }
 .discover-modes > :focus-visible { outline: 2px solid var(--green); outline-offset: 2px; }
 @media (max-width: 460px) {
   .discover-modes > :is(button, a) { padding-inline: 7px; }

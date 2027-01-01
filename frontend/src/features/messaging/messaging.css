@@ -265,7 +265,7 @@
   z-index: 5;
   width: min(250px, calc(100vw - 64px));
   display: grid;
-  background: #fffdf9;
+  background: var(--surface-paper);
   border: 1px solid var(--line);
   border-radius: 16px;
   box-shadow: 0 8px 24px #49342114;
@@ -308,7 +308,7 @@
     min-height: 0;
     margin: 0;
     overflow: hidden;
-    background: #fffdf9;
+    background: var(--surface-paper);
     border: 0;
     border-radius: 0;
   }
@@ -384,7 +384,7 @@
   }
 }
 @media (min-width: 801px) {
-  .messaging-page .live-messages { grid-template-columns: 330px minmax(0, 1fr); height: min(790px, calc(100dvh - 150px)); background: #fffdf9; }
+  .messaging-page .live-messages { grid-template-columns: 330px minmax(0, 1fr); height: min(790px, calc(100dvh - 150px)); background: var(--surface-paper); }
   .messaging-page .chat-empty { color: #887b6e; gap: 20px; font-size: 13px; }
   .messaging-page .chat-empty .ui-icon { width: 32px; height: 32px; margin: auto; }
   .messaging-page .chat-empty p { margin: 0; }
@@ -419,7 +419,7 @@
   min-height: 64px;
   margin: 4px 0 6px;
   padding: 8px 0;
-  color: #302b28;
+  color: var(--text-warm);
   font-size: 14px;
   border-bottom: 1px solid #eee4d8;
   transition: transform 140ms var(--ease-out);
@@ -458,7 +458,7 @@
   margin: 0;
   border-radius: 999px;
   background: var(--action-primary);
-  color: #fffdf9;
+  color: var(--surface-paper);
   font-size: 12px;
   font-weight: 700;
   animation: pop-in 360ms var(--ease-out) both;
@@ -484,14 +484,14 @@
   height: 100%;
   border: 0;
   background: transparent;
-  color: #fffdf9;
+  color: var(--surface-paper);
   font-size: 13px;
   font-weight: 700;
   text-decoration: none;
 }
 .swipe-reveal-front {
   position: relative;
-  background: var(--cream, #faf7f2);
+  background: var(--cream, var(--canvas-warm));
   touch-action: pan-y;
   transition: transform 260ms var(--ease-out);
 }
@@ -509,7 +509,7 @@
 }
 .messaging-page .message-send:not(:disabled) {
   background: var(--action-primary);
-  color: #fffdf9;
+  color: var(--surface-paper);
   opacity: 1;
 }
 .chat-options[open] > .chat-options-menu {
@@ -528,7 +528,7 @@
   border: 0;
   border-radius: 12px;
   background: transparent;
-  color: #302b28;
+  color: var(--text-warm);
   font-size: 14px;
   font-weight: 600;
   text-decoration: none;

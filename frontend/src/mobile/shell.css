@@ -124,7 +124,7 @@ main.auth-main {
 .app-navigation > a.active,
 .app-navigation .sub > a.active {
   background: #3d3833;
-  color: #fffdf9;
+  color: var(--surface-paper);
 }
 .app-navigation > a:first-child {
   margin: 0 0 24px;
@@ -181,7 +181,7 @@ main.auth-main {
     z-index: 40;
     display: grid;
     grid-template-columns: repeat(5, minmax(0, 1fr));
-    background: #fffdf9;
+    background: var(--surface-paper);
     border-right: 0;
     border-top: 1px solid var(--line);
     gap: 4px;

@@ -18,4 +18,5 @@ export { FilterPanel, ConfirmationDialog, PhotoViewer } from './patterns/Overlay
 export { AvatarGroup, EventRow, PersonRow } from './patterns/Rows'
 export { ProfileCard } from './patterns/ProfileCard'
 export { Page, PageHeader, Section, BottomNavigation } from './layouts/Page'
-export { toast } from './components/feedback'
+export { toast, prefersReducedMotion } from './components/feedback'
+export { ModalLayerContext, useModalLayer } from './components/modal-layer'

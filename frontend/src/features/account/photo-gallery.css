@@ -27,7 +27,7 @@
   padding: 3px 6px;
   border-radius: 6px;
   background: #302b28e8;
-  color: #fffdf9;
+  color: var(--surface-paper);
   font-size: 11px;
   font-weight: 600;
   pointer-events: none;
@@ -190,7 +190,7 @@ button.gallery-thumbnail:focus-visible {
 .photo-caption {
   position: absolute; left: 14px; right: 64px; top: 14px; z-index: 2; width: fit-content; max-width: calc(100% - 78px);
   margin: 0; padding: 7px 12px; border-radius: 12px;
-  background: #fffdf9e6; color: #302b28; font-size: 13px; font-weight: 600; line-height: 1.35;
+  background: #fffdf9e6; color: var(--text-warm); font-size: 13px; font-weight: 600; line-height: 1.35;
   box-shadow: 0 4px 14px #30251f26; overflow-wrap: anywhere;
   animation: rise-in 260ms var(--ease-out);
   display: -webkit-box;
