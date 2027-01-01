@@ -1,0 +1,33 @@
+name: Reconcile static previews
+on:
+  workflow_run:
+    workflows: [Static review]
+    types: [completed]
+  schedule:
+    - cron: '23 */6 * * *'
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: read
+  pull-requests: read
+concurrency:
+  group: publish-static-previews
+  cancel-in-progress: false
+jobs:
+  reconcile:
+    if: github.repository == 'pebble-garden/pebble' && vars.PREVIEW_PREFIX != ''
+    runs-on: ubuntu-24.04
+    environment: static-previews
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.repository.default_branch }}
+          sparse-checkout: deploy/review
+      - run: python3 -B deploy/review/publish.py
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          PREVIEW_PREFIX: ${{ vars.PREVIEW_PREFIX }}
+          PREVIEW_TEAM: ${{ vars.PREVIEW_TEAM }}
