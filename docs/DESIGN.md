@@ -9,9 +9,52 @@ near-black text and icons (`#19191B`), and DM Sans throughout. Reserve crimson
 
 [Preview the colors](../frontend/tests/design/snapshots/colors.png) or
 [see the actions in context](../frontend/tests/design/snapshots/actions.png).
-Run `pnpm storybook` to try the controls. Dark mode and the type scale are
-still under discussion. The styles below describe the shipping app until
-the new direction rolls out.
+Run `pnpm storybook` to try the controls. The type scale is still under
+discussion. The styles below describe the shipping app until the new direction
+rolls out.
+
+### Launch decisions (December 31, 2026)
+
+These apply to the redesigned mobile app. Where they differ from a proposal or
+from the shipping app described below, follow these. The [clickable prototype](../prototypes/pebble.html)
+shows them with sample data.
+
+| Area | Decision |
+| --- | --- |
+| Appearance | Launch in light only. Graphite is a later option, so do not add an appearance setting yet. |
+| Audience | Pebble is for Stony Brook students only. New accounts need an `@stonybrook.edu` email. |
+| Location | Leave location out. Do not show distance, a search area, a map or a location setting, and do not ask for device location. Setup is a profile photo and one picture of something the person loves. Friends preferences are age and friendship goal. Age is one slider with two handles from 18 to 40+, with the chosen range shown beside the label; 40+ means no upper limit. The handles stay at least two years apart. Goals are All, New friends, Study buddies and Activity partners, in an even 2×2 grid, each with an icon above its name. People can pick more than one. All stands alone: picking it clears the others, picking another clears it, and choosing all three, or none, switches back to All. Hometown is an optional profile detail and does not affect who people see. Events show a campus place. When Discover runs out, say “You’ve seen everyone for now” and link to Friends preferences and campus events; this replaces the “No profiles nearby” copy proposed below. |
+| Dating | Leave Dating out for now. Discover shows Friends only, with no mode switch. Leave Dating out of setup, profile editing, preferences and Settings too. This is a design change: it does not call for deleting saved Dating data or services. |
+| Garden | On hold. Leave out the Garden tab, building, items, Random Pebbles and check-ins, the Garden item on profiles, and the island artwork on sign-in. This is a design change: it does not call for deleting saved Garden data, balances or artwork. [The prototype with the Garden](../prototypes/pebble-with-garden.html) is kept for reference. |
+| Pebbles | People earn Pebbles from interactions, and will spend them on boosts in the app. What boosts do is undecided, so show “Boosts are on the way” and no prices. Show the balance on Profile; tapping it opens a Pebbles page with the balance, boosts, how to earn and recent rewards. Each reward counts once per friend, so sending more requests or messages earns nothing extra. Proposed rewards, with placeholder amounts: a friend request is accepted (20), you have both written (30), they reply to an event you share (20), you chat again in a later week (20). Add each reward automatically and show it in the confirmation message. |
+| Navigation | Use four tabs, in this order: Events, Discover, Messages and Profile. Discover keeps the compass icon. It shows no page title while a person is on screen; keep “Friends” as the heading for screen readers, and show it, with the Activity bell, on empty and paused screens. The bottom tabs are icons only, with no visible words; each keeps an accessible name, and Messages includes its unread count. The selected tab’s icon turns crimson; do not add a background or change the icon’s weight. This replaces the labels proposed below. |
+| System bars | Keep every control and heading clear of the phone’s own bars: the status bar and Dynamic Island or camera hole at the top, and the home indicator or Android navigation buttons at the bottom. Backgrounds and photos run behind them. Use dark bar icons on light screens and light icons over a full-screen photo. Android’s back button closes an open sheet or photo first, then goes up a level, then returns to Discover. |
+| Menus and pop-ups | Do not open menus from the bottom of the screen unless it is necessary. Put each one where it belongs instead. **Short menus and filters** (block or report, chat options, event filters, Friends preferences) open next to the button that was tapped: below it, or above it when there is no room. Preference and filter boxes share one style: a title with a single “Done” at the top right, 24px outer corners, and controls in soft gray blocks with 12px corners that all line up. Use a pale crimson block with a crimson outline for the selected choice. Choices apply at once, so do not add an X or a large button at the bottom. **Confirmations and short notices** (block, remove, discard, delete account) open in the center, with the safe choice focused. **Longer forms and lists** (report, change email or password, add a prompt or event, setup) fill the screen. Nothing opens from the bottom today. Before adding a bottom sheet, say why none of these three work. This replaces the bottom-sheet guidance for the shipping app below. |
+| Refreshing | Pull down at the top of Events or Activity to refresh. Do not show a refresh button. An arrow turns crimson when letting go will refresh, then spins while it loads. Give keyboards and screen readers a “Refresh” button that is hidden until focused. |
+| Keyboard | Keep the focused text box, and the button that sends it, above the phone’s keyboard. Hide the bottom tabs while typing. In a friend request, scroll the card up to make room; do not resize it. Use the number pad for birthdays and the email layout for email. Android’s back button closes the keyboard first. The prototype draws Apple and Samsung keyboards to show this; the app uses the phone’s own. |
+| Wordmark | Keep it forest green, with the leaf and dot in their own colors. Show it on a light background. |
+| Discover profile | Lead with the person, not their looks. The person’s name is the top of the page: name and age, major and class year on one line below, then the preferences button and a 64px photo bubble on the right. This header stays put while the page scrolls. Their cards come next and take the freed space, down to the floating action buttons. “About” starts below them. Below come About and an outlined card for work, hometown and languages. Do not show interests or shared free time. This replaces the 4:5 portrait proposed below. Preview on Profile uses the same layout. |
+| Cards | Cards replace interests. Picture captions, prompt answers and event details all sit at the bottom left of the card; prompt answers use 34px text, 23px over 70 characters and 18px over 110, so the whole answer stays readable above the keyboard. People add up to 8, in any mix and order: pictures they upload with an optional caption of up to 80 characters, prompts they answer, and events they want to go to. Show one large card at a time at the full content width, in a row that swipes sideways. Do not let the next card show at the edge; the dots below say how many there are. A three-dot button at the card’s top right opens Block or report; it stays in place as the cards swipe. Size the card to fit between the name and the action buttons. Tapping a picture expands it to fill the screen; tapping an event opens it, and Back returns to the same card. Everyone needs at least one card. People edit them in Profile under “Your cards”, and can add an event from its page with “Want to go”. |
+| Discover photo | Show the one profile photo in a small circle at the top right. Tapping it expands the same picture smoothly to fill the screen, and closing shrinks it back. Keep the skip, undo and add-friend buttons on top of an expanded photo or card picture, in the same place as on the page. Skipping or sending a request slides the photo away to the next person. From a card picture, the request quotes that picture. Show no buttons on the person’s own photos in Preview. With reduced motion, open and close without the animation. Without a photo, show an initial that does not open. |
+| Discover actions | Use two icon buttons with accessible names: an X to skip on the left and a crimson add-friend button on the right. Center them as a pair, 24px apart, floating above the tabs with no bar or line behind them; the page fades out underneath. After a skip, Undo appears to the left of the pair, which does not move. Do not use the words “Pass” and “Connect”. |
+| Friend requests | A screen of its own, with the person’s name at the top. Show the card being answered at the same size as on Discover; never shrink, crop or stretch it. Below it put a small outlined comment box, one line that grows to about four, then two pills: a narrow gray X to cancel and a wide crimson “Send request”. As the keyboard opens, scroll the card up just enough to keep the comment box and pills above it; people can scroll back to see the rest. The add-friend button shows a compact row with the person’s photo, name, major and year instead of a card. The message is optional and is sent with the request. Once accepted, it is the first message in the conversation, with what it replied to above it. |
+
+### Proposals for review
+
+Use the Storybook toolbar to compare Light with [Graphite](../frontend/tests/design/snapshots/graphite.png)
+and Rounded with Refined. Change one setting at a time. These are independent
+experiments, and neither changes the installed app.
+
+| Area | Proposed direction | Review question |
+| --- | --- | --- |
+| Contrast | Graphite canvas, raised gray surfaces, white text on solid crimson. Use brighter crimson for selected labels and keyboard focus. | Can you identify the selected interest and focus ring at a glance? |
+| Type | Refined uses 30px/700 titles, 20px/600 headings and 16px body text. | Does a long profile name wrap cleanly on a small phone? |
+| Spacing | Start with 16px page gutters, 8px between related controls and 24px between sections. Keep 44px minimum touch targets. | Are primary actions easy to reach on a 320px screen? |
+| Shape and depth | Try 8px corners on controls, 12px on cards and 16px on sheets. Keep avatars circular. Use outlines on cards and shadows on overlays. | Can you distinguish a floating panel from a card? |
+| Photos | Try a 4:5 inset portrait. Place the name over a bottom gradient and keep details below. | Is the name readable against both light and dark photos? |
+| Navigation | Keep the five destinations and their labels. Pair the selected icon with a tinted background and stronger label weight. | Is the selected tab clear without relying on color? |
+| Brand and Garden | Preserve wordmark proportions and original Garden pixels. Apply the palette to surrounding controls. | Does the artwork remain legible on graphite? |
+| Copy | Use sentence case and name the action. For an empty result try “No profiles nearby” with “Change search area”. | Does the message explain what someone can do next? |
 
 ## Current frontend (prototype integration, October 30, 2026)
 
@@ -139,8 +182,8 @@ lift or slide in and reverse on close. Tabs cross-fade; deeper screens slide in
 from the right and back from the left. Pressed controls scale slightly. New
 messages, newly placed Garden items, earned Pebbles and completed steps get a
 short entrance. Discover decisions use the Pass and Connect buttons; the card
-leaves in that direction. Swiping a Discover card only moves between its photos. Lists support pull-to-refresh on touch while
-keeping a visible Refresh control. Confirmations use a brief toast; errors that
+leaves in that direction. Swiping a Discover card only moves between its photos. Events and Activity refresh by
+pulling down, with no visible Refresh button. Confirmations use a brief toast; errors that
 need a decision stay inline. Native builds add light haptics to key actions.
 Conversations hide the bottom navigation. Text is at least 12px, except 11px
 bottom-tab labels so they still fit at doubled system text. Settings

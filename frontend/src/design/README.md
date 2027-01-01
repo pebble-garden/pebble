@@ -38,6 +38,14 @@ family. Sizes, weights and the Pebble wordmark remain unchanged.
 Compare [actions across features](http://127.0.0.1:6006/?path=/story/patterns-color-in-use--shared-actions)
 and [status examples](http://127.0.0.1:6006/?path=/story/patterns-color-in-use--feedback).
 
+### Compare proposed styles
+
+Use the appearance and shape menus in the Storybook toolbar. Light and Rounded
+are the defaults. [Try Graphite with Refined](http://127.0.0.1:6006/?path=/story/patterns-color-in-use--shared-actions&globals=appearance:graphite;shape:refined)
+to review the darker surfaces, sharper corners and larger body text.
+See [review questions](../../../docs/DESIGN.md#proposals-for-review) for the
+remaining decisions. Keep these experiments inside the catalog.
+
 ## Find the right file
 
 | Change | Where |

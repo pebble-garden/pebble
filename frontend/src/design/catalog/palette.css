@@ -88,3 +88,48 @@
 :root .toast { box-shadow: var(--shadow-float); }
 :root .modal-ghost-backdrop { background: var(--backdrop); }
 :root .toast:not(.is-error) { background: var(--success); color: var(--on-action); }
+
+/* Alternate roles stay inside the preview iframe. */
+:root { --accent-text: var(--action-primary); }
+:root[data-appearance="graphite"] {
+  color-scheme: dark;
+  --background: #101012;
+  --surface: #19191B;
+  --surface-soft: #232326;
+  --text-primary: #F5F5F7;
+  --text-secondary: #B4B4BA;
+  --text-meta: #9999A2;
+  --text-disabled: #81818A;
+  --border: #3A3A40;
+  --divider: #2C2C30;
+  --action-primary: #B41424;
+  --action-pressed: #CC2033;
+  --on-action: #FFFFFF;
+  --accent-text: #FF707A;
+  --action-focus: var(--accent-text);
+  --action-soft: #35171C;
+  --highlight: #472026;
+  --text-error: #FFA1A9;
+  --success: #75D8A3;
+  --warning: #F4C66D;
+  --info: #8BCAFF;
+  --backdrop: rgb(0 0 0 / 62%);
+  --shadow-float: 0 6px 20px rgb(0 0 0 / 45%);
+}
+:root[data-appearance="graphite"] :is(button, a):focus-visible { outline-color: var(--action-focus); }
+:root[data-appearance="graphite"] #root .chip.selected {
+  color: var(--accent-text);
+  border-color: var(--accent-text);
+}
+:root[data-appearance="graphite"] #root :is(input:not([type=checkbox]), select, textarea) {
+  background-color: #202023;
+  color: var(--text-primary);
+}
+:root[data-appearance="graphite"] .toast:not(.is-error) { color: var(--background); }
+:root[data-appearance="graphite"] .toast.is-error { color: var(--on-action); }
+:root[data-appearance="graphite"] .settings-switch input[role="switch"]:checked {
+  background: var(--accent-text);
+}
+:root[data-appearance="graphite"] .settings-switch input[role="switch"]:focus-visible {
+  outline-color: var(--action-focus);
+}

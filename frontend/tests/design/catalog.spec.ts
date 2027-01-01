@@ -50,7 +50,7 @@ test('a sheet returns keyboard focus on dismissal', async ({ page }) => {
 test('desktop visual reference for Storybook palette roles', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 })
   await story(page, 'foundations-pebble--colors')
-  await expect(page.getByText('#990000', { exact: true })).toBeVisible()
+  await expect(page.getByTitle('--action-primary').getByText('#990000')).toBeVisible()
   await expect(page.locator('main')).toHaveScreenshot('colors.png')
 })
 
@@ -78,6 +78,16 @@ test('active controls have at least 3:1 edge contrast and live text at least 4.5
   await page.keyboard.press('Tab')
   await expect(name).toBeFocused()
   await expect(name).toHaveCSS('outline-color', 'rgb(153, 0, 0)')
+  await checkContrast(page)
+})
+
+test('graphite profile controls retain contrast', async ({ page }) => {
+  await story(page, 'components-controls--profile&globals=appearance:graphite')
+  await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(16, 16, 18)')
+  await checkContrast(page)
+})
+
+async function checkContrast(page: Page) {
   const ratios = await page.evaluate(() => {
     function luminance(css: string) {
       const [red, green, blue] = (css.match(/\d+/g) ?? []).map(channel => {
@@ -108,7 +118,7 @@ test('active controls have at least 3:1 edge contrast and live text at least 4.5
     expect(text).toBeGreaterThanOrEqual(4.5)
     if (edge !== null) expect(edge).toBeGreaterThanOrEqual(3)
   }
-})
+}
 
 test('the catalog uses bundled DM Sans Variable at the original sizes and weights', async ({ page }) => {
   await story(page, 'foundations-pebble--typography')
@@ -130,4 +140,15 @@ test('the catalog uses bundled DM Sans Variable at the original sizes and weight
   const loaded = await page.evaluate(() => Array.from(document.fonts).filter(face => face.status === 'loaded').map(face => face.family))
   expect(loaded).toContain('DM Sans Variable')
   expect(loaded).not.toContain('Manrope Variable')
+})
+
+test('graphite and refined proposals work together on a compact screen', async ({ page }) => {
+  await story(page, 'patterns-color-in-use--shared-actions&globals=appearance:graphite;shape:refined')
+  const action = page.getByRole('button', { name: 'Send request' })
+  await expect(action).toHaveCSS('background-color', 'rgb(180, 20, 36)')
+  await expect(action).toHaveCSS('color', 'rgb(255, 255, 255)')
+  await expect(action).toHaveCSS('border-radius', '8px')
+  await expect(page.getByRole('button', { name: 'Friends' })).toHaveCSS('color', 'rgb(255, 112, 122)')
+  await page.getByRole('button', { name: 'Events' }).click()
+  await expect(page.locator('main')).toHaveScreenshot('graphite.png')
 })

@@ -6,7 +6,7 @@ type Story = StoryObj
 
 const groups = [
   { title: 'Surfaces', roles: [
-    ['Canvas and cards', 'background'], ['Quiet fill', 'surface-soft'],
+    ['Canvas', 'background'], ['Cards', 'surface'], ['Quiet fill', 'surface-soft'],
     ['Decorative outline', 'border'], ['Divider', 'divider'],
   ] },
   { title: 'Text and icons', roles: [
@@ -14,7 +14,7 @@ const groups = [
     ['Metadata', 'text-meta'], ['Disabled', 'text-disabled'],
   ] },
   { title: 'Actions', roles: [
-    ['Primary action', 'action-primary'], ['Hover and press', 'action-pressed'],
+    ['Primary action', 'action-primary'], ['Accent text', 'accent-text'], ['Hover and press', 'action-pressed'],
     ['Selected', 'action-soft'], ['Highlight', 'highlight'],
   ] },
   { title: 'Feedback', roles: [
