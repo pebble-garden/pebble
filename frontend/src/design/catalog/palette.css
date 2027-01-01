@@ -1,96 +1,4 @@
-/* Storybook experiment. Imported only by .storybook/preview.tsx. */
-:root {
-  --background: #FFFFFF;
-  --surface: var(--background);
-  --surface-soft: #F0F0F2;
-  --text-primary: #19191B;
-  --text-secondary: #4B4B50;
-  --text-meta: #66666C;
-  --text-disabled: #8A8A90;
-  --border: #D0D0D5;
-  --divider: #E6E6E9;
-  --control-border: var(--text-meta);
-
-  --action-primary: #990000;
-  --action-pressed: #6B000D;
-  --action-soft: #FCEEEE;
-  --highlight: #F7DADA;
-  --on-action: var(--surface);
-  --action-focus: var(--action-primary);
-  --events: var(--action-primary);
-  --events-soft: var(--action-soft);
-  --dating: var(--action-primary);
-
-  --action-destructive: #C62828;
-  --text-error: var(--action-destructive);
-  --success: #237A4B;
-  --warning: #925600;
-  --info: #285E87;
-
-  --exception-blue: #DBE9EF;
-  --exception-ink: #1A0D0F;
-
-  --paper: var(--surface);
-  --line: var(--divider);
-  --muted: var(--text-meta);
-  --switch-track: var(--control-border);
-  --shadow-card: 0 0 0 1px var(--border);
-  --shadow-action: none;
-  --shadow-float: 0 6px 20px rgb(25 25 27 / 12%);
-  --shadow-switch: none;
-  --shadow-thumb: 0 1px 4px rgb(25 25 27 / 12%);
-  --shadow-sheet: 0 -8px 32px rgb(25 25 27 / 12%);
-  --backdrop: rgb(25 25 27 / 42%);
-}
-
-/* Use a stronger edge where identifying an interactive control depends on it. */
-:root #root :is(.btn.light, .chip, input:not([type=checkbox], [aria-invalid=true]), select, textarea) {
-  border-color: var(--control-border);
-}
-:root #root :is(input, select, textarea):focus-visible {
-  outline: 2px solid var(--action-focus);
-  outline-offset: 2px;
-}
-:root #root input[aria-invalid=true] { border-color: var(--text-error); }
-:root #root select:not([multiple]) {
-  appearance: auto;
-  background-image: none !important;
-  padding-right: var(--space-3) !important;
-}
-
-:root #root .chip.selected {
-  color: var(--action-primary);
-  border-color: var(--action-primary);
-  background: var(--action-soft);
-}
-:root #root .chip.selected:is(:hover, :active) { background: var(--highlight); }
-:root #root .btn:not(.light, .ghost, .btn-destructive, :disabled):is(:hover, :active) {
-  background: var(--action-pressed);
-}
-:root #root .btn.ghost { color: var(--text-primary); }
-:root #root .btn.ghost:is(:hover, :active):enabled { background: var(--surface-soft); }
-:root #root .btn.btn-destructive:is(:hover, :active):enabled { background: var(--action-pressed); }
-:root #root .btn:disabled {
-  background: var(--surface-soft);
-  color: var(--text-disabled);
-  opacity: 1;
-}
-:root #root .btn[aria-busy=true] { color: var(--text-secondary); }
-
-:root .initial-avatar,
-:root .empty-state-icon,
-:root .skeleton-card { background: var(--surface-soft); color: var(--text-primary); }
-:root .empty-state-title { color: var(--text-primary); }
-:root .empty-state-text { color: var(--text-secondary); }
-:root :is(.skeleton-shape, .skeleton-island, .media-pending, .photo-pending) { background-color: var(--divider); }
-:root .sheet-handle > span { background: var(--control-border); }
-:root dialog.account-modal:not(.is-sheet),
-:root .toast { box-shadow: var(--shadow-float); }
-:root .modal-ghost-backdrop { background: var(--backdrop); }
-:root .toast:not(.is-error) { background: var(--success); color: var(--on-action); }
-
 /* Alternate roles stay inside the preview iframe. */
-:root { --accent-text: var(--action-primary); }
 :root[data-appearance="graphite"] {
   color-scheme: dark;
   --background: #101012;
@@ -121,7 +29,7 @@
   color: var(--accent-text);
   border-color: var(--accent-text);
 }
-:root[data-appearance="graphite"] #root :is(input:not([type=checkbox]), select, textarea) {
+:root[data-appearance="graphite"] #root :is(input:not([type=checkbox], [type=radio], [type=range]), select, textarea) {
   background-color: #202023;
   color: var(--text-primary);
 }

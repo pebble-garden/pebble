@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { ModalLayerContext } from './modal-layer'
 import { Icon } from '../icons/Icon'
-import { prefersReducedMotion } from '../../ui/feedback'
+import { prefersReducedMotion } from './feedback'
 
 export function Modal({
   title,
@@ -9,14 +9,16 @@ export function Modal({
   close,
   className = '',
   variant = 'full',
+  anchor,
   backLabel,
 }: {
   title: string;
   children: ReactNode;
   close: () => void;
   className?: string;
-  // Short tasks open as content-sized bottom sheets on phones.
-  variant?: 'full' | 'sheet';
+  // Sheet is retained for the existing mobile shell.
+  variant?: 'full' | 'sheet' | 'confirm' | 'photo';
+  anchor?: HTMLElement;
   // A deeper screen shows a labelled Back arrow instead of the × close.
   backLabel?: string;
 }) {
@@ -63,10 +65,40 @@ export function Modal({
       opener?.focus();
     };
   }, []);
+  useEffect(() => {
+    if (!anchor) return
+    const element = dialog.current!
+    const place = () => {
+      const rect = anchor.getBoundingClientRect()
+      const gap = 8
+      const above = rect.top - 2 * gap
+      const below = window.innerHeight - rect.bottom - 2 * gap
+      const down = below >= Math.min(element.scrollHeight, 280) || below >= above
+      const left = Math.max(gap, Math.min(rect.right - element.offsetWidth, window.innerWidth - element.offsetWidth - gap))
+      Object.assign(element.style, {
+        left: left + 'px',
+        top: down ? rect.bottom + gap + 'px' : 'auto',
+        bottom: down ? 'auto' : window.innerHeight - rect.top + gap + 'px',
+        maxHeight: Math.max(gap, down ? below : above) + 'px',
+      })
+    }
+    place()
+    const observer = new ResizeObserver(place)
+    observer.observe(element)
+    observer.observe(anchor)
+    window.addEventListener('resize', place)
+    window.addEventListener('scroll', place, true)
+    return () => {
+      observer.disconnect()
+      window.removeEventListener('resize', place)
+      window.removeEventListener('scroll', place, true)
+    }
+  }, [anchor])
   return (
     <dialog
       ref={dialog}
       className={`account-modal ${variant === 'sheet' ? 'is-sheet' : ''} ${className} ${layerBack ? 'has-modal-layer' : ''}`}
+      data-mode={anchor ? 'popover' : variant}
       aria-labelledby={titleId}
       onKeyDown={(event) => {
         if (event.key !== 'Tab' || (event.target as Element).closest('dialog') !== event.currentTarget) return;
@@ -86,7 +118,10 @@ export function Modal({
         goBack();
       }}
       onClick={(event) => {
-        if (event.target === dialog.current) goBack();
+        if (event.target !== dialog.current) return;
+        const rect = event.currentTarget.getBoundingClientRect()
+        if (event.clientX < rect.left || event.clientX > rect.right ||
+            event.clientY < rect.top || event.clientY > rect.bottom) goBack()
       }}
     >
       {variant === 'sheet' && !layerBack && <div
@@ -115,7 +150,7 @@ export function Modal({
       <header className={`row ${backLabel ? 'modal-back-header' : 'between'}`} hidden={!!layerBack}>
         {backLabel && <button className="round modal-back" onClick={requestClose} aria-label={backLabel}><Icon name="Back" /></button>}
         <h2 id={titleId}>{title}</h2>
-        {!backLabel && <button className="round" onClick={requestClose} aria-label="Close">
+        {!backLabel && variant !== 'confirm' && <button className="round" onClick={requestClose} aria-label="Close">
           ×
         </button>}
       </header>

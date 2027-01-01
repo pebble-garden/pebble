@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import type { Meta, StoryObj } from '@storybook/react-vite'
-import { Avatar, Button, Card, Chip, Input, Modal, Stack, Toaster, Toggle } from '..'
-import { toast } from '../../ui/feedback'
+import { Avatar, Button, Card, Chip, Input, Modal, Stack, toast, Toaster, Toggle } from '..'
 
 export default { title: 'Components/Controls' } satisfies Meta
 type Story = StoryObj
@@ -63,7 +62,7 @@ function DialogExample({ variant }: { variant: 'sheet' | 'full' }) {
 }
 
 export const Dialog: Story = { render: () => <DialogExample variant="full" /> }
-export const BottomSheet: Story = { render: () => <DialogExample variant="sheet" /> }
+export const BottomSheet: Story = { name: 'Bottom sheet (legacy)', render: () => <DialogExample variant="sheet" /> }
 export const Toast: Story = {
   render: () => <><Toaster /><Button onClick={() => toast('Changes saved')}>Show confirmation</Button></>,
 }

@@ -1,9 +1,6 @@
 import type { Preview } from '@storybook/react-vite'
 import { MemoryRouter } from 'react-router'
-import '../src/design/styles/base.css'
-import '../src/design/styles/dialog.css'
-import '@fontsource-variable/dm-sans'
-import '../src/design/styles/mobile.css'
+import '@pebble/ui/launch.css'
 import '../src/design/catalog/palette.css'
 import '../src/design/catalog/catalog.css'
 
@@ -27,15 +24,15 @@ const preview: Preview = {
   },
   parameters: {
     layout: 'fullscreen',
-    options: { storySort: { order: ['Foundations', 'Components', 'Patterns'] } },
+    options: { storySort: { order: ['Foundations', 'Components', 'Patterns', 'Screens'] } },
   },
   decorators: [
-    (Story, { globals }) => {
+    (Story, { globals, parameters }) => {
       // Set tokens before the swatch story reads computed values.
       document.documentElement.dataset.appearance = globals.appearance
       document.documentElement.dataset.shape = globals.shape
       return (
-        <MemoryRouter>
+        <MemoryRouter key={parameters.startPath} initialEntries={[parameters.startPath ?? '/']}>
           <div id="root">
             <main className="catalog"><Story /></main>
           </div>

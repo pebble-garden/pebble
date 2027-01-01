@@ -2,6 +2,8 @@ import type { ReactNode } from 'react'
 
 export function Icon({ name }: { name: string }) {
   const paths: Record<string, ReactNode> = {
+    Search: <><circle cx="11" cy="11" r="7" /><path d="m16 16 4 4" /></>,
+    Share: <path d="M21 3 10.5 13.5M21 3l-6.5 18-4-7.5L3 9.5 21 3Z" />,
     Star: <path d="m12 3.5 2.6 5.3 5.9.9-4.3 4.1 1 5.8-5.2-2.7-5.2 2.7 1-5.8-4.3-4.1 5.9-.9Z" />,
     ChevronUp: <path d="m6 15 6-6 6 6" />,
     ChevronDown: <path d="m6 9 6 6 6-6" />,

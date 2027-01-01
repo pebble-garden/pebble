@@ -15,6 +15,7 @@ import { useCachedLoad } from "../../data/useCachedLoad";
 import {
   ActionButton,
   Button,
+  Dropdown,
   MediaImage,
   PageSkeleton,
   Brand,
@@ -22,7 +23,7 @@ import {
   Icon,
   Modal,
   ResourceState,
-} from "../../design";
+} from "@pebble/ui";
 
 export function Events({ publicView = false }: { publicView?: boolean }) {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -79,11 +80,10 @@ export function Events({ publicView = false }: { publicView?: boolean }) {
       {publicView && <p className="mini muted">Explore events. Get Pebble to find people to go with.</p>}
       {category && <p id="event-filter-summary" className="event-filter-summary">Category: {categoryLabel(category)}</p>}
       {filtersOpen && <Modal variant="sheet" title="Filter events" close={() => setFiltersOpen(false)}>
-        <label htmlFor="event-category-filter">Category</label>
-        <select id="event-category-filter" value={category} onChange={event => selectCategory(event.target.value)}>
+        <Dropdown label="Category" id="event-category-filter" value={category} onChange={event => selectCategory(event.target.value)}>
           <option value="">All events</option>
           {categories.map(item => <option key={item} value={item}>{categoryLabel(item)}</option>)}
-        </select>
+        </Dropdown>
         <div className="event-filter-actions">
           <ActionButton secondary disabled={!category} onClick={() => selectCategory('')}>Reset filters</ActionButton>
         </div>

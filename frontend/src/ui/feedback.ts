@@ -1,10 +1,9 @@
 import { useEffect } from 'react'
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics'
 import { isNative } from '../platform/native'
+import { prefersReducedMotion } from '../design/components/feedback'
 
-export function prefersReducedMotion() {
-  return typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true
-}
+export { prefersReducedMotion, toast } from '../design/components/feedback'
 
 type HapticKind = 'light' | 'medium' | 'success' | 'warning'
 
@@ -15,15 +14,6 @@ export function haptic(kind: HapticKind = 'light') {
     ? Haptics.notification({ type: kind === 'success' ? NotificationType.Success : NotificationType.Warning })
     : Haptics.impact({ style: kind === 'medium' ? ImpactStyle.Medium : ImpactStyle.Light })
   void run.catch(() => undefined)
-}
-
-export type Toast = { id: number; message: string; tone: 'default' | 'error' }
-export const toastEvent = 'pebble:toast'
-let nextToast = 1
-
-// Confirms a completed action only. Errors that need a decision stay inline.
-export function toast(message: string, tone: Toast['tone'] = 'default') {
-  window.dispatchEvent(new CustomEvent<Toast>(toastEvent, { detail: { id: nextToast++, message, tone } }))
 }
 
 // A short horizontal shake draws the eye to a failed submit without moving focus.

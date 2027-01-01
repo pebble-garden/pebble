@@ -16,6 +16,10 @@
   --taupe: #6f645b;
 
   --action-primary: var(--terracotta);
+  --accent-text: var(--action-primary);
+  --divider: var(--border);
+  --text-meta: var(--text-secondary);
+  --control-border: var(--text-secondary);
   --action-pressed: var(--terracotta-deep);
   --action-soft: var(--terracotta-pale);
   --action-destructive: var(--brick);

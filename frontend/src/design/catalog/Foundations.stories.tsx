@@ -105,7 +105,7 @@ export const Icons: Story = {
     <Stack gap="xl">
       <h2>Icons</h2>
       <div className="catalog-icon">
-        {['Garden', 'Events', 'Discover', 'Messages', 'Profile', 'Friends', 'Dating', 'Activity', 'Settings', 'Bell', 'Clock', 'Location', 'Filter', 'Check', 'AddFriend', 'Edit', 'Back', 'More', 'Send', 'Star'].map(name => (
+        {['Garden', 'Events', 'Discover', 'Messages', 'Profile', 'Friends', 'Dating', 'Activity', 'Settings', 'Search', 'Share', 'Bell', 'Clock', 'Location', 'Filter', 'Check', 'AddFriend', 'Edit', 'Back', 'More', 'Send', 'Star'].map(name => (
           <div key={name}><Icon name={name} /><code>{name}</code></div>
         ))}
       </div>

@@ -15,7 +15,7 @@ import {
   signUp,
 } from "./auth-client";
 import { useAction } from "../ui/hooks";
-import { ErrorMessage } from "../design";
+import { ErrorMessage } from "@pebble/ui";
 import { BusyLabel } from "../ui/FeedbackUi";
 import { useShakeOnError } from "../ui/feedback";
 

@@ -30,7 +30,7 @@ import {
   ErrorMessage,
   ResourceState,
   Modal,
-} from "../../design";
+} from "@pebble/ui";
 import { useCurrent } from "../../auth/current";
 import { ProfileSettings, ProfileSettingsLinks } from './Settings';
 import { settingsCategories } from './settings-navigation';

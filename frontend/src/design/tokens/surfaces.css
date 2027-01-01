@@ -1,4 +1,7 @@
 :root {
+  --radius-control: 8px;
+  --radius-card: 12px;
+  --radius-panel: 24px;
   --radius-md: 16px;
   --radius-lg: 22px;
   --radius-sheet: 28px;

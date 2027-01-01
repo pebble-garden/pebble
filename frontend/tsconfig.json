@@ -1,5 +1,9 @@
 {
   "compilerOptions": {
+    "paths": {
+      "@pebble/ui": ["./src/design/index.ts"],
+      "@pebble/ui/launch.css": ["./src/design/styles/launch.css"]
+    },
     "target": "ES2022",
     "useDefineForClassFields": true,
     "lib": ["ES2022", "DOM", "DOM.Iterable"],

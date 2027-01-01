@@ -1,1 +1,1 @@
-export { BusyLabel, Toaster } from '../design'
+export { BusyLabel, Toaster } from '@pebble/ui'

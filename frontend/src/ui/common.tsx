@@ -3,7 +3,7 @@ import { Avatar } from '../design/components/Avatar'
 import { usePhotoUrl } from '../features/account/photos-client'
 
 export { Avatar }
-export { ActionButton, Brand, Empty, EmptyState, ErrorMessage, Icon, Modal, ResourceState } from '../design'
+export { ActionButton, Brand, Empty, EmptyState, ErrorMessage, Icon, Modal, ResourceState } from '@pebble/ui'
 
 /** A person's photo by its id, or their initial while they have none the viewer may see. */
 export function PersonPhoto({

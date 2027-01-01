@@ -38,7 +38,7 @@ function FeatureExample() {
   )
 }
 
-export const SharedActions: Story = { render: () => <FeatureExample /> }
+export const SharedActions: Story = { name: 'Shared actions (legacy comparison)', render: () => <FeatureExample /> }
 
 export const Feedback: Story = {
   render: () => (

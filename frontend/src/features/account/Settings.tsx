@@ -8,7 +8,7 @@ import { validPassword } from "../../auth/credential-policy";
 import { useSettings } from "./useSettings";
 import { PushNotificationsToggle } from "./PushNotificationsToggle";
 import { useAction } from "../../ui/hooks";
-import { Button, ErrorMessage, Icon, Modal, PageSkeleton, ResourceState, Toggle } from "../../design";
+import { Button, ErrorMessage, Icon, Modal, PageSkeleton, ResourceState, Toggle } from "@pebble/ui";
 import { useCurrent } from "../../auth/current";
 import { Blocklist } from "./Safety";
 import { settingsCategories } from './settings-navigation';

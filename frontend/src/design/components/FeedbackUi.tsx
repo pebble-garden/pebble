@@ -1,5 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react'
-import { toastEvent, type Toast } from '../../ui/feedback'
+import { toastEvent, type Toast } from './feedback'
 
 export function Toaster() {
   const [items, setItems] = useState<Toast[]>([])

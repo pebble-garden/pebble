@@ -1,4 +1,4 @@
-# Pebble design system
+# Pebble UI
 
 Use this directory to change shared appearance and behavior. [Product design](../../../docs/DESIGN.md)
 defines the visual rules. [UI plan](../../../docs/UI-PLAN.md) describes the routes and task flows.
@@ -14,22 +14,25 @@ pnpm storybook
 
 Open [the local catalog](http://127.0.0.1:6006/?path=/story/foundations-pebble--colors).
 The examples use local assets and state, so no account, API or database is needed.
-Try changing a button variant in Controls, choosing interests, or dismissing a sheet with Escape.
+Start with the [mobile screen previews](http://127.0.0.1:6006/?path=/story/screens-mobile--events).
+Switch between Events and Food, combine search and filters, and try the four
+destinations. These are isolated examples. See [feature status](../../../docs/product/FEATURE-STATUS.md)
+for the corresponding application work.
 
 ## Storybook color and typography preview
 
-The catalog previews a proposed palette. Its [palette stylesheet](catalog/palette.css)
-loads only in Storybook. Production web and mobile continue to use the product
-tokens below. The [typography preview](http://127.0.0.1:6006/?path=/story/foundations-pebble--typography)
-uses bundled DM Sans Variable for headings, body, labels and controls. The
-[catalog stylesheet](catalog/catalog.css) points the display role at the body
-family. Sizes, weights and the Pebble wordmark remain unchanged.
+The [light launch tokens](tokens/launch.css) supply the approved white and crimson
+palette. [The entry stylesheet](styles/launch.css) includes shared styles, mobile controls
+and bundled DM Sans Variable. Import `@pebble/ui/launch.css` once in a redesigned
+entry with a `#root` mount. It sets document-wide styles. Existing web and mobile
+builds retain their own style entry points. Storybook uses the launch entry and
+adds [experimental Graphite overrides](catalog/palette.css). Keep those overrides
+and sample content out of production.
 
 - Use white for the canvas and cards. Quiet fills separate low-priority controls.
   Use neutral shadows, light dividers and decorative outlines. Inputs and other
   controls need a darker edge when the outline identifies what can be pressed.
-- Reserve crimson for primary actions and focus. Friends, Dating and Events
-  share this treatment. Selected chips use a pale tint with a dark label.
+- Reserve crimson for primary actions and focus. Apply it consistently across destinations. Selected chips use a pale tint with a dark label.
 - Keep destructive actions separate from primary actions. Use status colors
   with text or icons that identify success, warning, information and failure.
 - Keep pale blue and dark ink in the exceptions section. Use gradients only
@@ -65,12 +68,28 @@ Keep screen layouts, feature data and permissions with their owner. Identity loo
 and boot HTML still live in `src/ui/`. Existing `ui/common` imports remain valid.
 The Garden renderer, public landing page and route-specific CSS stay in their existing folders.
 
+## Public API
+
+| Need | Exports | Usage |
+| --- | --- | --- |
+| Actions and identity | `Button`, `IconButton`, `Badge`, `Icon`, `Brand`, `Avatar` | Give icon buttons an accessible label. Use the avatar initial when a photo is missing. |
+| Forms | `Input`, `SearchBar`, `Dropdown`, `Chip`, `Toggle`, `SegmentedControl` | Pass controlled values from the feature. The segmented control is a single-choice radio group. |
+| Ranges | `Slider`, `RangeSlider`, `DatePicker`, `DateSelection` | Supply ordered numeric limits. Dates use local YYYY-MM-DD strings, an empty array, one day or two endpoints. |
+| Overlays | `Popover`, `FilterPanel`, `ConfirmationDialog`, `PhotoViewer`, `Modal` | Pass the triggering element as the anchor. Keep pending filters in the owner until Apply. Confirmations focus Cancel. |
+| People and events | `PersonRow`, `AvatarGroup`, `EventRow`, `ProfileCard` | Supply only permitted identities. Omit people on public pages. Rows become interactive when given `onOpen`. |
+| Structure | `Page`, `PageHeader`, `Section`, `BottomNavigation`, `Card`, `Stack` | Page provides a scrolling region and a navigation slot. Mount links under a React Router provider. |
+| Feedback | `MediaImage`, `PageSkeleton`, `BusyLabel`, `EmptyState`, `ResourceState`, `ErrorMessage`, `toast`, `Toaster` | Mount one toaster. Reserve it for brief confirmations. Keep recovery actions inline. |
+
+`ActionButton` and `Empty` remain available for compatibility. Prefer `Button`
+and `EmptyState` in new work. Use [the public entry](index.ts) through the
+frontend alias. There is no separate package to install.
+
 ## Compose a screen
 
 From a file under `src/features/<area>/`, use the public exports.
 
 ```tsx
-import { Button, Card, Icon, Input, Stack } from '../../design'
+import { Button, Card, Icon, Input, Stack } from '@pebble/ui'
 
 export function NameForm({ saving, save }: { saving: boolean, save: (name: string) => void }) {
   return (
@@ -95,11 +114,12 @@ export function NameForm({ saving, save }: { saving: boolean, save: (name: strin
   `destructive`, and `small`, `medium` or `large`. Supply an accessible label for icon-only actions.
 - Use `Chip selected` for pressable choices and `Toggle` for a boolean switch.
   Pass controlled values and callbacks from the screen.
-- Use `Modal variant="sheet"` for short tasks and the default full dialog for deeper edits.
+- Use anchored menus for short tasks, centered confirmations and full dialogs for deeper edits.
+  The sheet variant remains for legacy screens. The OS owns native sharing.
 - Use `ResourceState` for loading and retry, and `EmptyState` for a successful empty read.
   Keep mutation confirmation, retry safety and error recovery decisions in the feature.
 
-## Change the product look
+## Maintaining the existing app styles
 
 Choose tokens by role. For example, a primary action uses `--action-primary`
 and `--on-action`. Its pressed color is `--action-pressed`. To change the whole
@@ -125,6 +145,6 @@ pnpm test:design
 `pnpm storybook:build` produces `frontend/dist/storybook/` separately from the two product builds.
 `pnpm test:design` builds it and serves it locally for Chromium on port 6016.
 Tests cover every story at 320px, actions and choices, focus return, reduced motion
-contrast, feature action colors and three screenshot baselines. For intentional changes, inspect the diffs and
+contrast, feature action colors and screenshot baselines. For intentional changes, inspect the diffs and
 review the output of `pnpm test:design --update-snapshots` in
 [tests/design/snapshots](../../tests/design/snapshots). The baselines use Linux Chromium.
