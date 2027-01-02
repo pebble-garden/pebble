@@ -72,6 +72,51 @@ describe('GET /api/events', () => {
     expect(titles((await list('?category=Theatre')).body)).toEqual([])
   })
 
+  it('combines public search terms literally across fields and any selected category', async () => {
+    await event({ title: 'Jazz night', category: 'Music', locationName: 'Student Union', description: '100% unplugged' })
+    await event({ title: 'Jazz workshop', category: 'Arts', locationName: 'Union', description: '100 percent unplugged' })
+    await event({ title: 'Jazz games', category: 'Games', locationName: 'Union' })
+    await event({ title: 'Jazz morning', category: 'Music', locationName: 'Library' })
+    await event({ title: 'Cancelled jazz', category: 'Music', locationName: 'Union', status: 'cancelled' })
+
+    const query = '?category=Arts&category=Music&q=Union++JAZZ&includeTotal=true&limit=1'
+    const first = EventsPageSchema.parse((await list(query)).body)
+    expect(first.total).toBe(2)
+    expect(first.categories).toEqual(['Arts', 'Games', 'Music'])
+    expect(first.nextCursor).toBeTruthy()
+    const second = EventsPageSchema.parse((await list(query + '&cursor=' + first.nextCursor)).body)
+    expect(second.total).toBe(2)
+    expect(second.nextCursor).toBeNull()
+    expect([...titles(first), ...titles(second)].sort()).toEqual(['Jazz night', 'Jazz workshop'])
+    expect(titles((await list('?q=music+unplugged+%25')).body)).toEqual(['Jazz night'])
+    expect((await list('?q=_&includeTotal=true')).body).toMatchObject({ items: [], total: 0 })
+    expect((await list('?q=jazz')).body).not.toHaveProperty('total')
+  })
+
+  it('uses campus start dates and day names across the spring clock change', async () => {
+    for (const [title, time] of [
+      ['Saturday', '2099-03-08T04:59:59.999Z'],
+      ['Midnight', '2099-03-08T05:00:00Z'],
+      ['Evening', '2099-03-09T03:59:59.999Z'],
+      ['Next day', '2099-03-09T04:00:00Z'],
+    ] as const) await event({ title, startsAt: new Date(time) })
+    await event({ title: 'Unknown start', startsAt: null, endsAt: inHours(24) })
+    const day = await list('?startDate=2099-03-08&endDate=2099-03-08&includeTotal=true')
+    expect(day.body.total).toBe(2)
+    expect(titles(day.body)).toEqual(['Midnight', 'Evening'])
+    expect(titles((await list('?q=sunday+March')).body)).toEqual(['Midnight', 'Evening'])
+    expect(titles((await list('?startDate=2099-03-09')).body)).toEqual(['Next day'])
+    expect(titles((await list('?endDate=2099-03-07')).body)).toEqual(['Saturday'])
+  })
+
+  it('rejects invalid dates, excessive search terms and malformed filters', async () => {
+    for (const params of ['startDate=2099-02-29', 'endDate=0000-01-01', 'startDate=2099-03-02&endDate=2099-03-01',
+      'q=%00', 'q=++', 'q=' + 'a'.repeat(121), 'q=' + 'word+'.repeat(13), 'category=Music&category=',
+      'category=Arts' + '&category=Music'.repeat(20), 'includeTotal=maybe']) {
+      expect((await list('?' + params)).status, params).toBe(400)
+    }
+  })
+
   it('names every category that has an event to show, whatever the filter', async () => {
     await event({ category: 'Music' })
     await event({ category: 'Music' })

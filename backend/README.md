@@ -308,6 +308,15 @@ what is wrong rather than for the route, and adds them to this table. Two rules 
 - **Checks run in this order:** session (`401`), rate limit (`429`), shape of the request (`400`),
   then the rules.
 
+### Event directory
+
+`GET /api/events?q=music+friday&category=Arts&category=Music&startDate=2027-03-01&endDate=2027-03-31&includeTotal=true`
+
+- Every word in `q` must match a literal substring, ignoring case, in the title, venue, address, city, category, description or campus-local date (weekday, month name, day or year). Send up to 12 words and 120 characters.
+- Repeat `category` up to 20 times to match any selected category exactly. The response still lists all available categories.
+- Either date bound can stand alone. Both include the whole day of the event's start in America/New_York.
+- With `includeTotal=true`, `total` counts all matching listings before applying the cursor. Keep the same filters when requesting subsequent pages. Each request reads a fresh snapshot.
+
 ## Shared mechanisms
 
 ### Request bodies
