@@ -17,21 +17,23 @@ import { seedDevDatabase } from './dev-seed/seed.js'
 
 const { E2E_KEY: key, E2E_DB_PORT: port } = process.env
 if (!key || !/^[a-f0-9]{32}$/.test(key) || !port || !/^\d{1,5}$/.test(port)) throw Error('Use pnpm test:e2e')
+const seed = process.argv[2] === 'seed'
+const database = seed ? 'e2e' : 'restored'
 const env = loadEnv({
   NODE_ENV: 'test', AUTH_SECRET: randomUUID(),
-  DATABASE_URL: `postgres://pebble:${key}@127.0.0.1:${port}/e2e_${key}`,
+  DATABASE_URL: `postgres://pebble:${key}@127.0.0.1:${port}/${database}_${key}`,
   APP_URL: 'http://127.0.0.1:6312', CORS_ORIGINS: 'http://127.0.0.1:6310',
 })
 await migrate(env.DATABASE_URL)
 const { db, pool } = createDb(env.DATABASE_URL)
 const mailer = captureMailer()
 const auth = createAuth({ env, db, mailer })
-await seedDevDatabase({ db, auth, realtime: notifyOnly })
-await db.insert(events).values(['Music', 'Food'].map(category => ({
-  source: 'fictional', externalId: category, category, title: category + ' club',
-  description: 'Meet in the fictional courtyard.', startsAt: new Date(Date.now() + 86400000),
-})))
-if (process.argv[2] === 'seed') {
+if (seed) {
+  await seedDevDatabase({ db, auth, realtime: notifyOnly })
+  await db.insert(events).values(['Music', 'Food'].map(category => ({
+    source: 'fictional', externalId: category, category, title: category + ' club',
+    description: 'Meet in the fictional courtyard.', startsAt: new Date(Date.now() + 86400000),
+  })))
   await pool.end()
   console.log('Seeded disposable accounts, conversations and events.')
 } else {
