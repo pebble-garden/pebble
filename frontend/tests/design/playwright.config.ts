@@ -1,10 +1,11 @@
 import { defineConfig } from '@playwright/test'
+import { arch } from '../snapshot-platform'
 
 export default defineConfig({
   testDir: '.',
   updateSnapshots: 'none',
   testMatch: 'components.spec.ts',
-  snapshotPathTemplate: '{testDir}/snapshots/{arg}{ext}',
+  snapshotPathTemplate: '{testDir}/snapshots/' + (arch ? 'arch' : 'ubuntu') + '/{arg}{ext}',
   use: {
     baseURL: 'http://127.0.0.1:6016',
     reducedMotion: 'reduce',

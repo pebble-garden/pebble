@@ -7,8 +7,8 @@ near-black text and icons (`#19191B`), and DM Sans throughout. Reserve crimson
 (`#990000`) for primary actions and active accents. Solid buttons darken to
 `#6B000D` on hover. See the [palette and usage rules](../frontend/src/design/README.md#color-and-typography).
 
-[Preview the colors](../frontend/tests/design/snapshots/colors.png) or
-[see the actions in context](../frontend/tests/design/snapshots/actions.png).
+[Preview the colors](../frontend/tests/design/snapshots/arch/colors.png) or
+[see the actions in context](../frontend/tests/design/snapshots/arch/actions.png).
 Open [the HTML prototype](../prototypes/pebble.html) to try the controls. The type scale is still under
 discussion. See [launch scope](product/LAUNCH-SCOPE.md), [implementation status](product/FEATURE-STATUS.md) and [previous screens](archive/PREVIOUS-DESIGN.md).
 
