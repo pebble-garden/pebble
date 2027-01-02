@@ -9,7 +9,7 @@ A working prototype alone never establishes API support.
 | Light palette and DM Sans | Approved | [Pebble UI](../../frontend/src/design/README.md) and catalog | Roll out the launch styles per entry after screen review |
 | Student access | Approved | [Auth](../../backend/src/auth/) and existing adult checks | Verify school eligibility on each admission path and decide migration behavior |
 | Four tabs | Approved | [Mobile shell](../../frontend/src/mobile/App.tsx) retains previous navigation | Integrate new destinations, icon clearance or fallback and Back handling |
-| Event directory | Approved | [Client](../../frontend/src/features/events/client.ts) supports category, pagination and detail | Add organizer, tags, full search, date ranges and counts across pages |
+| Event directory | Approved | [Client](../../frontend/src/features/events/client.ts) supports category, pagination and detail. [API](../../backend/README.md#event-directory) supports text search, multiple categories, date ranges and totals across pages | Connect the new filters and totals in the redesigned app. Add organizer and tags when source data is available |
 | RSVP and sharing | Approved | [Public event schema](../../shared/events.ts) and [chat picks](../../shared/event-picks.ts) | Confirmation after external visits, attendance storage, public count, private list, deep links and native share |
 | Food | Sample only | Dining ingestion was removed in the [rebuild](../REBUILD.md) | Decide feed and update policy before promising live menus |
 | Friends discovery | Approved | [Friends](../../backend/src/friends/) and [matchmaking](../../frontend/src/features/matchmaking/) use existing setup checks | Replace location prerequisites end to end and integrate goals and age controls |

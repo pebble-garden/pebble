@@ -16,15 +16,15 @@ export function eventsRoutes() {
   const app = new Hono<AppEnv>()
 
   app.get('/', rateLimit(lists, 'ip'), async c => {
-    const { cursor, limit = DEFAULT_PAGE_SIZE, category, latitude, longitude } = query(c, EventsQuerySchema)
+    const { cursor, limit = DEFAULT_PAGE_SIZE, latitude, longitude, ...criteria } = query(c, EventsQuerySchema, ['category'])
     const filter = {
-      category,
+      ...criteria,
       from: latitude === undefined || longitude === undefined ? null : { latitude, longitude },
       after: cursor ? decodeCursor(cursor, EventPositionSchema) : null,
     }
-    const [rows, categories] = await Promise.all([listEvents(c.var.deps.db, filter, limit + 1), listCategories(c.var.deps.db)])
+    const [{ rows, total }, categories] = await Promise.all([listEvents(c.var.deps.db, filter, limit + 1), listCategories(c.var.deps.db)])
     const { items, nextCursor } = pageOf(rows, limit, row => row.position)
-    return c.json({ items: items.map(row => row.event), nextCursor, categories })
+    return c.json({ items: items.map(row => row.event), nextCursor, categories, total })
   })
 
   app.get('/:eventId', rateLimit(reads, 'ip'), async c =>

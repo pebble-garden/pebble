@@ -19,8 +19,13 @@ export async function body<S extends z.ZodType>(c: Context, schema: S): Promise<
   return parsed.data
 }
 
-export function query<S extends z.ZodType>(c: Context, schema: S): z.infer<S> {
-  const parsed = schema.safeParse(c.req.query())
+export function query<S extends z.ZodType>(c: Context, schema: S, repeated: string[] = []): z.infer<S> {
+  const fields: Record<string, string | string[] | undefined> = c.req.query()
+  for (const key of repeated) {
+    const values = c.req.queries(key)
+    if (values && values.length > 1) fields[key] = values
+  }
+  const parsed = schema.safeParse(fields)
   if (!parsed.success) throw badRequest('invalid_request', 'Some query parameters are invalid.', issues(parsed.error))
   return parsed.data
 }

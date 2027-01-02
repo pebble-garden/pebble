@@ -1,8 +1,9 @@
-import { and, asc, eq, sql, type SQL } from 'drizzle-orm'
+import { and, asc, eq, inArray, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import { TimestampSchema, UuidSchema } from '../../../shared/api.js'
 import type { Point } from '../db/columns.js'
-import type { Queryable } from '../db/index.js'
+import type { EventsQuery } from '../../../shared/events.js'
+import type { Db, Queryable } from '../db/index.js'
 import { notFound } from '../http/errors.js'
 import { milesBetween, pointValue } from '../rules/distance.js'
 import { events } from './schema.js'
@@ -42,19 +43,43 @@ const after = (position: EventPosition): SQL => sql`(${phase} > ${position.phase
   ${events.startsAt} > ${position.startsAt}::timestamptz
   or (${events.startsAt} is not distinct from ${position.startsAt}::timestamptz and ${events.id} > ${position.id}::uuid))))`
 
-/**
- * The directory in its order, from `filter.after` on: at most `limit` events with the position
- * of each. An event carries its distance in miles from `filter.from` when both places are known.
- */
-export async function listEvents(db: Queryable, filter: { category?: string, from: Point | null, after: EventPosition | null }, limit: number) {
+type DirectoryFilter = Pick<EventsQuery, 'q' | 'category' | 'startDate' | 'endDate' | 'includeTotal'> & {
+  from: Point | null
+  after: EventPosition | null
+}
+
+function matching({ category, q, startDate, endDate }: DirectoryFilter) {
+  // Use local midnight on both boundaries, including 23- and 25-hour campus days.
+  const text = sql`lower(concat_ws(' ', ${events.title}, ${events.locationName}, ${events.address},
+    ${events.city}, ${events.category}, ${events.description},
+    to_char(${events.startsAt} at time zone 'America/New_York', 'FMDay FMMonth DD YYYY')))`
+  return and(
+    listed,
+    category === undefined ? undefined : inArray(events.category, Array.isArray(category) ? category : [category]),
+    startDate === undefined ? undefined : sql`${events.startsAt} >= (${startDate}::date::timestamp at time zone 'America/New_York')`,
+    endDate === undefined ? undefined : sql`${events.startsAt} < ((${endDate}::date + 1)::timestamp at time zone 'America/New_York')`,
+    ...Array.from(new Set(q?.split(/\s+/)), word => sql`strpos(${text}, lower(${word})) > 0`),
+  )
+}
+
+/** Keep the optional count and page on the same snapshot, including an empty final page. */
+export async function listEvents(db: Db, filter: DirectoryFilter, limit: number) {
+  const matches = matching(filter)
   const distanceMiles = filter.from
     ? sql<number | null>`round(${milesBetween(events.location, pointValue(filter.from))}::numeric, 1)::float8`
     : sql<null>`null`
-  const rows = await db.select({ ...eventColumns, distanceMiles, phase }).from(events)
-    .where(and(listed, filter.category === undefined ? undefined : eq(events.category, filter.category), filter.after ? after(filter.after) : undefined))
-    .orderBy(phase, asc(events.startsAt), asc(events.id))
-    .limit(limit)
-  return rows.map(({ phase, ...event }) => ({ event, position: { phase, startsAt: event.startsAt, id: event.id } }))
+  async function page(connection: Queryable) {
+    const rows = await connection.select({ ...eventColumns, distanceMiles, phase }).from(events)
+      .where(and(matches, filter.after ? after(filter.after) : undefined))
+      .orderBy(phase, asc(events.startsAt), asc(events.id))
+      .limit(limit)
+    return rows.map(({ phase, ...event }) => ({ event, position: { phase, startsAt: event.startsAt, id: event.id } }))
+  }
+  if (filter.includeTotal !== 'true') return { rows: await page(db), total: undefined }
+  return db.transaction(async tx => ({
+    total: await tx.$count(events, matches),
+    rows: await page(tx),
+  }), { isolationLevel: 'repeatable read', accessMode: 'read only' })
 }
 
 /** Every category that has an event in the directory right now, in alphabetical order. */
