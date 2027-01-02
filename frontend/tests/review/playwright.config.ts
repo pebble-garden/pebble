@@ -1,7 +1,5 @@
 import { defineConfig } from '@playwright/test'
-import { readFileSync } from 'node:fs'
-
-const arch = process.platform === 'linux' && /^ID=arch$/m.test(readFileSync('/etc/os-release', 'utf8'))
+import { arch } from '../snapshot-platform'
 
 export default defineConfig({
   testDir: '.',

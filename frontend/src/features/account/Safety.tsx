@@ -6,7 +6,7 @@ import {
 } from "../../../../shared/reports";
 import { ApiRequestError } from "../../auth/authorizedRequest";
 import { safetyClient } from "./safety-client";
-import { useAction, useLoad } from "../../ui/hooks";
+import { useAction, useLoad } from "../../data/request-hooks";
 import { ActionButton, ErrorMessage, Icon, Modal, ResourceState } from "@pebble/ui";
 
 // A send can fail without saying whether the report arrived: no answer, an answer that is not

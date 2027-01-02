@@ -32,7 +32,7 @@ export const SetDatingEnabledSchema = z.object({ expectedRevision: RevisionSchem
  * What Dating shows of a person it recommends. Gender, sexuality and height are null unless
  * their owner chose to show them.
  */
-export const DatingCardSchema = DiscoveryCardSchema.extend({
+const DatingCardSchema = DiscoveryCardSchema.extend({
   intent: z.string(),
   style: z.string(),
   gender: z.string().nullable(),

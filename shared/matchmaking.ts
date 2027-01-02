@@ -19,4 +19,3 @@ export const MatchingProfileSchema = z.object({
   availability: z.array(AvailabilitySchema).max(56),
 }).strict().refine(value => new Set(value.interests).size === value.interests.length, 'Duplicate interests.')
   .refine(value => value.availability.every((a, i) => value.availability.every((b, j) => i === j || a.dow !== b.dow || a.end_time <= b.start_time || b.end_time <= a.start_time)), 'Availability windows must not overlap.')
-export type MatchingProfile = z.infer<typeof MatchingProfileSchema>

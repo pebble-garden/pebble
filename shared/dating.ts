@@ -75,7 +75,7 @@ export function adultOn(birthdate: unknown, asOf: string) {
 }
 
 /** Who a Dating search looks for, and the area it searches around. */
-export const DatingSearchSchema = z.object({ ...searchBounds, searchArea: SearchAreaSchema.nullable() })
+const DatingSearchSchema = z.object({ ...searchBounds, searchArea: SearchAreaSchema.nullable() })
 
 /**
  * The signed-in user's Dating preferences: their details, their search, and `enabled`, their

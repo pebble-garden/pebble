@@ -1,7 +1,7 @@
 # Pebble architecture and motivations
 
 This records the backend rebuild and its original scope. See [REBUILD.md](REBUILD.md)
-for the implementation history, [contract/](contract/README.md) for the old
+for the implementation history, [archive/contract/](archive/contract/README.md) for the old
 backend's behavior and [DESIGN.md](DESIGN.md) for the current product UI.
 
 ## Why the rebuild started

@@ -21,7 +21,7 @@ links when changing route behavior.
 
 Check narrow screens, large text, Back, reduced motion, keyboard overlap, slow
 reads, expired sessions and uncertain writes. Exercise both authenticated and
-public links. A Storybook example demonstrates presentation. Verify API behavior
+public links. A prototype demonstrates presentation. Verify API behavior
 with integration tests and native behavior on a device.
 
 See the [previous route inventory](archive/PREVIOUS-UI-PLAN.md) for existing

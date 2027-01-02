@@ -4,7 +4,7 @@ import { badRequest } from './errors.js'
 export const DEFAULT_PAGE_SIZE = 30
 
 /** A cursor is opaque to clients: the sort key of the last item of a page, as base64url JSON. */
-export function encodeCursor(position: unknown) {
+function encodeCursor(position: unknown) {
   return Buffer.from(JSON.stringify(position)).toString('base64url')
 }
 

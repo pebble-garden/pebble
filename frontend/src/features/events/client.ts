@@ -59,7 +59,7 @@ export async function getEvent(id: string, signal?: AbortSignal): Promise<LiveEv
   }
 }
 
-export const eventImagePlaceholder = '/images/event-placeholder.svg'
+export const eventImagePlaceholder = '/illustrations/event-placeholder.svg'
 export function safeImage(url: string | null) {
   if (url && /^\/pebble\/event-(picnic|music|pottery)\.jpg$/.test(url)) return url
   if (url && /^https?:\/\//i.test(url)) {

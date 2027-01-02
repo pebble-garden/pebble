@@ -10,8 +10,8 @@ You (the main session) are the **lead**. Only you launch agents; subagents canno
 Everything here is local-only and excluded from git via `.git/info/exclude`.
 
 Files: rubric `.claude/skills/qa/rubric.md`, areas `.claude/skills/qa/areas.md`, known issues
-`.claude/skills/qa/known-issues.md`, browser helper `.claude/skills/qa/scripts/qa-browser.mjs`,
-screenshot scripts `.claude/skills/qa/scripts/screens.mjs` and `compare.mjs` (see "Visual baseline").
+`.claude/skills/qa/known-issues.md`, browser helper `frontend/tests/qa/qa-browser.mjs`,
+screenshot scripts `frontend/tests/qa/screens.mjs` and `compare.mjs` (see "Visual baseline").
 Agents: `qa-tester`, `qa-fixer`, `qa-verifier` in `.claude/agents/`. If those agent types are not
 available in this session, launch `general-purpose` agents and start their prompt with
 "Read `.claude/agents/qa-<role>.md` and follow it exactly as your instructions."
@@ -31,7 +31,7 @@ given: `AUTH MSG MATCH`. `all` means all six.
    app. The API fetches SB Engaged events by itself shortly after it starts.
 3. Create the run folder `qa/runs/<YYYY-MM-DD-HHMM>/` with `findings/`, `screenshots/`, `scratch/`.
    Before anything is fixed, take the run's `shots/before` set as described in "Visual baseline".
-4. Smoke-test the helper once: `node .claude/skills/qa/scripts/qa-browser.mjs look alice /messages 390x844`.
+4. Smoke-test the helper once: `node frontend/tests/qa/qa-browser.mjs look alice /messages 390x844`.
 
 ## 2. Test (parallel)
 
@@ -90,7 +90,7 @@ uncommitted in the working tree and summarise the report.
 `screens.mjs` screenshots every screen of the signed-in app at 390x844 and 1280x860 and every
 public page, light and dark, as the people of the dev seed; `compare.mjs` compares two sets
 pixel by pixel and, when both sets carry computed styles, element by element. Install their
-tools once: `pnpm add --dir qa/.tools --ignore-workspace playwright-core pixelmatch pngjs`.
+tools with `pnpm install --frozen-lockfile` and `pnpm --filter @pebble/frontend exec playwright install chromium`.
 
 Two sets only compare when they come from the same data, the same clock and production builds:
 
@@ -108,8 +108,8 @@ Two sets only compare when they come from the same data, the same clock and prod
    `--config vite.mobile.config.ts`). `CORS_ORIGINS` and `APP_URL` in `.env` must name those
    origins.
 4. Run `SCREENS_STYLES=1 SCREENS_CLOCK=<fixed ISO time> SCREENS_APP_URL=<mobile> SCREENS_WEB_URL=<web>
-   node .claude/skills/qa/scripts/screens.mjs <run>/shots/<name>`, then
-   `node .claude/skills/qa/scripts/compare.mjs <run>/shots/before <run>/shots/<name> <run>/shots/diff-<name>`.
+   node frontend/tests/qa/screens.mjs <run>/shots/<name>`, then
+   `node frontend/tests/qa/compare.mjs <run>/shots/before <run>/shots/<name> <run>/shots/diff-<name>`.
 
 Identical code still differs a little between sets: the Garden's drifting clouds, sub-pixel text
 in the chat shots (and the blurred backdrop behind the members sheet), the onboarding pebble

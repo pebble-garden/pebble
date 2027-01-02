@@ -30,9 +30,9 @@ import { Requests } from "../features/connections/Requests";
 import { Activity } from "../features/connections/Activity";
 import { Garden } from "../features/garden/Garden";
 import { retainGardenFor } from '../features/garden/state';
-import { BootLoading } from '../ui/loading/BootLoading';
+import { BootLoading } from '../mobile/startup/BootLoading';
 import { Legal } from "../features/public/Legal";
-import { useAction } from "../ui/hooks";
+import { useAction } from "../data/request-hooks";
 import {
   ActionButton,
   Brand,

@@ -1,7 +1,7 @@
 import { PhotoGalleryEditor, PhotoGalleryPanel } from './PhotoGallery';
 import { AudienceSelect, GardenShowcasePicker, InterestOrderEditor, OwnProfilePreview, ProfileFinishCard, PromptsEditor } from './ProfileCustomization';
 import { useProfileCustomization, useProfileDetails } from './profile-client';
-import { haptic } from '../../ui/feedback'
+import { haptic } from '../../platform/feedback'
 import { toast } from '@pebble/ui';
 import { ProfileCustomizationValueSchema, sameCustomization, type ProfileCustomizationValue } from '../../../../shared/profile-customization';
 import { legalPublication } from '../public/legal-content';
@@ -21,7 +21,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { ApiRequestError } from '../../auth/authorizedRequest';
 import { editableProfile } from './account-client';
 import { galleryKey, photosClient, useGallery, usePhotoUrl } from './photos-client';
-import { useAction } from "../../ui/hooks";
+import { useAction } from "../../data/request-hooks";
 import {
   ActionButton,
   Chip,

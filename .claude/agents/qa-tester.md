@@ -15,8 +15,8 @@ The lead gives you: one **area**, your **run folder** (`qa/runs/<run>/`), and yo
 
 ## How to test
 
-- Use the helper `.claude/skills/qa/scripts/qa-browser.mjs` (usage is at the top of the file):
-  - quick look: `node .claude/skills/qa/scripts/qa-browser.mjs look <user> <path> 390x844 <run>/screenshots/<name>.png`
+- Use the helper `frontend/tests/qa/qa-browser.mjs` (usage is at the top of the file):
+  - quick look: `node frontend/tests/qa/qa-browser.mjs look <user> <path> 390x844 <run>/screenshots/<name>.png`
   - multi-step flows: write small `.mjs` scripts in `<run>/scratch/<your area>/` that import `openAs` by absolute path.
 - Look at your screenshots with the Read tool; the accessibility tree alone misses layout problems.
 - Check every page in your area at 390x844 and 1280x860, signed in and (where relevant) signed out.

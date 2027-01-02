@@ -1,13 +1,44 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "ignoreWorkspaces": ["backend", "shared"],
   "workspaces": {
     ".": {
-      "project": []
+      "entry": [
+        "scripts/*.mjs"
+      ],
+      "project": [
+        "scripts/*.mjs"
+      ]
     },
     "frontend": {
-      "entry": ["src/main.tsx", "src/mobile/main.tsx", "tests/unit/**/*.test.{ts,tsx}", "tests/review/*.ts"],
-      "project": ["src/**/*.{ts,tsx}", "tests/**/*.{ts,tsx}"]
+      "entry": [
+        "src/main.tsx",
+        "src/mobile/main.tsx",
+        "tests/unit/**/*.test.{ts,tsx}",
+        "tests/{app,review,design}/*.ts",
+        "tests/design/fixtures/mount.tsx",
+        "tests/qa/*.mjs"
+      ],
+      "project": [
+        "src/**/*.{ts,tsx}",
+        "tests/**/*.{ts,tsx}",
+        "tests/qa/*.mjs"
+      ]
+    },
+    "backend": {
+      "entry": [
+        "tools/*/cli.ts",
+        "tools/e2e.ts",
+        "scripts/*.ts",
+        "test/**/*.test.ts"
+      ],
+      "project": [
+        "{src,scripts,tools,test}/**/*.ts"
+      ]
+    },
+    "shared": {
+      "project": [
+        "*.ts"
+      ]
     }
   }
 }

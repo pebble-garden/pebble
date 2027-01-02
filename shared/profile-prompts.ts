@@ -23,7 +23,7 @@ const answer = storedText(promptAnswerLimit).min(1)
   .refine(value => value === value.trim(), 'Remove extra spaces.')
   .refine(value => !/\p{Cc}/u.test(value), 'Remove control characters.')
 // Where a prompt shows. Dating-only questions always show only in Dating.
-export const PromptAudienceSchema = z.enum(['both', 'friends', 'dating'])
+const PromptAudienceSchema = z.enum(['both', 'friends', 'dating'])
 export type PromptAudience = z.infer<typeof PromptAudienceSchema>
 export const ProfilePromptSchema = z.object({ id: z.enum(ids), answer, audience: PromptAudienceSchema.optional() }).strict()
 export type ProfilePrompt = z.infer<typeof ProfilePromptSchema>

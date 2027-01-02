@@ -5,7 +5,7 @@ export function Brand() {
     <Link to="/" aria-label="Pebble home">
       <img
         className="brand"
-        src="/pebble/pebble-wordmark.svg"
+        src="/brand/pebble-wordmark.svg"
         alt="Pebble"
         width="150"
         height="66"

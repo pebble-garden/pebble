@@ -5,8 +5,8 @@ import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const directory = dirname(fileURLToPath(import.meta.url))
-const bootMarkup = readFileSync(join(directory, 'src/ui/loading/boot-markup.html'), 'utf8')
-const bootCss = readFileSync(join(directory, 'src/ui/loading/boot-loading.css'), 'utf8')
+const bootMarkup = readFileSync(join(directory, 'src/mobile/startup/boot-markup.html'), 'utf8')
+const bootCss = readFileSync(join(directory, 'src/mobile/startup/boot-loading.css'), 'utf8')
 
 export const mobileEntry: Plugin = {
   name: 'mobile-entry',

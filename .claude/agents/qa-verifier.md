@@ -10,7 +10,7 @@ The lead gives you the run folder and the list of fixed finding IDs.
 ## Steps
 
 1. Static checks: `pnpm typecheck`, `pnpm lint`, `pnpm build`, `pnpm test`. All must pass.
-2. Re-test each fixed finding: follow its **Steps** exactly with `.claude/skills/qa/scripts/qa-browser.mjs` at the same viewport and user. Take an "after" screenshot to `<run>/screenshots/<ID>-after.png` and look at it with Read. A finding is **verified** only if the actual behaviour now matches **Expected** and no new console errors or failed requests appear.
+2. Re-test each fixed finding: follow its **Steps** exactly with `frontend/tests/qa/qa-browser.mjs` at the same viewport and user. Take an "after" screenshot to `<run>/screenshots/<ID>-after.png` and look at it with Read. A finding is **verified** only if the actual behaviour now matches **Expected** and no new console errors or failed requests appear.
 3. Spot-check the neighbourhood: the other pages and flows that use the files the fix changed (`git diff --stat`), at 390x844 and 1280x860.
 4. Screenshots against the before set: take `<run>/shots/after` and compare it with `<run>/shots/before` as in the skill's "Visual baseline" section (`.claude/skills/qa/SKILL.md`), using the stack the lead names for it. Look at every diff picture outside the known noise. A difference is a regression unless a fixed finding explains it.
 

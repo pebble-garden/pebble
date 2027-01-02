@@ -14,7 +14,7 @@ function loadAtlas() {
     const image = new Image()
     image.onload = () => resolve(image)
     image.onerror = () => reject(new Error('Preview artwork unavailable'))
-    image.src = '/pebble/garden-sprites-v1.png'
+    image.src = '/garden/garden-sprites-v1.png'
   }).catch(error => { atlas = undefined; throw error })
 }
 function Sprite({ item }: { item: typeof items[number] }) {
@@ -43,7 +43,7 @@ export function GardenPreview() {
   return <section className="landing-community">
     <div className="landing-garden-art">
       <div className="landing-build-scene" id="landing-build-scene" role="img" aria-label={`A customizable pixel Garden${item ? `, with ${item.name.toLowerCase()} added` : ''}`}>
-        <MediaImage src="/garden/marketing-garden.png" alt="" width="1498" height="1050" loading="lazy"/>
+        <MediaImage src="/garden/square-garden-cutout.png" alt="" width="1498" height="1050" loading="lazy"/>
         {item && <span key={item.id} className="landing-placement" style={{ left: `${item.x}%`, top: `${item.y}%` } as CSSProperties} aria-hidden="true"><Sprite item={item}/></span>}
       </div>
     </div>

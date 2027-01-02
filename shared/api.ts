@@ -35,7 +35,7 @@ export const RevisionConflictDetailsSchema = z.object({ revision: RevisionSchema
  * again with the same id has no further effect; reusing the id for a different request is 409
  * `request_conflict`.
  */
-export const RequestIdSchema = UuidSchema
+export const RequestIdSchema = UuidSchema.describe('Client-generated idempotency key')
 
 /**
  * Another person, wherever a list or a card names one. `displayName` is null when the viewer
@@ -49,7 +49,7 @@ export const PersonSchema = z.object({
 })
 
 /** Where the next page of a list starts. Opaque: clients send back what they received. */
-export const CursorSchema = z.string().min(1).max(512)
+const CursorSchema = z.string().min(1).max(512)
 
 export const MAX_PAGE_SIZE = 100
 
@@ -75,6 +75,4 @@ export const ErrorResponseSchema = z.object({
 })
 
 export type Person = z.infer<typeof PersonSchema>
-export type PageQuery = z.infer<typeof PageQuerySchema>
 export type Page<Item> = { items: Item[], nextCursor: string | null }
-export type ErrorResponse = z.infer<typeof ErrorResponseSchema>

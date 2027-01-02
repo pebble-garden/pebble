@@ -52,7 +52,7 @@ export const MyUsageSchema = z.object({
 })
 
 /** One person's activity as a dashboard admin sees it. */
-export const UsageUserSchema = z.object({
+const UsageUserSchema = z.object({
   id: UuidSchema,
   username: z.string(),
   displayName: z.string(),

@@ -11,13 +11,13 @@ import { BANNED, isBanned } from './auth.js'
  * the two installed side by side never catch each other's sign-ins. Google sign-in returns only
  * to one of these.
  */
-export const NATIVE_SCHEMES = ['garden.pebble.android', 'garden.pebble.android.dev'] as const
+const NATIVE_SCHEMES = ['garden.pebble.android', 'garden.pebble.android.dev'] as const
 
 /** How long the app has to trade a code for its session. */
-export const NATIVE_CODE_SECONDS = 60
+const NATIVE_CODE_SECONDS = 60
 
 /** Better Auth's code for a native sign-in code that is unknown, used, expired or traded with the wrong verifier. */
-export const INVALID_CODE = { code: 'INVALID_CODE', message: 'This sign-in has already finished or has expired. Try again.' } as const
+const INVALID_CODE = { code: 'INVALID_CODE', message: 'This sign-in has already finished or has expired. Try again.' } as const
 
 const IDENTIFIER = 'native-google:'
 // The key under which a native flow's scheme and challenge ride Better Auth's OAuth state.

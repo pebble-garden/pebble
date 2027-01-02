@@ -1,7 +1,7 @@
 import { expect, it } from 'vitest'
 import { safeImage } from '../../src/features/events/client'
 
-const placeholder = '/images/event-placeholder.svg'
+const placeholder = '/illustrations/event-placeholder.svg'
 it('uses a neutral local placeholder for missing or invalid event image URLs', () => {
   for (const value of [null, '', 'not a URL', '/prototype/music.jpg', '//example.test/photo.jpg', 'https://', 'http://', 'javascript:alert(1)', 'data:image/svg+xml,<svg/>']) {
     expect(safeImage(value)).toBe(placeholder)

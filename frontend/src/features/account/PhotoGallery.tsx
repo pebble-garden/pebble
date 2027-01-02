@@ -7,7 +7,7 @@ import { ApiRequestError } from '../../auth/authorizedRequest'
 import { galleryKey, photosClient, useGallery, usePhotoUrl } from './photos-client'
 import { toast, ActionButton, ErrorMessage, Modal, ResourceState, MediaImage,  } from '@pebble/ui'
 import { useCurrent } from '../../auth/current'
-import { haptic } from '../../ui/feedback'
+import { haptic } from '../../platform/feedback'
 import './photo-gallery.css'
 
 /**

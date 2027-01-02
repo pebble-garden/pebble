@@ -21,11 +21,10 @@
     "lint": "eslint .",
     "test": "pnpm --filter @pebble/frontend test",
     "test:backend": "pnpm --filter @pebble/backend test",
-    "verify": "pnpm lint && pnpm test && pnpm build",
-    "storybook": "pnpm --filter @pebble/frontend storybook",
-    "storybook:build": "pnpm --filter @pebble/frontend storybook:build",
+    "verify": "pnpm check:structure && pnpm test && pnpm build",
     "test:review": "pnpm --filter @pebble/frontend test:review",
-    "test:design": "pnpm --filter @pebble/frontend test:design"
+    "test:design": "pnpm --filter @pebble/frontend test:design",
+    "check:structure": "node scripts/check-structure.mjs && pnpm exec knip && pnpm lint"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",

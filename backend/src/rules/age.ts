@@ -10,7 +10,7 @@ import { holds, ref, type UserRef } from './sql.js'
 // 29 February has their birthday on 1 March in a year without one.
 
 /** Today's date on campus. */
-export const campusToday = sql`(now() at time zone 'America/New_York')::date`
+const campusToday = sql`(now() at time zone 'America/New_York')::date`
 
 /** Age today in whole years, from a `date` column or expression; null when there is none. */
 export const ageOf = (birthdate: SQLWrapper): SQL<number | null> =>

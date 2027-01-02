@@ -5,9 +5,9 @@ import { checkUsernameWrite } from '../../../../shared/username'
 import { safeReturnTo } from '../../auth/returnTo'
 import { Brand, Button, ErrorMessage, Input, toast } from '@pebble/ui'
 import { useCurrent } from '../../auth/current'
-import { useAction } from '../../ui/hooks'
+import { useAction } from '../../data/request-hooks'
 import { meetsMinimumAge } from './age-visibility'
-import { haptic, useShakeOnError } from '../../ui/feedback'
+import { haptic, useShakeOnError } from '../../platform/feedback'
 import './onboarding.css'
 
 export function Onboarding() {
@@ -60,7 +60,7 @@ export function Onboarding() {
     <section className="onboarding-card" aria-labelledby="onboarding-title">
       <div className="onboarding-intro">
         <h1 id="onboarding-title">Create your profile</h1>
-        <img src="/pebble/pebble.png" alt="" width="84" height="63"/>
+        <img src="/illustrations/pebble.png" alt="" width="84" height="63"/>
       </div>
       <form ref={form} className="account-form" onSubmit={event => void submit(event)}>
         <fieldset disabled={busy}>

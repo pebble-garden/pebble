@@ -4,7 +4,7 @@ import { storedText } from './text.js'
 
 // Presentation only. Matching scores treat interests as an unordered set, so
 // the order and top interest never change who is recommended.
-export const DetailAudienceSchema = z.enum(['both', 'friends', 'dating'])
+const DetailAudienceSchema = z.enum(['both', 'friends', 'dating'])
 export type DetailAudience = z.infer<typeof DetailAudienceSchema>
 const interest = z.string().min(1).max(120)
 const interestOrder = z.array(interest).max(5).refine(values => new Set(values).size === values.length, 'Choose each interest once.')

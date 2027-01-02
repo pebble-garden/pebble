@@ -9,7 +9,7 @@ import { geodeRocks, isGeode } from './geodes'
 import { landscapeNames, loadGardenArt, type GardenArt } from './art'
 import { drawGardenSky, gardenProjection } from './sky'
 import { Link } from 'react-router'
-import { haptic } from '../../ui/feedback'
+import { haptic } from '../../platform/feedback'
 import { PageSkeleton } from '@pebble/ui'
 import { CountUp } from './CountUp'
 import './garden.css'
@@ -50,7 +50,7 @@ export function Garden() {
   const drag=useRef<{pointer:number; id:MovableId|null; start:Position; origin:Position; point:Position}|null>(null)
   const pointers=useRef(new Map<number,Position>()), pinch=useRef<{distance:number;zoom:number}|null>(null)
   useEffect(()=>{let active=true;void loadGardenArt().then(value=>{if(active)setArt(value)}).catch(()=>{if(active)setError('Garden artwork could not load. Retry to try again.')});return()=>{active=false}},[artAttempt])
-  useEffect(()=>{const image=new Image();image.src='/pebble/square-garden-cutout.png';islandArt.current=image},[])
+  useEffect(()=>{const image=new Image();image.src='/garden/square-garden-cutout.png';islandArt.current=image},[])
   useEffect(()=>{
     const element=canvas.current; if(!element || !art)return
     let frame=0,last=0,painted=false; const motion=window.matchMedia('(prefers-reduced-motion: reduce)')
@@ -139,7 +139,7 @@ export function Garden() {
   }
   const unlocked=community.unlocks,revealed=geodeRocks.find(rock=>rock.id===reveal)
   return <section className="garden-workspace integrated-sky-garden" aria-label="Pebble Garden">
-    <header className="garden-heading"><h1 className="garden-wordmark" aria-label="Your Garden"><img src="/pebble/pebble-wordmark.svg" width="216" height="96" alt=""/></h1><GardenBalance balance={community.balance} known={balanceKnown} failed={!!state.error} live={sceneReady&&!!state.remote} disabled={!sceneReady||!!error} onClick={open}/></header>
+    <header className="garden-heading"><h1 className="garden-wordmark" aria-label="Your Garden"><img src="/brand/pebble-wordmark.svg" width="216" height="96" alt=""/></h1><GardenBalance balance={community.balance} known={balanceKnown} failed={!!state.error} live={sceneReady&&!!state.remote} disabled={!sceneReady||!!error} onClick={open}/></header>
     <button className="garden-earn-flag" aria-label="How to earn Pebbles" title="How to earn Pebbles" onClick={()=>{closeActivity();setEarningOpen(true);void refresh()}}><svg viewBox="0 0 36 44" aria-hidden="true"><path d="M3 2h30v39L18 33 3 41Z"/><path d="M18 11v10m0 6v1"/></svg>{!state.error&&hasGardenReward(state.remote?.rewards)&&<span className="garden-reward-dot" role="status" aria-label="Reward available"/>}</button>
     {earningOpen&&<EarnPebbles rewards={state.remote?.rewards} disabled={!available} claim={earn} error={state.error} refresh={()=>void refresh()} close={()=>setEarningOpen(false)}/>}
     {state.error&&<div className="garden-account-notice"><p role="alert">{state.error}</p><button disabled={state.pending} onClick={()=>void refresh()}>Refresh Garden</button></div>}

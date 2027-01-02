@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { PageQuerySchema, TimestampSchema, UuidSchema, pageSchema } from './api.js'
 
 /** What the event's source says of it. The directory shows `active` and `rescheduled` events only. */
-export const EventStatusSchema = z.enum(['active', 'inactive', 'offsale', 'cancelled', 'postponed', 'rescheduled'])
+const EventStatusSchema = z.enum(['active', 'inactive', 'offsale', 'cancelled', 'postponed', 'rescheduled'])
 
 /**
  * A campus event, as anyone may read it without signing in. `distanceMiles` is set only in a
@@ -40,7 +40,5 @@ export const EventsQuerySchema = PageQuerySchema.extend({
  */
 export const EventsPageSchema = pageSchema(EventSchema).extend({ categories: z.array(z.string()) })
 
-export type EventStatus = z.infer<typeof EventStatusSchema>
 export type LiveEvent = z.infer<typeof EventSchema>
-export type EventsQuery = z.infer<typeof EventsQuerySchema>
 export type EventsPage = z.infer<typeof EventsPageSchema>

@@ -3,7 +3,7 @@ import type { GardenRewards } from '../../../../shared/garden'
 import type { GardenReward } from './state'
 import { Link } from 'react-router'
 import { Modal,  } from '@pebble/ui'
-import { haptic } from '../../ui/feedback'
+import { haptic } from '../../platform/feedback'
 
 const days=['Monday','Tuesday','Wednesday','Thursday','Friday','Saturday','Sunday']
 export function EarnPebbles({rewards,disabled,claim,close,error,refresh}:{rewards?:GardenRewards;disabled:boolean;claim:(action:GardenReward)=>Promise<unknown>;close:()=>void;error:string;refresh:()=>void}){

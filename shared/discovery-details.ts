@@ -6,7 +6,7 @@ import { ProfilePromptSchema } from './profile-prompts.js'
  * When the viewer and the person on a card are both free: a weekday and a part of the day, in
  * the viewer's time zone. Never a date or an exact time.
  */
-export const SharedAvailabilitySchema = z.object({
+const SharedAvailabilitySchema = z.object({
   // 0 is Sunday.
   dayOfWeek: z.number().int().min(0).max(6),
   period: z.enum(['late night', 'morning', 'afternoon', 'evening']),

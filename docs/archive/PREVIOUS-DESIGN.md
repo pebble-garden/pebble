@@ -4,7 +4,7 @@ Historical reference for maintaining existing screens. For the redesigned app us
 
 ## Proposals for review
 
-Use the Storybook toolbar to compare Light with [Graphite](../../frontend/tests/design/snapshots/graphite.png)
+Use the Storybook toolbar to compare Light with [Graphite](../../frontend/tests/design/snapshots/arch/graphite.png)
 and Rounded with Refined. Change one setting at a time. These are independent
 experiments, and neither changes the installed app.
 

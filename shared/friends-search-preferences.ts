@@ -3,7 +3,7 @@ import { RevisionSchema, UuidSchema } from './api.js'
 import { ProfileFactsSchema, profileLanguageKey } from './profile-details.js'
 
 /** A label its owner wrote: at most 120 characters and not blank. Saved exactly as written. */
-export const FriendsLabelSchema = ProfileFactsSchema.shape.education.refine(value => profileLanguageKey(value).length > 0, 'Enter a nonblank label.')
+const FriendsLabelSchema = ProfileFactsSchema.shape.education.refine(value => profileLanguageKey(value).length > 0, 'Enter a nonblank label.')
 
 /**
  * The search area a person's Friends or Dating preferences point at. Only its owner ever sees
@@ -20,7 +20,7 @@ export const searchBounds = {
 }
 export const orderedAges = (value: { ageMin: number, ageMax: number }) => value.ageMin <= value.ageMax
 
-export const FriendsPreferencesSchema = z.object({
+const FriendsPreferencesSchema = z.object({
   ...searchBounds,
   goals: z.array(z.string()),
   searchArea: SearchAreaSchema.nullable(),

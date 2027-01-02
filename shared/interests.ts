@@ -1,6 +1,5 @@
 // Versioned, deliberately curated equivalences. Broad topics and subtopics stay
 // distinct; spelling proximity alone is never a reason to merge two interests.
-export const interestAliasVersion = 'v1'
 export const interestAliases: Readonly<Record<string, string>> = Object.freeze({
   'boardgames': 'board games',
   'board-games': 'board games',

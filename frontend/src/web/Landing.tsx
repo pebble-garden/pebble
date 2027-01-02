@@ -7,7 +7,7 @@ import './landing.css'
 const googlePlayUrl = 'https://play.google.com/store/apps'
 
 function Wordmark() {
-  return <Link className="landing-wordmark" to="/" aria-label="Pebble home"><img src="/garden/pebble-wordmark.svg" alt="Pebble" width="150" height="66" /></Link>
+  return <Link className="landing-wordmark" to="/" aria-label="Pebble home"><img src="/brand/pebble-wordmark.svg" alt="Pebble" width="150" height="66" /></Link>
 }
 
 function StoreLinks() {

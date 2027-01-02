@@ -505,7 +505,7 @@ queue's own `pgboss` schema, which the API creates when it starts.
 ## What production holds instead
 
 The mapping above was read from the migration chain and from a local database built from it.
-Production differs in the ways below (`docs/contract/matchmaking-safety.md` §0.1 and §4.5).
+Production differs in the ways below (`docs/archive/contract/matchmaking-safety.md` §0.1 and §4.5).
 A read-only dump of the live database, taken on 2026-12-20, confirmed the first two: every other
 query of the importer runs on it unchanged. The importer detects each one by itself
 (`backend/tools/legacy-import/bigint-messages.ts`), and `old-schema-production.sql` gives the

@@ -1,12 +1,12 @@
 # Feature status
 
 This inventory compares the [launch design](../DESIGN.md) with the code in this
-checkout. It does not assert deployment status. A catalog story uses local examples.
+checkout. It does not assert deployment status. A browser fixture uses local examples.
 A working prototype alone never establishes API support.
 
 | Feature | Reference | Existing implementation | Remaining work |
 | --- | --- | --- | --- |
-| Light palette and DM Sans | Approved | [Pebble UI](../../frontend/src/design/README.md) and catalog | Roll out the launch styles per entry after screen review |
+| Light palette and DM Sans | Approved | [Pebble UI](../../frontend/src/design/README.md) and component tests | Roll out the launch styles per entry after screen review |
 | Student access | Approved | [Auth](../../backend/src/auth/) and existing adult checks | Verify school eligibility on each admission path and decide migration behavior |
 | Four tabs | Approved | [Mobile shell](../../frontend/src/mobile/App.tsx) retains previous navigation | Integrate new destinations, icon clearance or fallback and Back handling |
 | Event directory | Approved | [Client](../../frontend/src/features/events/client.ts) supports category, pagination and detail | Add organizer, tags, full search, date ranges and counts across pages |
@@ -16,7 +16,7 @@ A working prototype alone never establishes API support.
 | Profile cards | Approved | [Profile](../../backend/src/profile/) and [photos](../../backend/src/photos/) support existing photos and prompts | Persist ordered mixed cards and reuse them in Discover, requests and preview |
 | Messages and safety | Approved | [Conversations](../../backend/src/conversations/), [blocks](../../backend/src/blocks/) and [reports](../../backend/src/reports/) | Verify request quotes and event shares through loss of access and retries |
 | Pebbles | Balance approved, values provisional | [Existing economy](../PEBBLE-ECONOMY.md) | Specify server awards before enabling new rewards. Boosts have no purchase flow. |
-| Graphite | Deferred | Catalog experiment | No appearance setting at launch |
+| Graphite | Deferred | Browser fixture | No appearance setting at launch |
 | Dating and Garden | On hold | Existing data and services | Keep out of redesigned navigation without deleting data |
 
 When a row changes, link the relevant client, schema or acceptance test. Mark a

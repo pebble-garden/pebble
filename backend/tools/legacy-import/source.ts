@@ -17,7 +17,7 @@ const types = {
   }) as typeof pg.types.getTypeParser,
 }
 
-export interface OldUser {
+interface OldUser {
   id: string
   email: string | null
   encrypted_password: string | null
@@ -29,7 +29,7 @@ export interface OldUser {
   is_anonymous: boolean
 }
 
-export interface OldIdentity { user_id: string, provider: string, provider_id: string, created_at: Date | null, updated_at: Date | null }
+interface OldIdentity { user_id: string, provider: string, provider_id: string, created_at: Date | null, updated_at: Date | null }
 
 export interface OldProfile {
   id: string
@@ -52,9 +52,9 @@ export interface OldProfile {
   updated_at: Date | null
 }
 
-export interface OldInterest { id: number, profile_id: string, text: string, created_at: Date | null }
-export interface OldDetails { user_id: string, revision: number, facts: { education: string, occupation: string, languages: string[], visibility: Record<'education' | 'occupation' | 'languages', boolean> } }
-export interface OldCustomization {
+interface OldInterest { id: number, profile_id: string, text: string, created_at: Date | null }
+interface OldDetails { user_id: string, revision: number, facts: { education: string, occupation: string, languages: string[], visibility: Record<'education' | 'occupation' | 'languages', boolean> } }
+interface OldCustomization {
   user_id: string
   revision: number
   updated_at: Date
@@ -66,11 +66,11 @@ export interface OldCustomization {
     datingBio?: string | null
   }
 }
-export interface OldAccountSettings { user_id: string, settings: unknown, updated_at: Date }
-export interface OldDetailedSettings { user_id: string, revision: number, settings: Record<'messages' | 'matches' | 'friendsDiscovery' | 'datingDiscovery', boolean> }
-export interface OldAvailability { id: number, profile_id: string, dow: number, start_time: string, end_time: string, created_at: Date | null }
-export interface OldBlock { blocker_id: string, blocked_id: string, created_at: Date | null }
-export interface OldConnection {
+interface OldAccountSettings { user_id: string, settings: unknown, updated_at: Date }
+interface OldDetailedSettings { user_id: string, revision: number, settings: Record<'messages' | 'matches' | 'friendsDiscovery' | 'datingDiscovery', boolean> }
+interface OldAvailability { id: number, profile_id: string, dow: number, start_time: string, end_time: string, created_at: Date | null }
+interface OldBlock { blocker_id: string, blocked_id: string, created_at: Date | null }
+interface OldConnection {
   id: number
   user_a: string | null
   user_b: string | null
@@ -83,7 +83,7 @@ export interface OldConnection {
   blocked: boolean
   first_block_at: Date | null
 }
-export interface OldRelationshipMode { user_a: string, user_b: string, connection_id: number | null }
+interface OldRelationshipMode { user_a: string, user_b: string, connection_id: number | null }
 export interface OldRequestLog { initiated_by: string, created_at: Date }
 export interface OldConversation { id: string, kind: string, source_key: string, last_seq: number, created_at: Date }
 export interface OldParticipant { conversation_id: string, user_id: string, last_read_seq: number }
@@ -114,13 +114,13 @@ export interface OldLocationRef {
 }
 
 interface SearchArea { source: string, areaLabel?: string, resolvedLocationRef: string | null }
-export interface OldFriendsPreferences {
+interface OldFriendsPreferences {
   user_id: string
   revision: number
   setup_started: boolean
   preferences: { ageMin: number, ageMax: number, radiusMiles: number, goals: string[], searchArea: SearchArea }
 }
-export interface OldDatingAggregate {
+interface OldDatingAggregate {
   user_id: string
   profile_revision: number
   search_revision: number
@@ -136,8 +136,8 @@ export interface OldDatingAggregate {
   }
   search: { ageMin: number, ageMax: number, radiusMiles: number, searchArea: SearchArea } | null
 }
-export interface OldScoringSettings { user_id: string, revision: number, time_zone: string | null, show_availability: boolean }
-export interface OldWallet {
+interface OldScoringSettings { user_id: string, revision: number, time_zone: string | null, show_availability: boolean }
+interface OldWallet {
   owner: string
   balance: number
   revision: number
@@ -148,13 +148,13 @@ export interface OldWallet {
   undo: unknown[]
   created_at: Date
 }
-export interface OldLedgerEntry { owner: string, key: string, amount: number, created_at: Date }
-export interface OldUsageDay { user_id: string, day: string, seconds: number, profile_opens: number }
-export interface OldPresence { user_id: string, last_beat: Date }
-export interface OldReport { actor_id: string, request_id: string, id: string, target_id: string, reason: string, context: string, received_at: Date }
+interface OldLedgerEntry { owner: string, key: string, amount: number, created_at: Date }
+interface OldUsageDay { user_id: string, day: string, seconds: number, profile_opens: number }
+interface OldPresence { user_id: string, last_beat: Date }
+interface OldReport { actor_id: string, request_id: string, id: string, target_id: string, reason: string, context: string, received_at: Date }
 export interface OldGallery { user_id: string, revision: number, updated_at: Date, jpeg: Buffer | null, extra_jpegs: Buffer[] }
 export interface OldCaption { user_id: string, image_sha: Buffer, caption: string }
-export interface OldListing {
+interface OldListing {
   id: string
   listing_type: string
   title: string
@@ -178,9 +178,9 @@ export interface OldListing {
   created_at: Date
   updated_at: Date
 }
-export interface OldSbengagedControl { cooldown_until: Date | null, updated_at: Date }
-export interface OldPhotoLookup { listing_id: string, next_attempt_at: Date, checked_at: Date | null, outcome: string, attempts: number, failures: number, last_http_status: number | null }
-export interface OldIngestionRun {
+interface OldSbengagedControl { cooldown_until: Date | null, updated_at: Date }
+interface OldPhotoLookup { listing_id: string, next_attempt_at: Date, checked_at: Date | null, outcome: string, attempts: number, failures: number, last_http_status: number | null }
+interface OldIngestionRun {
   id: string
   source: string
   mode: string
@@ -200,7 +200,7 @@ export interface OldIngestionRun {
   deleted_count: number
   error_summary: unknown[]
 }
-export interface OldPushDevice { token: string, user_id: string, platform: string, created_at: Date, last_seen_at: Date }
+interface OldPushDevice { token: string, user_id: string, platform: string, created_at: Date, last_seen_at: Date }
 
 /** Everything the import reads except the photo bytes, which are read in batches. */
 export interface Snapshot {

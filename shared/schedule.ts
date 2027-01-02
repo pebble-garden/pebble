@@ -9,7 +9,7 @@ import { RevisionSchema } from './api.js'
  * A named IANA zone such as `America/New_York`, or `UTC`. Fixed offsets and abbreviations are
  * not zones: they would not follow daylight saving time.
  */
-export const TimeZoneSchema = z.string().min(1).max(100).refine(value => {
+const TimeZoneSchema = z.string().min(1).max(100).refine(value => {
   if (value !== 'UTC' && !value.includes('/')) return false
   try {
     new Intl.DateTimeFormat('en', { timeZone: value }).format()
@@ -54,4 +54,3 @@ export const AvailabilityWindowsSchema = z.object({
 export type Schedule = z.infer<typeof ScheduleSchema>
 export type SaveSchedule = z.infer<typeof SaveScheduleSchema>
 export type AvailabilityWindow = z.infer<typeof AvailabilityWindowSchema>
-export type AvailabilityWindows = z.infer<typeof AvailabilityWindowsSchema>
