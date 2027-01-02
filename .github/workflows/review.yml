@@ -11,7 +11,7 @@ concurrency:
 
 jobs:
   build:
-    if: github.event.action != 'closed'
+    if: vars.STATIC_PREVIEWS_ENABLED == 'true' && github.event.action != 'closed'
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -48,7 +48,7 @@ jobs:
           fi
 
   closed:
-    if: github.event.action == 'closed'
+    if: vars.STATIC_PREVIEWS_ENABLED == 'true' && github.event.action == 'closed'
     runs-on: ubuntu-24.04
     steps:
       - run: echo 'Request static preview cleanup'
