@@ -1,4 +1,9 @@
+import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
+
+// The food sample's photos come from the dining service. Tests never ask it for them.
+const diningPhotos = /nutrislice\.com/
+test.beforeEach(({ page }) => page.route(diningPhotos, route => route.abort()))
 
 async function fixture(page: Page, id: string) {
   await page.goto(`/tests/design/fixtures/?case=${id}`)
@@ -11,7 +16,7 @@ test('every test fixture fits a compact screen', async ({ page }) => {
     'Playground', 'States', 'Profile', 'Dialog', 'BottomSheet',
     'Toast', 'Colors', 'Typography', 'SpacingAndSurfaces', 'Icons',
     'SearchAndSegments', 'Calendar', 'SlidersAndDropdown', 'MenuAndConfirmation', 'SharedActions',
-    'Feedback', 'Mobile', 'EmptyAndRetry', 'Loading',
+    'Feedback', 'Mobile', 'FoodTab', 'EmptyAndRetry', 'Loading',
     'Mobile&path=/discover', 'Mobile&path=/messages', 'Mobile&path=/profile',
   ]
   const errors: string[] = []
@@ -38,6 +43,76 @@ test('mobile actions and inputs retain their appearance and behavior', async ({ 
   await expect(chip).toHaveAttribute('aria-pressed', 'false')
   await page.getByRole('switch').click()
   await expect(page.getByRole('switch')).not.toBeChecked()
+})
+
+test('food lists places by opening time, filters by diet and opens a full menu', async ({ page }) => {
+  const photo = await readFile('public/samples/alex.jpg')
+  await page.route(diningPhotos, route => route.fulfill({ body: photo, contentType: 'image/jpeg' }))
+  await fixture(page, 'FoodTab')
+  const lead = page.getByRole('button', { name: 'East Side Dining' })
+  await expect(lead).toContainText(/Lunch, until 4:00\sPM/)
+  await expect(page.locator('.food-lead img')).toHaveCount(3)
+  await expect(page.getByRole('heading', { level: 2 })).toHaveText(['Open now', 'Opening later', 'Hours not listed'])
+  await expect(page.getByRole('button', { name: 'Island Soul' })).toContainText(/opens at 11:30\sAM/)
+
+  await lead.press('Enter')
+  const menu = page.getByRole('dialog', { name: 'East Side Dining' })
+  await menu.getByText('Homestyle Beef Stew').click()
+  await expect(menu.getByText('Contains soy, fish')).toBeVisible()
+  await menu.getByRole('button', { name: 'Dinner' }).click()
+  await expect(menu.getByText('Chicken Carnitas')).toBeVisible()
+  await expect(menu.getByText('Homestyle Beef Stew')).toHaveCount(0)
+  await menu.getByRole('button', { name: 'Back' }).click()
+  await expect(lead).toBeFocused()
+
+  await page.getByRole('button', { name: 'Diet' }).click()
+  const box = page.getByRole('dialog', { name: 'Diet' })
+  await box.getByRole('button', { name: 'Vegan' }).click()
+  await box.getByRole('button', { name: 'Done' }).click()
+  await expect(page.getByRole('status')).toHaveText('Vegan dishes')
+  await expect(page.getByRole('button', { name: 'Nathan’s' })).toHaveCount(0)
+  await expect(page.getByText('Beef Stew')).toHaveCount(0)
+})
+
+test('food keeps every place readable when photos do not load', async ({ page }) => {
+  await fixture(page, 'FoodTab')
+  const place = page.locator('.food-row', { hasText: 'West Side Dining' })
+  await expect(place.locator('.food-pic')).toHaveText('W')
+  await expect(place).toContainText('Spicy Black Bean Burger')
+  await expect(page.locator('.food-lead img')).toHaveCount(0)
+})
+
+test('a food photo opens larger and closes back to where it was tapped', async ({ page }) => {
+  const photo = await readFile('public/samples/alex.jpg')
+  await page.route(diningPhotos, route => route.fulfill({ body: photo, contentType: 'image/jpeg' }))
+  await fixture(page, 'FoodTab')
+  const viewer = page.getByRole('dialog', { name: 'Photo' })
+  const burger = page.getByRole('button', { name: 'Enlarge photo of Spicy Black Bean Burger' })
+  await burger.click()
+  await expect(viewer.getByRole('img', { name: 'Spicy Black Bean Burger' })).toBeVisible()
+  await expect(viewer).toContainText('590 calories')
+  await page.keyboard.press('Escape')
+  await expect(burger).toBeFocused()
+
+  // A tap on the photo keeps it open. One just above it, or on its caption, closes it.
+  await burger.click()
+  const enlarged = viewer.getByRole('img')
+  await expect(enlarged).not.toHaveClass(/media-pending/)
+  await enlarged.click()
+  await expect(viewer).toBeVisible()
+  await enlarged.click({ position: { x: 100, y: 4 } })
+  await expect(viewer).toHaveCount(0)
+  await burger.click()
+  await viewer.getByText('590 calories').click()
+  await expect(viewer).toHaveCount(0)
+
+  // From a menu, closing the photo keeps the menu open.
+  await page.getByRole('button', { name: 'East Side Dining' }).click()
+  const menu = page.getByRole('dialog', { name: 'East Side Dining' })
+  await menu.getByRole('button', { name: 'Enlarge photo of Homestyle Beef Stew' }).click()
+  await viewer.getByRole('button', { name: 'Close' }).click()
+  await expect(viewer).toHaveCount(0)
+  await expect(menu).toBeVisible()
 })
 
 test('a sheet returns keyboard focus on dismissal', async ({ page }) => {

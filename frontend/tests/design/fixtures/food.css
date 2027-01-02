@@ -1,0 +1,76 @@
+/* Food, laid out as in DESIGN.md: one large card, then compact rows. */
+.food { display: grid; gap: var(--space-6); padding-top: var(--space-3); }
+.food > .example-filters:empty { display: none; }
+.food :where(h2, p), .food-menu :where(h3, p) { margin: 0; }
+.food h2 { margin-bottom: var(--space-2); font-size: 1.25rem; font-weight: 600; line-height: 1.3; letter-spacing: -.02em; }
+
+.food-copy { display: grid; flex: 1; align-content: center; padding: 0; background: none; color: inherit; text-align: left; gap: 2px; min-width: 0; overflow-wrap: anywhere; }
+.food-copy strong { font-weight: 600; line-height: 1.3; letter-spacing: -.01em; }
+.food-copy :is(span, em, i) { color: var(--text-secondary); font-size: .875rem; line-height: 1.4; }
+.food-copy em { font-style: normal; }
+
+/* The name opens the menu, and so does anything around it. A photo opens larger. */
+:is(.food-lead, .food-row) { position: relative; }
+:is(.food-lead, .food-row) > button.food-copy::after { content: ''; position: absolute; inset: 0; border-radius: inherit; }
+:is(.food-lead, .food-row) > button.food-copy:focus-visible { outline: none; }
+:is(.food-lead, .food-row) > button.food-copy:focus-visible::after { outline: 2px solid var(--action-focus); outline-offset: 2px; }
+:is(.food-lead, .food-row) button.food-pic { z-index: 1; }
+button.food-pic { padding: 0; cursor: zoom-in; }
+
+.food-lead { overflow: hidden; border: 1px solid var(--border); border-radius: var(--radius-card); background: var(--surface); }
+.food-strip:empty { display: none; }
+.food-strip { display: grid; grid-auto-flow: column; grid-template-rows: 100%; grid-auto-columns: minmax(0, 1fr); gap: 2px; height: clamp(96px, 28vw, 132px); }
+.food-lead .food-copy { width: 100%; gap: var(--space-1); padding: var(--space-4); }
+.food-lead strong { font-size: 1.5rem; font-weight: 700; line-height: 1.15; letter-spacing: -.03em; }
+.food-lead em { color: var(--accent-text); font-weight: 600; }
+.food-lead .food-copy > span { font-size: var(--type-body); }
+.food-lead button.food-copy:focus-visible::after { outline-offset: -2px; }
+
+.food-row { display: flex; align-items: center; gap: 14px; width: 100%; padding: var(--space-3) 0; border-bottom: 1px solid var(--divider); }
+.food-row:last-child { border-bottom: 0; }
+.food-row:hover strong { color: var(--accent-text); }
+.food-row .food-copy > :last-child { display: -webkit-box; overflow: hidden; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.food-pic { position: relative; display: grid; flex: none; place-items: center; width: 84px; height: 84px; overflow: hidden; border-radius: var(--radius-control); background: var(--surface-soft); color: var(--text-secondary); font-size: 1.5rem; font-weight: 600; }
+.food-pic img { width: 100%; height: 100%; object-fit: cover; }
+/* Keeps the edge of photos taken on white. */
+.food-pic:has(img)::after { content: ''; position: absolute; inset: 0; border: 1px solid rgb(25 25 27 / 10%); border-radius: inherit; }
+.food-strip .food-pic { width: 100%; height: 100%; border-radius: 0; }
+.food-strip .food-pic::after { display: none; }
+.food-strip .food-pic:focus-visible { outline-offset: -4px; }
+.food-credit { color: var(--text-meta); font-size: var(--type-label); }
+:is(.food, .food-menu, .food-diet) :is(button, summary):focus-visible { outline: 2px solid var(--action-focus); outline-offset: 2px; }
+
+/* A place's own page. */
+.food-tabs { display: flex; margin-bottom: var(--space-2); border-bottom: 1px solid var(--divider); }
+.food-tabs button { flex: 1; min-height: var(--target-min); padding: 0; border-bottom: 2px solid transparent; background: none; color: var(--text-secondary); font-weight: 600; }
+.food-tabs [aria-pressed=true] { border-color: var(--action-primary); color: var(--accent-text); }
+.food-menu section { padding-top: var(--space-5); }
+.food-menu h3 { font-size: 1.25rem; font-weight: 600; line-height: 1.3; letter-spacing: -.02em; }
+.food-dish { position: relative; border-bottom: 1px solid var(--divider); }
+.food-dish:last-child { border-bottom: 0; }
+/* The photo sits between the name and the arrow. */
+.food-dish:has(.food-pic) summary { min-height: 80px; }
+.food-dish:has(.food-pic) summary .food-copy { margin-right: 72px; }
+.food-menu summary { display: flex; align-items: center; gap: var(--space-3); min-height: 60px; padding: 10px 0; list-style: none; cursor: pointer; }
+.food-menu summary::-webkit-details-marker { display: none; }
+.food-dish .food-pic { position: absolute; top: 10px; right: 32px; width: 60px; height: 60px; }
+.food-menu summary > .ui-icon { flex: none; width: 20px; height: 20px; color: var(--text-meta); }
+.food-menu [open] > summary > .ui-icon { transform: rotate(180deg); }
+.food-menu .modal-content > p, .food-menu details > p { color: var(--text-secondary); line-height: 1.5; }
+.food-menu details > p { padding-bottom: var(--space-3); font-size: .875rem; }
+
+/* Most photos are about 400px wide, so they stop growing before they blur. */
+.food-zoom { display: contents; }
+.food-zoom img { width: 100%; max-width: 640px; margin-inline: auto; }
+.food-caption { display: grid; gap: var(--space-1); margin: 0; padding-bottom: var(--space-4); text-align: center; }
+.food-caption strong { font-size: 1.25rem; font-weight: 600; letter-spacing: -.02em; }
+
+/* Title, one Done, and blocks that apply at once. */
+dialog.food-diet > header .round { display: none !important; }
+dialog.food-diet > header { display: block !important; text-align: left !important; }
+dialog.food-diet > header h2 { margin: 0; line-height: var(--target-min); }
+.food-diet .btn { position: absolute; top: var(--space-2); right: var(--space-2); padding-inline: var(--space-3); }
+#root .food-diet .btn.ghost.ghost { color: var(--accent-text); }
+.food-diet [role=group] { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); }
+.food-diet [role=group] button { min-height: 56px; border-radius: var(--radius-card); background: var(--surface); box-shadow: inset 0 0 0 1px var(--border); color: var(--text-primary); font-weight: 500; }
+.food-diet [aria-pressed=true] { background: var(--action-soft) !important; box-shadow: inset 0 0 0 1.5px var(--action-primary) !important; color: var(--accent-text) !important; font-weight: 600 !important; }

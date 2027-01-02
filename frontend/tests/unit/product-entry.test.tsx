@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs'
 import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, useLocation } from 'react-router'
 import { afterEach, expect, it, vi } from 'vitest'
@@ -12,28 +13,36 @@ afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 it.each(['/', '/login', '/messages', '/auth/confirm'])('web %s stays public and links out to the mobile app without an auth form', async path => {
   render(<MemoryRouter initialEntries={[path]}><Web /><Location /></MemoryRouter>)
-  expect(await screen.findByRole('heading', { name: /Meet new friends/ })).toBeTruthy()
-  expect(screen.getByRole('link', { name: 'Open Google Play for Android' }).getAttribute('href')).toBe('https://play.google.com/store/apps')
+  expect(await screen.findByRole('heading', { name: 'Make friends on campus' })).toBeTruthy()
+  const install = screen.getByRole('link', { name: 'Get the Pebble App' })
+  expect(install.getAttribute('href')).toBe('https://play.google.com/store/apps')
+  // The event pages link to /#install.
+  expect(install.id).toBe('install')
   expect(screen.queryByRole('link', { name: /Sign in/ })).toBeNull()
   expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull()
   expect(screen.getByLabelText('Current URL').textContent).toBe('/')
 })
 
-it('landing previews remain ephemeral and never call APIs or touch account storage', async () => {
+it('landing examples never call APIs, touch account storage or offer controls that do nothing', () => {
   const fetch = vi.fn(), write = vi.spyOn(Storage.prototype, 'setItem')
   vi.stubGlobal('fetch', fetch)
   render(<MemoryRouter><Web /></MemoryRouter>)
-  fireEvent.click(screen.getByRole('button', { name: 'Dating', exact: true }))
-  expect(screen.getByRole('img', { name: /Maya, a fictional Dating profile/ }).getAttribute('src')).toBe('/samples/maya.jpg')
-  fireEvent.click(screen.getByRole('button', { name: 'Add trees to Garden preview' }))
-  expect(screen.getByRole('img', { name: /Garden, with trees added/ })).toBeTruthy()
-  fireEvent.click(screen.getByRole('button', { name: 'Add flowers to Garden preview' }))
-  expect(screen.getByRole('button', { name: 'Add trees to Garden preview' }).getAttribute('aria-pressed')).toBe('false')
-  fireEvent.click(screen.getByRole('button', { name: 'Remove flowers from Garden preview' }))
-  expect(screen.getByRole('img', { name: 'A customizable pixel Garden' })).toBeTruthy()
+  const discover = screen.getByRole('img', { name: /^Example of Discover/ })
+  expect([...discover.querySelectorAll('button')].every(button => button.closest('[inert]'))).toBe(true)
+  expect(screen.getByRole('group', { name: 'Example events' }).textContent).toContain('Board game night')
+  // Visitors load nothing from another site.
+  expect([...document.images].map(image => new URL(image.src).origin).filter(origin => origin !== location.origin)).toEqual([])
   expect(fetch).not.toHaveBeenCalled()
   expect(write).not.toHaveBeenCalled()
   write.mockRestore()
+})
+
+it('landing colors match the launch tokens', () => {
+  const tokens = (path: string) => new Map([...readFileSync(path, 'utf8').matchAll(/^ {2}(--[\w-]+): (.+);$/gm)].map(([, name, value]) => [name, value]))
+  const launch = tokens('src/design/tokens/launch.css'), landing = tokens('src/web/landing.css')
+  const shared = [...landing].filter(([name]) => launch.has(name))
+  expect(shared.length).toBeGreaterThan(10)
+  for (const [name, value] of shared) expect(value, name).toBe(launch.get(name))
 })
 
 it('web event browsing reads only the public registry', async () => {
@@ -64,5 +73,5 @@ it('signed-out mobile asks the API who is signed in, then opens directly at logi
   expect(await screen.findByRole('button', { name: 'Sign in' })).toBeTruthy()
   expect(fetch).toHaveBeenCalledWith('/api/auth/get-session', expect.objectContaining({ method: 'GET', credentials: 'same-origin' }))
   expect(screen.getByLabelText('Current URL').textContent).toBe('/login')
-  expect(screen.queryByRole('heading', { name: /Meet new friends/ })).toBeNull()
+  expect(screen.queryByRole('heading', { name: 'Make friends on campus' })).toBeNull()
 })

@@ -18,11 +18,18 @@ for the proposed signed-out event link and its privacy constraints.
 | `/terms`, `/privacy`, `/cookies`, `/delete-account`, `/child-safety` | Legal pages (`features/public/Legal.tsx`) |
 | anything else | Redirects to `/` |
 
-The landing page shows the Google Play link, an iOS "coming soon" badge and two previews,
-`web/components/ProfilePreview.tsx` and `web/components/GardenPreview.tsx`. The previews use
-local example data: they make no requests and write no browser storage
-(`tests/unit/product-entry.test.tsx`, "landing previews remain ephemeral…"). The site makes no
-statistics, endorsement or live-presence claims.
+The landing page introduces the redesigned app with Pebble UI components and the launch colors,
+set under `.site` in `web/landing.css` so the event and legal pages keep their own look. Its button
+opens Google Play. The student and the events shown are made up: they call no API and
+write no browser storage (`tests/unit/product-entry.test.tsx`, "landing examples never call APIs…").
+The photos are public domain (CC0) and saved in `web/photos/`; `web/photos.ts` lists each one's
+source page.
+The site makes no statistics, endorsement or live-presence claims.
+
+**Before publishing the landing page,** confirm the live app does what it says: only students can
+join, with a school email; people comment on a card to start a chat; and there is no Dating or
+Garden. These describe the [launch design](DESIGN.md), which [is not all built](product/FEATURE-STATUS.md).
+Also point the button at Pebble's own Google Play listing.
 
 The event list's category and page live in the URL (`?category=`, `?page=`), so a filtered list can be linked.
 
@@ -30,7 +37,7 @@ The event list's category and page live in the URL (`?category=`, `?page=`), so 
 
 All legal copy is in `frontend/src/features/public/legal-content.ts`, including the operator
 (`legalPublication.operator`) and the contact address (`legalPublication.contactEmail`), which
-the legal pages, the landing footer and the app's support links use. Open publication items are tracked in
+the legal pages and the app's support links use. Open publication items are tracked in
 `docs/LEGAL-HANDOFF.md`; no professional review or regulatory compliance is claimed.
 
 ## Browser storage
@@ -60,6 +67,6 @@ On the site, only signing in to `/dashboard` sets anything: the session cookie a
 
 ## Verification
 
-Unit tests in `frontend/tests/unit/` cover the routes, the previews and the legal pages.
+Unit tests in `frontend/tests/unit/` cover the routes, the landing examples and the legal pages.
 `.claude/skills/qa/scripts/screens.mjs` screenshots every public page at 1280×860 and at
 phone width, light and dark, and `compare.mjs` compares two sets pixel by pixel.

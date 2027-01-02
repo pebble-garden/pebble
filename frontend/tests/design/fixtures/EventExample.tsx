@@ -4,10 +4,7 @@ import {
   Modal, SearchBar, Section, SegmentedControl, Stack,
 } from '@pebble/ui'
 import { emptyFilters, events, matches, type Filters } from './events'
-import eggs from './art/eggs.svg'
-import bowl from './art/bowl.svg'
-import cup from './art/cup.svg'
-import slice from './art/slice.svg'
+import { DietFilter, Food } from './Food'
 
 const types = [...new Set(events.map(event => event.type))]
 const tags = [...new Set(events.flatMap(event => event.tags))]
@@ -32,30 +29,9 @@ function summarize({ dates, types, tags }: Filters) {
   return [dates.join(' – '), ...types, ...tags].filter(Boolean).join(' · ')
 }
 
-function Food() {
-  return (
-    <>
-      <div className="example-food">
-        <img alt="" src={eggs} />
-        <h2>East Side Dining</h2>
-        <p>Breakfast until 11 AM</p>
-      </div>
-      <Section title="Open now">
-        <EventRow title="West Side Dining" time="Until 10:30 AM" place="West Campus"
-          organizer="Oats and breakfast burritos" artwork={<img alt="" src={bowl} />} />
-        <EventRow title="Library café" time="Until 8 PM" place="Melville Library"
-          organizer="Coffee, bagels and muffins" artwork={<img alt="" src={cup} />} />
-      </Section>
-      <Section title="Opening later">
-        <EventRow title="Student Union" time="Opens at 11 AM" place="Union lobby"
-          organizer="Pizza and salads" artwork={<img alt="" src={slice} />} />
-      </Section>
-    </>
-  )
-}
-
-export function EventExample() {
-  const [tab, setTab] = useState('Events')
+export function EventExample({ open = 'Events' }: { open?: 'Events' | 'Food' }) {
+  const [tab, setTab] = useState<string>(open)
+  const [diet, setDiet] = useState('All')
   const [query, setQuery] = useState('')
   const [searching, setSearching] = useState(false)
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
@@ -76,14 +52,14 @@ export function EventExample() {
         {searching ? <SearchBar autoFocus label="Search events" value={query} onChange={setQuery} />
           : <SegmentedControl label="Campus" value={tab} onChange={setTab}
             options={['Events', 'Food'].map(label => ({ label, value: label }))} />}
-        {tab === 'Events' && <>
+        {tab === 'Food' ? <DietFilter value={diet} onChange={setDiet} /> : <>
           <IconButton icon={searching ? 'Skip' : 'Search'} label={searching ? 'Close search' : 'Search'}
             onClick={() => { setSearching(!searching); setQuery('') }} />
           <IconButton icon="DiscoveryPreferences" label="Filter events" aria-expanded={!!anchor} aria-haspopup="dialog"
             onClick={event => { setDraft(committed); setAnchor(event.currentTarget) }} />
         </>}
       </div>
-      {tab === 'Food' ? <Food /> : <>
+      {tab === 'Food' ? <Food diet={diet} /> : <>
         {summarize(committed) && <p className="example-filters">{summarize(committed)}</p>}
         {weeks.map(({ title, through }, i) => {
           const items = visible.filter(item => item.date > (weeks[i - 1]?.through ?? '') && item.date <= through)

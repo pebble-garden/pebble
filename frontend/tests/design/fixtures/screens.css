@@ -4,9 +4,7 @@
 .example-tools .ui-segments { margin-right: auto; }
 .example-tools .ui-search { margin-right: var(--space-2); }
 .example-filters { color: var(--text-secondary); font-size: var(--type-label); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.example-cover, .example-food img { width: 100%; border-radius: var(--radius-card); }
-.example-food { margin-top: var(--space-5); }
-.example-food h2 { margin-top: var(--space-2); }
+.example-cover { width: 100%; border-radius: var(--radius-card); }
 .example-options details { background: var(--surface-soft); border-radius: var(--radius-card); padding: var(--space-2); }
 .example-options summary { padding: var(--space-2); cursor: pointer; font-weight: 600; }
 .example-options summary:focus-visible { outline-color: var(--accent-text); outline-offset: 0; }
@@ -17,3 +15,5 @@
 .example-pager { gap: var(--space-2); justify-content: center; }
 .example-pager span { width: var(--space-2); height: var(--space-2); border-radius: 50%; background: var(--border); }
 .example-pager span[data-selected=true] { background: var(--accent-text); }
+/* Wider than tall, so drawn larger than the line icons. */
+.example-wolfie { width: 36px; height: 36px; }
