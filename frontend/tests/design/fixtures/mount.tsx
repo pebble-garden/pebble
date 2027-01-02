@@ -8,14 +8,14 @@ import { Profile, Dialog, BottomSheet, Toast } from './Controls'
 import { Colors, Typography, SpacingAndSurfaces, Icons } from './Foundations'
 import { SearchAndSegments, Calendar, SlidersAndDropdown, MenuAndConfirmation } from './Inputs'
 import { SharedActions, Feedback } from './Preview'
-import { Mobile } from './Screens'
+import { FoodTab, Mobile } from './Screens'
 import { EmptyAndRetry, Loading } from './States'
 
 const fixtures = {
   Playground, States, Profile, Dialog, BottomSheet,
   Toast, Colors, Typography, SpacingAndSurfaces, Icons,
   SearchAndSegments, Calendar, SlidersAndDropdown, MenuAndConfirmation, SharedActions,
-  Feedback, Mobile, EmptyAndRetry, Loading,
+  Feedback, Mobile, FoodTab, EmptyAndRetry, Loading,
 }
 const params = new URLSearchParams(location.search)
 document.documentElement.dataset.appearance = params.get('appearance') ?? 'light'

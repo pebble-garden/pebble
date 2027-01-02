@@ -1,0 +1,2665 @@
+{
+ "date": "2026-11-03",
+ "places": [
+  {
+   "name": "East Side Dining",
+   "meals": {
+    "Breakfast": [
+     {
+      "name": "Hot breakfast",
+      "dishes": [
+       {
+        "name": "Scrambled Eggs with Cream and Butter",
+        "calories": 170,
+        "diets": [
+         "Vegetarian"
+        ],
+        "allergens": [
+         "Milk",
+         "Egg"
+        ],
+        "ingredients": "Liquid Egg^, Whipping Cream, Unsalted Butter, Salt, Black Pepper",
+        "photo": "https://client-food-images.nutrislice.com/images/Ey/Eypvxpx7jWxT2yxCS8Scv2/1769065619_6264653__878_ScrambledEgg.jpg.1024x0_q85.jpg"
+       },
+       {
+        "name": "Scrambled Egg Whites",
+        "calories": 60,
+        "diets": [
+         "Vegetarian"
+        ],
+        "allergens": [
+         "Egg",
+         "Soy"
+        ],
+        "ingredients": "Liquid Egg White^, Pan Coating^",
+        "photo": "https://client-food-images.nutrislice.com/images/BK/BKQPQtfE7qAQZKE4xq98ML/1769150317_285308__36736.13ScrambedEggWhitesDisplay2.jpg.1024x0_q85.jpg"
+       },
+       {
+        "name": "Curried Tofu Scramble",
+        "calories": 110,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [
+         "Wheat",
+         "Soy"
+        ],
+        "ingredients": "Tofu^, Red Onions, Bell Peppers, Spinach, Mushrooms, Less Sodium Soy Sauce^, Canola Oil, Curry Powder^",
+        "photo": "https://client-food-images.nutrislice.com/images/q2/q2mN4ThYi6LkZsWxoehwS5/1739467950_209875__2345_tofu.jpg.1024x0_q85.jpg"
+       },
+       {
+        "name": "Egg, Pork Sausage, Pepper, Cheddar",
+        "calories": 250,
+        "diets": [],
+        "allergens": [
+         "Milk",
+         "Egg"
+        ],
+        "ingredients": "Liquid Egg^, Cheddar Cheese^, Pork Sausage^, Red Bell Peppers, Canola Oil, Kosher Salt^, Black Pepper"
+       },
+       {
+        "name": "Hash Brown Patty",
+        "calories": 150,
+        "diets": [
+         "Vegetarian"
+        ],
+        "allergens": [],
+        "ingredients": "Hash Brown Patties (Ingredients: Potatoes, Vegetable Oil (Contains One or More of the Following: Canola Oil, Corn Oil, Cottonseed Oil, Palm Oil, Soybean Oil, Sunflower Oil), May Contain 2% or Less of the Following: Dehydrated Potato, Salt, Enriched Bleached Flour (Wheat Flour, Niacin, Iron, Thiamin Mononitrate, Riboflavin, Folic Acid), Natural Flavoring (Contains Milk, Wheat), Disodium Dihydrogen Pyrophosphate (to promote color retention), Dextrose. CONTAINS: MILK, WHEAT, SOY.), Margarine"
+       },
+       {
+        "name": "Turkey Sausage Patty",
+        "calories": 70,
+        "diets": [],
+        "allergens": [],
+        "ingredients": "Turkey Sausage^",
+        "photo": "https://api.nutrislice.com/content/asset/serve/image/png/145845/thumbnail2"
+       }
+      ]
+     },
+     {
+      "name": "Chef's Table",
+      "dishes": [
+       {
+        "name": "Belgian Waffles",
+        "calories": 90,
+        "diets": [
+         "Vegetarian"
+        ],
+        "allergens": [
+         "Milk",
+         "Egg",
+         "Wheat",
+         "Soy"
+        ],
+        "ingredients": "Waffles^"
+       },
+       {
+        "name": "Mango Compote",
+        "calories": 45,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Mango, Dark Brown Sugar^, Water, Lemon Juice, Lemon, Kosher Salt^, Thyme"
+       }
+      ]
+     },
+     {
+      "name": "Omelets",
+      "dishes": [
+       {
+        "name": "Sausage Pork Crumbles",
+        "calories": 80,
+        "diets": [],
+        "allergens": [
+         "Soy"
+        ],
+        "ingredients": "Sausage^"
+       },
+       {
+        "name": "Diced Black Forest Ham",
+        "calories": 70,
+        "diets": [],
+        "allergens": []
+       },
+       {
+        "name": "Pork bacon",
+        "calories": 90,
+        "diets": [],
+        "allergens": [],
+        "ingredients": "Bacon^"
+       },
+       {
+        "name": "Baby Spinach",
+        "calories": 0,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Spinach",
+        "photo": "https://client-food-images.nutrislice.com/images/vy/vyDSCcKnmLGmPqhYMeQsh8/1769139199_3512542__2705_spinach.jpg.1024x0_q85.jpg"
+       },
+       {
+        "name": "Diced Tomatoes",
+        "calories": 10,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Tomatoes"
+       },
+       {
+        "name": "Diced Bell Peppers",
+        "calories": 10,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Red Bell Peppers"
+       },
+       {
+        "name": "Diced Onions",
+        "calories": 15,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Yellow Onions"
+       },
+       {
+        "name": "Sliced Mushrooms",
+        "calories": 0,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Mushrooms"
+       },
+       {
+        "name": "Cheddar Cheese",
+        "calories": 90,
+        "diets": [
+         "Vegetarian"
+        ],
+        "allergens": [
+         "Milk"
+        ],
+        "ingredients": "Cheddar Cheese^",
+        "photo": "https://client-food-images.nutrislice.com/images/eN/eNSPPqJwgMbrFw6GqFCgY3/1769139256_6600657__2705_cheddar.jpg.1024x0_q85.jpg"
+       },
+       {
+        "name": "Shredded Mozzarella Cheese",
+        "calories": 60,
+        "diets": [
+         "Vegetarian"
+        ],
+        "allergens": [
+         "Milk"
+        ],
+        "ingredients": "Part Skim Mozzarella Cheese^"
+       }
+      ]
+     }
+    ],
+    "Lunch": [
+     {
+      "name": "Chef's Table",
+      "dishes": [
+       {
+        "name": "Homestyle Beef Stew",
+        "calories": 290,
+        "diets": [],
+        "allergens": [
+         "Soy",
+         "Fish"
+        ],
+        "ingredients": "Beef Sirloin, Water, Red Bliss Potatoes, Carrots, Green Peas, Yellow Onions, Celery, Tomato Puree^, White Wine^, Low Sodium Beef Base^, Canola Oil, Worcestershire Sauce with Anchovies^, Bay Leaf, Black Pepper",
+        "photo": "https://client-food-images.nutrislice.com/images/27/27kw62yJN9RSs68regkgJn/1768983473_6937296__3287_Homestylebeefstew.JPG.1024x0_q85.jpg"
+       },
+       {
+        "name": "Japanese Steamed Rice",
+        "calories": 120,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Water, Rice",
+        "photo": "https://client-food-images.nutrislice.com/images/Gv/GvupWP6PrAMSZVxqtMz2Q7/1744654283_6954575__3288_SteamedRiceCP.png.1024x0_q85.png"
+       }
+      ]
+     },
+     {
+      "name": "Grill",
+      "dishes": [
+       {
+        "name": "Spicy Gochujang Beef Burger",
+        "calories": 450,
+        "diets": [],
+        "allergens": [
+         "Wheat",
+         "Soy",
+         "Sesame"
+        ],
+        "ingredients": "Beef Patty, Hamburger Bun^, White Vinegar, Carrots, Apple Cider Vinegar, Red Chili Paste (Gochujang)^, Green Onions, Cabbage, Cucumber, Carrots, Sugar, Sea Salt, Canola Oil, Lemon Juice, Sesame Oil, Garlic, Caraway Seed, Cilantro, Serrano Pepper, Kosher Salt^",
+        "photo": "https://client-food-images.nutrislice.com/images/RN/RNydsYxwLVsv8pQVjkwwNR/1740243488_2896824__5244_331.jpg.1024x0_q85.jpg"
+       },
+       {
+        "name": "Andouille Sausage Hero, Peppers, Onions",
+        "calories": 580,
+        "diets": [],
+        "allergens": [
+         "Wheat",
+         "Soy"
+        ],
+        "ingredients": "Andouille Sausage^, Club Roll^, Yellow Onions, Green Bell Peppers, Red Bell Peppers, Canola Oil, Garlic"
+       },
+       {
+        "name": "black bean burger on wheat",
+        "calories": 420,
+        "diets": [
+         "Vegetarian"
+        ],
+        "allergens": [
+         "Wheat"
+        ],
+        "ingredients": "Black Bean Veggie Burger^, Whole Wheat Hamburger Bun^, Canola Oil"
+       },
+       {
+        "name": "French Fries",
+        "calories": 180,
+        "diets": [],
+        "allergens": [],
+        "ingredients": "French Fries (Potatoes, Vegetable Oil (Contains One Or More Of The Following Oils: Canola, Soybean, Cottonseed, Sunflower, Corn). Contains 2% or less of Dextrose, Sodium Acid Pyrophosphate Added To Maintain Color.), Soybean Oil^",
+        "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/293553/thumbnail2"
+       },
+       {
+        "name": "Breaded Jalapeno Cheddar Cheese Bite",
+        "calories": 300,
+        "diets": [],
+        "allergens": [
+         "Milk",
+         "Wheat"
+        ],
+        "ingredients": "Cheddar Cheese & Jalapeno Poppers^, Soybean Oil^"
+       },
+       {
+        "name": "Grilled Vegetables",
+        "calories": 35,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Eggplant, Red Bell Peppers, Red Onions, Yellow Squash, Zucchini, Canola Oil, Garlic, Kosher Salt^, Black Pepper"
+       },
+       {
+        "name": "Halal Grilled Chicken",
+        "calories": 140,
+        "diets": [
+         "Halal"
+        ],
+        "allergens": [],
+        "ingredients": "Chicken Breast^, Extra Virgin Olive Oil, Cilantro, Kosher Salt^, Black Pepper"
+       }
+      ]
+     },
+     {
+      "name": "Rooted",
+      "dishes": [
+       {
+        "name": "Sesame Grilled Tofu",
+        "calories": 110,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [
+         "Soy",
+         "Sesame"
+        ],
+        "ingredients": "Tofu^, Sesame Seeds, Sesame Oil, Kosher Salt^, Black Pepper"
+       },
+       {
+        "name": "Miso Tahini Baby Bok Choy",
+        "calories": 90,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [
+         "Soy",
+         "Sesame"
+        ],
+        "ingredients": "Bok Choy, Water, Sesame Tahini Paste, Miso Paste^, Green Onions, Cooking Spray^, Low Sodium Vegetable Base^, Sesame Seeds",
+        "photo": "https://client-food-images.nutrislice.com/images/25/25TNKcaoGQ2H9HAZuakFmG/1769242296_446827__misotahinibokchoy.jpg.1024x0_q85.jpg"
+       },
+       {
+        "name": "Pineapple Rice",
+        "calories": 130,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [
+         "Soy"
+        ],
+        "ingredients": "Basmati Rice, Water, Pineapple, Carrots, Green Peas, Less Sodium Gluten Free Soy Sauce^, Green Onions, Dark Brown Sugar^, Shallots, Lime, Canola Oil, Cilantro, Garlic, Curry Powder^, Ginger Root, Serrano Pepper",
+        "photo": "https://client-food-images.nutrislice.com/images/9k/9kxgJHiKC4YHvswgaRD8Mg/1768031706_137979__3287_IndonesianPineappleFriedBrownBasmatiRice.JPG.1024x0_q85.jpg"
+       },
+       {
+        "name": "Charred Sweet Peppers",
+        "calories": 50,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Mini Sweet Peppers, Olive Oil, Kosher Salt^, Black Pepper"
+       }
+      ]
+     }
+    ],
+    "Dinner": [
+     {
+      "name": "Chef's Table",
+      "dishes": [
+       {
+        "name": "Calypso Chicken with Curry Vegetables",
+        "calories": 180,
+        "diets": [],
+        "allergens": [],
+        "ingredients": "Chicken Breast^, Water, Mushrooms, Pineapple^, Brown Rice, Eggplant, Red Bell Peppers, Green Onions, Lime Juice, Green Bell Peppers, Red Bell Peppers, Yellow Squash, Zucchini, Garlic, Cilantro, Balsamic Vinegar^, Canola Oil, Canola Oil, Extra Virgin Olive Oil, Garlic, Curry Powder^, Pumpkin Pie Spice^, Kosher Salt^, Black Pepper, Cayenne Pepper"
+       },
+       {
+        "name": "Roasted Curried Vegetables",
+        "calories": 70,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Eggplant, Green Bell Peppers, Red Bell Peppers, Yellow Squash, Zucchini, Garlic, Balsamic Vinegar^, Canola Oil, Cilantro, Curry Powder^, Kosher Salt^, Black Pepper"
+       },
+       {
+        "name": "Boiled Yucca",
+        "calories": 360,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Water, Yuca Root, Red Onions, Olive Oil, White Vinegar, Kosher Salt^",
+        "photo": "https://client-food-images.nutrislice.com/images/s7/s72SzL5pEmFff3m8NF7ff3/1740248063_9002929__2268_Yuca.jpg.1024x0_q85.jpg"
+       },
+       {
+        "name": "baja slaw with mango",
+        "calories": 45,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Lime, Mango, Cabbage, Cabbage, Chili Peppers, Cilantro, Kosher Salt^",
+        "photo": "https://client-food-images.nutrislice.com/images/72/72po2ADrJsnKAJGjrdswsK/1740250274_1549368__24595_mangojpg.jpg.1024x0_q85.jpg"
+       }
+      ]
+     },
+     {
+      "name": "Grill",
+      "dishes": [
+       {
+        "name": "Fried Corn Tortilla",
+        "calories": 50,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Fried Corn Tortilla (Whole grain corn, Water, Contains 2% or less of the following: Preservatives (Propionic acid, Sodium hydroxide, Benzoic acid), and traces of food grade lime)"
+       },
+       {
+        "name": "Flour Tortilla",
+        "calories": 90,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [
+         "Wheat"
+        ],
+        "ingredients": "Flour Tortilla (Enriched Unbleached Wheat Flour (Wheat Flour, Niacin, Reduced Iron, Thiamine Mononitrate, Riboflavin, Folic Acid), Water, Vegetable Shortening (Contains one or more of the following: Palm Oil and or Corn Oil), contains 2% or less of each of the following: Salt, Aluminum Free Leavening (Sodium Acid Pyrophosphate, Sodium Bicarbonate, Corn Starch, Monocalcium Phosphate), Wheat Protein, Preservatives (Calcium Propionate, Sorbic Acid), Fumaric Acid, Xanthan Gum, Dough Conditioner (Mono and Diglycerides, Sodium Metabisulphite)."
+       },
+       {
+        "name": "Chicken Carnitas",
+        "calories": 45,
+        "diets": [],
+        "allergens": [
+         "Milk",
+         "Soy"
+        ],
+        "ingredients": "Carnita Chicken^",
+        "photo": "https://client-food-images.nutrislice.com/images/So/SovT85VGyaS7pUrpZiBqiH/1739919433_592269__5395_ChickenCarnitas.png.1024x0_q85.png"
+       },
+       {
+        "name": "Ground Beef Taco",
+        "calories": 160,
+        "diets": [],
+        "allergens": [],
+        "ingredients": "Ground Beef, Water, Garlic, Chili Powder^, Ground Paprika^, Cumin, Onion, Coriander, Kosher Salt^, Black Pepper"
+       },
+       {
+        "name": "Sofrito Tofu",
+        "calories": 35,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [
+         "Soy"
+        ],
+        "ingredients": "Tofu^, Green Bell Peppers, Yellow Onions, Red Bell Peppers, Cilantro, Parsley, Cumin"
+       },
+       {
+        "name": "Red Rice",
+        "calories": 90,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Water, Tomato Sauce^, Long Grain White Rice, White Onions, Plum Tomatoes, Yellow Onions, Canola Oil, Carrots, Mushrooms, Chili Powder^, Celery, Garlic, Kosher Salt^, Garlic, Bay Leaf"
+       },
+       {
+        "name": "Refried Beans",
+        "calories": 120,
+        "diets": [],
+        "allergens": [
+         "Milk",
+         "Soy"
+        ],
+        "ingredients": "Pinto Beans, Water, Yellow Onions, Fat Free Milk^, Margarine^, Sharp Cheddar Cheese^, Green Onions, Bacon Base^, Chicken Base^, Cumin"
+       },
+       {
+        "name": "Sour Cream",
+        "calories": 30,
+        "diets": [
+         "Vegetarian"
+        ],
+        "allergens": [
+         "Milk"
+        ],
+        "ingredients": "Sour Cream^"
+       },
+       {
+        "name": "Shredded Iceberg Lettuce",
+        "calories": 0,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Lettuce"
+       },
+       {
+        "name": "Diced Tomatoes",
+        "calories": 10,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Tomatoes"
+       },
+       {
+        "name": "Cheddar Cheese",
+        "calories": 30,
+        "diets": [
+         "Vegetarian"
+        ],
+        "allergens": [
+         "Milk"
+        ],
+        "ingredients": "Cheddar Cheese^",
+        "photo": "https://client-food-images.nutrislice.com/images/eN/eNSPPqJwgMbrFw6GqFCgY3/1769139256_6600657__2705_cheddar.jpg.1024x0_q85.jpg"
+       },
+       {
+        "name": "Grilled Vegetables",
+        "calories": 35,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Eggplant, Red Bell Peppers, Red Onions, Yellow Squash, Zucchini, Canola Oil, Garlic, Kosher Salt^, Black Pepper"
+       },
+       {
+        "name": "French Fries",
+        "calories": 180,
+        "diets": [],
+        "allergens": [],
+        "ingredients": "French Fries (Potatoes, Vegetable Oil (Contains One Or More Of The Following Oils: Canola, Soybean, Cottonseed, Sunflower, Corn). Contains 2% or less of Dextrose, Sodium Acid Pyrophosphate Added To Maintain Color.), Soybean Oil^",
+        "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/293553/thumbnail2"
+       },
+       {
+        "name": "Halal Grilled Chicken",
+        "calories": 140,
+        "diets": [
+         "Halal"
+        ],
+        "allergens": [],
+        "ingredients": "Chicken Breast^, Extra Virgin Olive Oil, Cilantro, Kosher Salt^, Black Pepper"
+       }
+      ]
+     },
+     {
+      "name": "Rooted",
+      "dishes": [
+       {
+        "name": "Pinto Bean Stew",
+        "calories": 150,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Water, Pinto Beans, No Added Salt Tomatoes^, Yellow Onions, Carrots, Tomato Paste^, Low Sodium Vegetable Base^, Spanish Onions, Canola Oil, Kosher Salt^, Garlic, Cumin, Green Bell Peppers, Red Bell Peppers, Cilantro",
+        "photo": "https://client-food-images.nutrislice.com/images/ZU/ZUs37bUESp9ieUk787eQzZ/1769159078_817871__19358_pintobeanstew.jpg.1024x0_q85.jpg"
+       },
+       {
+        "name": "Roasted Golden Beets",
+        "calories": 50,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Gold Beets, Canola Oil, Kosher Salt^, Black Pepper"
+       },
+       {
+        "name": "Roasted Fennel",
+        "calories": 100,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Fennel, Canola Oil, Kosher Salt^, Black Pepper"
+       },
+       {
+        "name": "Basmati Rice",
+        "calories": 110,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Water, Basmati Rice, Salt",
+        "photo": "https://client-food-images.nutrislice.com/images/ZN/ZNv5kX9NWcM5pwZb2f6vD4/1762588870_200844__5395_basmatirice.png.1024x0_q85.png"
+       }
+      ]
+     }
+    ]
+   },
+   "also": [
+    {
+     "name": "Pizza",
+     "dishes": [
+      {
+       "name": "Cheese Pizza",
+       "calories": 180,
+       "diets": [
+        "Vegetarian"
+       ],
+       "allergens": [
+        "Milk",
+        "Wheat"
+       ],
+       "ingredients": "High Gluten Flour^, Whole Milk Mozzarella Cheese^, Tomatoes^, Water, Water, Water, Kosher Salt^, Canola Oil, Sugar, Extra Virgin Olive Oil, Active Yeast^, Garlic, Black Pepper, Oregano, Basil",
+       "photo": "https://client-food-images.nutrislice.com/images/fr/frPzLgjDiyFbM4bmuB5Aie/1740976615_17094__30190_image00099.jpg.1024x0_q85.jpg"
+      },
+      {
+       "name": "Pepperoni Pizza",
+       "calories": 250,
+       "diets": [],
+       "allergens": [
+        "Milk",
+        "Wheat"
+       ],
+       "ingredients": "High Gluten Flour^, Whole Milk Mozzarella Cheese^, Tomatoes^, Water, Pepperoni^, Water, Water, Kosher Salt^, Canola Oil, Sugar, Extra Virgin Olive Oil, Active Yeast^, Garlic, Black Pepper, Oregano, Basil",
+       "photo": "https://client-food-images.nutrislice.com/images/RH/RHm6VCypv4SB4sN2U4iMNP/1739426097_2636254__111135.39TuscanBistroPepperoniPizza18.jpg.1024x0_q85.jpg"
+      },
+      {
+       "name": "Veggie Supreme Pizza",
+       "calories": 140,
+       "diets": [
+        "Vegetarian"
+       ],
+       "allergens": [
+        "Milk",
+        "Wheat"
+       ],
+       "ingredients": "High Gluten Flour^, Part Skim Mozzarella Cheese^, Tomatoes^, Water, Water, Red Onions, Water, Green Bell Peppers, Black Olives^, Mushrooms, Kosher Salt^, Canola Oil, Sugar, Extra Virgin Olive Oil, Active Yeast^, Garlic, Black Pepper, Oregano, Basil"
+      },
+      {
+       "name": "Barbecue Chicken Pizza",
+       "calories": 130,
+       "diets": [],
+       "allergens": [
+        "Milk"
+       ],
+       "ingredients": "Part Skim Mozzarella Cheese^, Tomatoes^, Low Sodium Seasoned Chicken^, Red Onions, Barbecue Sauce^, Water, Cilantro, Extra Virgin Olive Oil, Kosher Salt^, Garlic, Black Pepper, Oregano, Basil",
+       "photo": "https://client-food-images.nutrislice.com/images/Cp/Cpb8UiRQY8FiURUYDhwqea/1751108844_2127874__3835_BBQchicken1.jpg.1024x0_q85.jpg"
+      }
+     ]
+    },
+    {
+     "name": "Pasta",
+     "dishes": [
+      {
+       "name": "Baked Ziti, Pork Sausage & Cheese Marinara",
+       "calories": 460,
+       "diets": [],
+       "allergens": [
+        "Milk",
+        "Wheat"
+       ],
+       "ingredients": "Water, Ziti^, Italian Sausage^, Tomatoes^, Whole Milk Mozzarella Cheese^, Parmesan Cheese^, Water, Kosher Salt^, Garlic, Spanish Onions, Canola Oil, Basil, Salt, Black Pepper, Oregano"
+      },
+      {
+       "name": "Trofie al Pesto Genovese",
+       "calories": 370,
+       "diets": [
+        "Vegetarian"
+       ],
+       "allergens": [
+        "Milk",
+        "Wheat"
+       ],
+       "ingredients": "Water, Gemelli Pasta^, Pesto^, Salt"
+      },
+      {
+       "name": "Farfalle",
+       "calories": 120,
+       "diets": [
+        "Vegetarian",
+        "Vegan"
+       ],
+       "allergens": [
+        "Wheat"
+       ],
+       "ingredients": "Bow Tie Pasta^, Canola Oil",
+       "photo": "https://client-food-images.nutrislice.com/images/Wy/WyEhCt98B7tb5M39vFooES/1770453681_8191495__39508_Farfalle.jpg.1024x0_q85.jpg"
+      }
+     ]
+    },
+    {
+     "name": "Soup",
+     "dishes": [
+      {
+       "name": "Chicken Noodle Soup",
+       "calories": 140,
+       "diets": [],
+       "allergens": [
+        "Milk",
+        "Egg",
+        "Wheat"
+       ],
+       "ingredients": "Chicken Broth^, Chicken Breast^, Ramen Noodles^, Carrots, White Onions, Celery, Butter^, Parsley"
+      },
+      {
+       "name": "Vegetarian Minestrone",
+       "calories": 70,
+       "diets": [
+        "Vegetarian"
+       ],
+       "allergens": [
+        "Milk",
+        "Egg",
+        "Wheat"
+       ],
+       "ingredients": "Vegetarian Minestrone Soup (Chef Francisco): WATER, ONIONS, MUSHROOMS, ENRICHED FLOUR (WHEAT FLOUR, NIACIN, REDUCED IRON, THIAMINE MONONITRATE, RIBOFLAVIN, FOLIC ACID), CONTAINS LESS THAN 2% OF CANOLA OIL, HEAVY CREAM (FROM MILK), TOMATO PASTE, MODIFIED FOOD STARCH, DRIED SHIITAKE MUSHROOMS, SHERRY COOKING WINE (SHERRY WINE, SALT), CHOPPED GARLIC (GARLIC, WATER), SALT, HYDROLYZED SOY AND CORN PROTEIN, DRIED WOODEAR MUSHROOMS, SOY PROTEIN CONCENTRATE, CARAMEL COLOR, SPICES, CHIVES, POTATO FLOUR, CORN OIL, SUGAR, FLAVORING (CONTAINS CELERY), PARSLEY, YEAST EXTRACT, ONION POWDER, AUTOLYZED YEAST EXTRACT, DRIED OYSTER MUSHROOMS, UNSALTED BUTTER, SOY PROTEIN ISOLATE, GARLIC POWDER, TURMERIC. CONTAINS: WHEAT, MILK, SOY."
+      },
+      {
+       "name": "Baked Stuffed Potato Soup with Pork Bacon Bits",
+       "calories": 250,
+       "diets": [],
+       "allergens": [
+        "Milk",
+        "Wheat",
+        "Soy"
+       ],
+       "ingredients": "Baked Stuffed Potato Soup (Chef Francisco): WATER, DEHYDRATED POTATOES, HEAVY CREAM (FROM MILK), ONIONS, SHREDDED HASH BROWN POTATOES (POTATOES, DEXTROSE), CREAM CHEESE (PASTEURIZED MILK AND CREAM, SALT, CAROB BEAN GUM, CHEESE CULTURE), CONTAINS LESS THAN 2% OF ENRICHED FLOUR (WHEAT FLOUR, NIACIN, REDUCED IRON, THIAMINE MONONITRATE, RIBOFLAVIN, FOLIC ACID), CANOLA OIL, BACON BITS (PORK, WATER, SALT, SUGAR, SODIUM PHOSPHATE, SODIUM ERYTHORBATE, SODIUM NITRITE), MODIFIED FOOD STARCH, POTATO FLAKES, GREEN ONIONS, SALT, CHICKEN BASE (CHICKEN MEAT INCLUDING CHICKEN JUICES, HYDROLYZED SOY AND CORN PROTEIN, POTATO FLOUR, FLAVORINGS, AUTOLYZED YEAST EXTRACT, CARROT POWDER, TURMERIC), PARMESAN CHEESE (CULTURED PARTSKIM MILK, SALT, ENZYMES), CHIVES, PEPPER SAUCE (VINEGAR, RED PEPPER, SALT), SPICES, SUGAR. CONTAINS: MILK, WHEAT, SOY."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "West Side Dining",
+   "cover": "Spicy Black Bean Burger",
+   "meals": {
+    "Breakfast": [
+     {
+      "name": "Hot breakfast",
+      "dishes": [
+       {
+        "name": "Potato Roll",
+        "calories": 150,
+        "diets": [
+         "Vegetarian"
+        ],
+        "allergens": [
+         "Milk",
+         "Wheat",
+         "Sesame"
+        ],
+        "ingredients": "Potato Roll^"
+       },
+       {
+        "name": "Scrambled Eggs with Cream and Butter",
+        "calories": 170,
+        "diets": [
+         "Vegetarian"
+        ],
+        "allergens": [
+         "Milk",
+         "Egg"
+        ],
+        "ingredients": "Liquid Egg^, Whipping Cream, Unsalted Butter, Salt, Black Pepper",
+        "photo": "https://client-food-images.nutrislice.com/images/Ey/Eypvxpx7jWxT2yxCS8Scv2/1769065619_6264653__878_ScrambledEgg.jpg.1024x0_q85.jpg"
+       },
+       {
+        "name": "Scrambled Egg Whites",
+        "calories": 60,
+        "diets": [
+         "Vegetarian"
+        ],
+        "allergens": [
+         "Milk",
+         "Egg"
+        ],
+        "ingredients": "Liquid Egg White^, Fat Free Milk^, Cooking Spray^",
+        "photo": "https://client-food-images.nutrislice.com/images/BK/BKQPQtfE7qAQZKE4xq98ML/1769150317_285308__36736.13ScrambedEggWhitesDisplay2.jpg.1024x0_q85.jpg"
+       },
+       {
+        "name": "Fried Egg",
+        "calories": 70,
+        "diets": [
+         "Vegetarian"
+        ],
+        "allergens": [
+         "Egg",
+         "Soy"
+        ],
+        "ingredients": "Egg, Pan Coating^, Salt, Black Pepper"
+       },
+       {
+        "name": "Bacon",
+        "calories": 130,
+        "diets": [],
+        "allergens": [],
+        "ingredients": "Bacon^"
+       },
+       {
+        "name": "Turkey Sausage",
+        "calories": 70,
+        "diets": [],
+        "allergens": [],
+        "ingredients": "Turkey Sausage^",
+        "photo": "https://client-food-images.nutrislice.com/images/Sj/SjvgBBUQrf23kPnvWhHZMe/1767596079_7962406__3606_TurkeySaussage.png.1024x0_q85.png"
+       },
+       {
+        "name": "Creamy Cheese Sauce",
+        "calories": 110,
+        "diets": [
+         "Vegetarian"
+        ],
+        "allergens": [
+         "Milk",
+         "Wheat"
+        ],
+        "ingredients": "Whole Milk, Cream Cheese^, Cheddar Cheese^, All Purpose Flour^, Unsalted Butter, Kosher Salt^, Black Pepper"
+       },
+       {
+        "name": "Breakfast Potatoes",
+        "calories": 90,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Red Bliss Potatoes, Green Bell Peppers, Red Bell Peppers, White Onions, Extra Virgin Olive Oil, Kosher Salt^, Ground Paprika^, Black Pepper"
+       }
+      ]
+     },
+     {
+      "name": "Omelets",
+      "dishes": [
+       {
+        "name": "Sauteed Bell Peppers",
+        "calories": 30,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Green Bell Peppers, Red Bell Peppers, Olive Oil, Kosher Salt^, Black Pepper"
+       },
+       {
+        "name": "Roasted Mushrooms",
+        "calories": 60,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Mushrooms, Extra Virgin Olive Oil, Garlic, Thyme, Kosher Salt^, Black Pepper"
+       },
+       {
+        "name": "Sauteed Onion",
+        "calories": 40,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Spanish Onions, Olive Oil, Kosher Salt^, Black Pepper"
+       },
+       {
+        "name": "Spinach",
+        "calories": 35,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Spinach, Salt"
+       },
+       {
+        "name": "Ham",
+        "calories": 35,
+        "diets": [],
+        "allergens": [],
+        "ingredients": "Ham^"
+       },
+       {
+        "name": "Bacon Bits",
+        "calories": 35,
+        "diets": [],
+        "allergens": [],
+        "ingredients": "Bacon Bits^"
+       },
+       {
+        "name": "Cheddar Cheese",
+        "calories": 60,
+        "diets": [
+         "Vegetarian"
+        ],
+        "allergens": [
+         "Milk"
+        ],
+        "ingredients": "Cheddar Cheese^",
+        "photo": "https://client-food-images.nutrislice.com/images/eN/eNSPPqJwgMbrFw6GqFCgY3/1769139256_6600657__2705_cheddar.jpg.1024x0_q85.jpg"
+       },
+       {
+        "name": "Scrambled Eggs",
+        "calories": 200,
+        "diets": [
+         "Vegetarian"
+        ],
+        "allergens": [
+         "Egg"
+        ],
+        "ingredients": "Liquid Egg^, Canola Oil, Kosher Salt^, Black Pepper",
+        "photo": "https://client-food-images.nutrislice.com/images/aU/aUJcnzJwSRMWLThjmmxzC3/1768983489_4930317__878_ScrambledEgg.jpg.1024x0_q85.jpg"
+       },
+       {
+        "name": "Scrambled Egg Whites",
+        "calories": 60,
+        "diets": [
+         "Vegetarian"
+        ],
+        "allergens": [
+         "Egg"
+        ],
+        "ingredients": "Liquid Egg White^, Cooking Spray^",
+        "photo": "https://client-food-images.nutrislice.com/images/BK/BKQPQtfE7qAQZKE4xq98ML/1769150317_285308__36736.13ScrambedEggWhitesDisplay2.jpg.1024x0_q85.jpg"
+       }
+      ]
+     }
+    ],
+    "Lunch": [
+     {
+      "name": "Fusion Kitchen",
+      "dishes": [
+       {
+        "name": "roasted chicken thigh",
+        "calories": 170,
+        "diets": [],
+        "allergens": [],
+        "ingredients": "Chicken Thigh, Canola Oil, Kosher Salt^, Black Pepper"
+       },
+       {
+        "name": "Cheddar Chive Mashed Potatoes",
+        "calories": 250,
+        "diets": [
+         "Vegetarian"
+        ],
+        "allergens": [
+         "Milk"
+        ],
+        "ingredients": "Potatoes, Whipping Cream, Cheddar Cheese^, Unsalted Butter, Chives, Kosher Salt^, Fresh Ground Black Pepper",
+        "photo": "https://client-food-images.nutrislice.com/images/VH/VHNA2pqtggm6dgosk7v8YE/1762588926_8438742__IMG_7587.jpg.1024x0_q85.jpg"
+       },
+       {
+        "name": "Balsamic Roasted Root Vegetables",
+        "calories": 90,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Red Beets, Carrots, Fennel, Canola Oil, Onions, Parsley, Parsnips, Salt, Black Pepper, Balsamic Vinegar"
+       },
+       {
+        "name": "Demi-Glace",
+        "calories": 30,
+        "diets": [],
+        "allergens": [
+         "Milk",
+         "Wheat",
+         "Soy"
+        ],
+        "ingredients": "Water, Demi Glace^, Burgundy Cooking Wine^, Orange Juice, Water, Garlic, Cornstarch, Granulated Onion, Garlic, Thyme, Rosemary, Smoked Paprika^, Black Pepper, Bay Leaf",
+        "photo": "https://client-food-images.nutrislice.com/images/rQ/rQzkumBLn8JTpcG4onXCRJ/1740245697_477343__2345_vegetabledemiglace.jpg.1024x0_q85.jpg"
+       }
+      ]
+     },
+     {
+      "name": "Grill",
+      "dishes": [
+       {
+        "name": "Grilled Ham and Cheese",
+        "calories": 450,
+        "diets": [],
+        "allergens": [
+         "Milk",
+         "Wheat",
+         "Soy"
+        ],
+        "ingredients": "White Bread^, American Cheese^, Ham^, Butter^"
+       },
+       {
+        "name": "Spicy Black Bean Burger",
+        "calories": 590,
+        "diets": [
+         "Vegetarian"
+        ],
+        "allergens": [
+         "Milk",
+         "Wheat",
+         "Soy"
+        ],
+        "ingredients": "Chipotle Black Bean Burger^, Whole Grain Hamburger Bun^, Salsa^, Barbeque Sauce^, Cheddar Cheese^, Pepper Jack Cheese^, French Fried Onions^",
+        "photo": "https://client-food-images.nutrislice.com/images/Jc/Jci2mevwneHvwySAXmdMcA/1737905827_7717073__747_Picture6.jpg.1024x0_q85.jpg"
+       },
+       {
+        "name": "Beef Barbacoa Slider",
+        "calories": 150,
+        "diets": [],
+        "allergens": [
+         "Wheat",
+         "Soy"
+        ],
+        "ingredients": "Slammer Roll^, Ketchup^, Water, Beef Barbacoa^, Dark Brown Sugar^, White Vinegar, Malt Vinegar^, Chipotle Peppers^, Onion"
+       },
+       {
+        "name": "French Fries",
+        "calories": 180,
+        "diets": [],
+        "allergens": [],
+        "ingredients": "French Fries (Potatoes, Vegetable Oil (Contains One Or More Of The Following Oils: Canola, Soybean, Cottonseed, Sunflower, Corn). Contains 2% or less of Dextrose, Sodium Acid Pyrophosphate Added To Maintain Color.), Soybean Oil^",
+        "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/293553/thumbnail2"
+       },
+       {
+        "name": "Crispy Tater Tots",
+        "calories": 180,
+        "diets": [],
+        "allergens": [
+         "Soy"
+        ],
+        "ingredients": "Tater Tot Potatoes^, Soybean Oil^",
+        "photo": "https://client-food-images.nutrislice.com/images/id/idNyc2irqq6yvrX8oAuBDi/1750147797_6216013__Tots.jpg.1024x0_q85.jpg"
+       },
+       {
+        "name": "Tater Tots",
+        "calories": 140,
+        "diets": [],
+        "allergens": [
+         "Milk",
+         "Wheat",
+         "Soy"
+        ],
+        "ingredients": "Tater Tot Potatoes^"
+       },
+       {
+        "name": "Halal Grilled Chicken",
+        "calories": 140,
+        "diets": [
+         "Halal"
+        ],
+        "allergens": [],
+        "ingredients": "Chicken Breast^, Extra Virgin Olive Oil, Cilantro, Kosher Salt^, Black Pepper"
+       }
+      ]
+     },
+     {
+      "name": "Rooted",
+      "dishes": [
+       {
+        "name": "Pinto Bean Stew",
+        "calories": 150,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Water, Pinto Beans, No Added Salt Tomatoes^, Yellow Onions, Carrots, Tomato Paste^, Low Sodium Vegetable Base^, Spanish Onions, Canola Oil, Kosher Salt^, Garlic, Cumin, Green Bell Peppers, Red Bell Peppers, Cilantro",
+        "photo": "https://client-food-images.nutrislice.com/images/ZU/ZUs37bUESp9ieUk787eQzZ/1769159078_817871__19358_pintobeanstew.jpg.1024x0_q85.jpg"
+       },
+       {
+        "name": "Saffron and Sweet Pea Jasmine Rice",
+        "calories": 200,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Water, Jasmine Rice, Green Peas, Low Sodium Vegetable Base^, Kosher Salt^, Onion, Garlic, Turmeric, Saffron, Black Pepper",
+        "photo": "https://client-food-images.nutrislice.com/images/fa/faCkVuodpntQp6esYvApzH/1740248638_2457728__a9.jpg.1024x0_q85.jpg"
+       },
+       {
+        "name": "Charred Broccolini",
+        "calories": 50,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Broccolini, Lemon Juice, Extra Virgin Olive Oil, Kosher Salt^, Black Pepper"
+       },
+       {
+        "name": "Harissa Roasted Potatoes",
+        "calories": 120,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Red Bliss Potatoes, Harissa Sauce^, Canola Oil, Kosher Salt^, Cooking Spray^, Black Pepper",
+        "photo": "https://client-food-images.nutrislice.com/images/Y6/Y6VYS4uUX3Lh82YSftaGE8/1740244525_9874377__2345_roastedpotatoes.png.1024x0_q85.png"
+       }
+      ]
+     }
+    ],
+    "Dinner": [
+     {
+      "name": "Fusion Kitchen",
+      "dishes": [
+       {
+        "name": "Smoked Chicken Wings",
+        "calories": 180,
+        "diets": [],
+        "allergens": [],
+        "ingredients": "Chicken Wings, Apple Cider, Ice, Dark Brown Sugar^, Salt, Red Onions, Garlic, Pickling Spice^"
+       },
+       {
+        "name": "Baked Apple and Sweet Potato",
+        "calories": 140,
+        "diets": [
+         "Vegetarian"
+        ],
+        "allergens": [
+         "Milk",
+         "Wheat"
+        ],
+        "ingredients": "Sweet Potatoes, Red Delicious Apple, Dark Brown Sugar^, Unsalted Butter, All Purpose Flour^, Cinnamon",
+        "photo": "https://client-food-images.nutrislice.com/images/kc/kcZhyn9SSzTsijn4UtoboT/1768028211_1625795__877_AppleSweetPotato.png.1024x0_q85.png"
+       },
+       {
+        "name": "Spicy Green Beans",
+        "calories": 70,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [
+         "Soy",
+         "Sesame"
+        ],
+        "ingredients": "Green Beans, Water Chestnuts (in water), Chili Sauce^, Less Sodium Gluten Free Soy Sauce^, Sesame Oil, Ginger Root, Garlic, Cornstarch",
+        "photo": "https://client-food-images.nutrislice.com/images/bA/bA6eaBa6pcNf4EYfuCNidb/1740248691_6283581__458_photo.png.1024x0_q85.png"
+       },
+       {
+        "name": "Peach BBQ Sauce",
+        "calories": 25,
+        "diets": [
+         "Vegetarian"
+        ],
+        "allergens": [
+         "Soy"
+        ],
+        "ingredients": "Barbeque Sauce^, Peaches, Hot Chili Sauce^, Dijon Mustard^, Honey, Lemon Juice^, Kosher Salt^, Black Pepper"
+       }
+      ]
+     },
+     {
+      "name": "Grill",
+      "dishes": [
+       {
+        "name": "Chipotle Bacon Cheddar Beef Burger",
+        "calories": 800,
+        "diets": [],
+        "allergens": [
+         "Milk",
+         "Egg",
+         "Wheat",
+         "Soy"
+        ],
+        "ingredients": "Ground Beef, Ancho Chipotle Sauce^, Whole Grain Hamburger Bun^, Cheddar Cheese^, Bacon^, Black Pepper, Kosher Salt^"
+       },
+       {
+        "name": "Jalapeno Ranch Chicken Slider",
+        "calories": 300,
+        "diets": [],
+        "allergens": [
+         "Milk",
+         "Egg",
+         "Wheat",
+         "Soy"
+        ],
+        "ingredients": "Breaded Chicken Slider (Enriched Flour (Wheat Flour, Malted Barley Flour, Niacin, Reduced Iron, Thiamin Mononitrate, Riboflavin, Folic Acid), Water, Yeast, Sugar, Contains less than 2% of each of the following: Soybean Oil, Wheat Gluten, Salt, Calcium Propionate (A Preservative), Wheat Flour, Distilled Monoglycerides, Guar Gum, Whole Wheat Flour, Hydrogenated Soybean Oil, Enzymes, Calcium Sulfate, Ascorbic Acid (Dough Conditioner), Potato Roll, Ranch Dressing, Jalapeno"
+       },
+       {
+        "name": "American Cheese, Fried Onions, Chipotle Crema Black Bean Burger",
+        "calories": 510,
+        "diets": [],
+        "allergens": [
+         "Milk",
+         "Egg",
+         "Wheat",
+         "Soy"
+        ],
+        "ingredients": "Chipotle Black Bean Burger^, Whole Grain Hamburger Bun^, American Cheese^, Sour Cream^, Yellow Onions, Mayonnaise^, All Purpose Flour^, Lime, Chipotle Peppers^, Kosher Salt^, Salt, Black Pepper, Garlic, Granulated Onion"
+       },
+       {
+        "name": "Crispy Tater Tots",
+        "calories": 180,
+        "diets": [],
+        "allergens": [
+         "Soy"
+        ],
+        "ingredients": "Tater Tot Potatoes^, Soybean Oil^",
+        "photo": "https://client-food-images.nutrislice.com/images/id/idNyc2irqq6yvrX8oAuBDi/1750147797_6216013__Tots.jpg.1024x0_q85.jpg"
+       },
+       {
+        "name": "French Fries",
+        "calories": 180,
+        "diets": [],
+        "allergens": [],
+        "ingredients": "French Fries (Potatoes, Vegetable Oil (Contains One Or More Of The Following Oils: Canola, Soybean, Cottonseed, Sunflower, Corn). Contains 2% or less of Dextrose, Sodium Acid Pyrophosphate Added To Maintain Color.), Soybean Oil^",
+        "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/293553/thumbnail2"
+       },
+       {
+        "name": "Halal Grilled Chicken",
+        "calories": 140,
+        "diets": [
+         "Halal"
+        ],
+        "allergens": [],
+        "ingredients": "Chicken Breast^, Extra Virgin Olive Oil, Cilantro, Kosher Salt^, Black Pepper"
+       }
+      ]
+     },
+     {
+      "name": "Rooted",
+      "dishes": [
+       {
+        "name": "Chana Masala",
+        "calories": 310,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Garbanzo Beans, Yellow Onions, Tomatoes, Canola Oil, Tamarind Paste, Cilantro, Coriander, Kosher Salt^, Garlic, Garam Masala^, Ginger Root, Cumin, Cayenne Pepper",
+        "photo": "https://client-food-images.nutrislice.com/images/ke/kefeVVdxbQLxtfTvLy7bPN/1739467952_9536715__3076_Terravesalads035.png.1024x0_q85.png"
+       },
+       {
+        "name": "Cumin Rice",
+        "calories": 160,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [
+         "Soy"
+        ],
+        "ingredients": "Water, Basmati Rice, Spanish Onions, Canola Oil, Vegetable Base^, Cilantro, Garlic, Cumin"
+       },
+       {
+        "name": "Vindaloo Roasted Vegetables",
+        "calories": 80,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Yellow Squash, Zucchini, Asparagus, Carrots, Eggplant, Red Onions, Canola Oil, Curry Powder^, Salt, Kosher Salt^, Black Pepper"
+       },
+       {
+        "name": "Cumin Roasted Cauliflower and Peas",
+        "calories": 70,
+        "diets": [
+         "Vegetarian",
+         "Vegan"
+        ],
+        "allergens": [],
+        "ingredients": "Cauliflower, Green Peas, Canola Oil, Kosher Salt^, Cumin, Granulated Onion, Ground Paprika^"
+       }
+      ]
+     }
+    ]
+   },
+   "also": [
+    {
+     "name": "Pizza",
+     "dishes": [
+      {
+       "name": "Cheese Pizza",
+       "calories": 180,
+       "diets": [
+        "Vegetarian"
+       ],
+       "allergens": [
+        "Milk",
+        "Wheat"
+       ],
+       "ingredients": "High Gluten Flour^, Whole Milk Mozzarella Cheese^, Tomatoes^, Water, Water, Water, Kosher Salt^, Canola Oil, Sugar, Extra Virgin Olive Oil, Active Yeast^, Garlic, Black Pepper, Oregano, Basil",
+       "photo": "https://client-food-images.nutrislice.com/images/fr/frPzLgjDiyFbM4bmuB5Aie/1740976615_17094__30190_image00099.jpg.1024x0_q85.jpg"
+      },
+      {
+       "name": "Pepperoni Pizza",
+       "calories": 250,
+       "diets": [],
+       "allergens": [
+        "Milk",
+        "Wheat"
+       ],
+       "ingredients": "High Gluten Flour^, Whole Milk Mozzarella Cheese^, Tomatoes^, Water, Pepperoni^, Water, Water, Kosher Salt^, Canola Oil, Sugar, Extra Virgin Olive Oil, Active Yeast^, Garlic, Black Pepper, Oregano, Basil",
+       "photo": "https://client-food-images.nutrislice.com/images/RH/RHm6VCypv4SB4sN2U4iMNP/1739426097_2636254__111135.39TuscanBistroPepperoniPizza18.jpg.1024x0_q85.jpg"
+      },
+      {
+       "name": "Pepper & Onion Cheese Pizza",
+       "calories": 50,
+       "diets": [
+        "Vegetarian"
+       ],
+       "allergens": [
+        "Milk",
+        "Wheat"
+       ],
+       "ingredients": "High Gluten Flour^, Water, Tomatoes^, Whole Milk Mozzarella Cheese^, Green Bell Peppers, Yellow Onions, Water, Water, Red Bell Peppers, Water, Canola Oil, Kosher Salt^, Basil, Sugar, Granulated Vegan Sugar, Salt, Active Yeast^, Canola Oil, Garlic, Oregano, Black Pepper"
+      },
+      {
+       "name": "Barbecue Chicken Pizza",
+       "calories": 60,
+       "diets": [],
+       "allergens": [
+        "Milk"
+       ],
+       "ingredients": "Part Skim Mozzarella Cheese^, Tomatoes^, Low Sodium Seasoned Chicken^, Red Onions, Barbecue Sauce^, Water, Cilantro, Extra Virgin Olive Oil, Kosher Salt^, Garlic, Black Pepper, Oregano, Basil",
+       "photo": "https://client-food-images.nutrislice.com/images/Cp/Cpb8UiRQY8FiURUYDhwqea/1751108844_2127874__3835_BBQchicken1.jpg.1024x0_q85.jpg"
+      }
+     ]
+    },
+    {
+     "name": "Pasta",
+     "dishes": [
+      {
+       "name": "Creamy Penne Ala Vodka & Meatballs (Beef & Pork)",
+       "calories": 320,
+       "diets": [],
+       "allergens": [
+        "Milk",
+        "Egg",
+        "Wheat",
+        "Soy"
+       ],
+       "ingredients": "Water, Tomatoes^, Whipping Cream^, Penne^, Beef and Pork Meatballs^, Water, Parmesan Cheese^, Parmesan Cheese^, Garlic, Spanish Onions, Canola Oil, Basil, Basil, Salt, Black Pepper, Oregano"
+      },
+      {
+       "name": "Trofie al Pesto Genovese",
+       "calories": 370,
+       "diets": [
+        "Vegetarian"
+       ],
+       "allergens": [
+        "Milk",
+        "Wheat"
+       ],
+       "ingredients": "Water, Gemelli Pasta^, Pesto^, Salt"
+      }
+     ]
+    },
+    {
+     "name": "Soup",
+     "dishes": [
+      {
+       "name": "Broccoli & Cheddar Cheese Soup",
+       "calories": 420,
+       "diets": [],
+       "allergens": [
+        "Milk",
+        "Wheat"
+       ],
+       "ingredients": "Broccoli Cheddar Soup^"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Seawolves Pizza",
+   "building": "Student Activities Center",
+   "hours": [
+    "11:00",
+    "18:00"
+   ],
+   "dishes": [
+    {
+     "name": "Buffalo Chicken Ranch Pizza",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Wheat"
+     ],
+     "calories": 580,
+     "photo": "https://client-food-images.nutrislice.com/images/bm/bmpbrsc4VfBpRcnaM6MRxT/1739449260_0486207__111135.51CulinArtTuscanBistroBuffaloChickenPizza18slice.jpg.1024x0_q85.jpg"
+    },
+    {
+     "name": "Pepperoni Pizza",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Wheat"
+     ],
+     "calories": 500,
+     "photo": "https://client-food-images.nutrislice.com/images/RH/RHm6VCypv4SB4sN2U4iMNP/1739426097_2636254__111135.39TuscanBistroPepperoniPizza18.jpg.1024x0_q85.jpg"
+    },
+    {
+     "name": "Cheese Pizza",
+     "diets": [
+      "Vegetarian"
+     ],
+     "allergens": [
+      "Milk",
+      "Wheat"
+     ],
+     "calories": 360,
+     "photo": "https://client-food-images.nutrislice.com/images/fr/frPzLgjDiyFbM4bmuB5Aie/1740976615_17094__30190_image00099.jpg.1024x0_q85.jpg"
+    },
+    {
+     "name": "Pepperoni Pinwheel",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Wheat",
+      "Soy"
+     ],
+     "calories": 520,
+     "photo": "https://client-food-images.nutrislice.com/images/Zu/ZuzDGj24WTmCtqjNiWSbwy/1772470347_0864062__30190_pinwheel.jpg.1024x0_q85.jpg"
+    },
+    {
+     "name": "Meat Lovers' Stromboli (Pepperoni, Sausage, Ham & Mozzarella)",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Wheat",
+      "Soy"
+     ],
+     "calories": 850,
+     "photo": "https://client-food-images.nutrislice.com/images/g4/g4VcmgyvDmJwgctrzT42Hk/1740157597_7414117__747_Stromboli6.PNG.1024x0_q85.png"
+    },
+    {
+     "name": "Greek Salad with Feta Cheese",
+     "diets": [
+      "Vegetarian"
+     ],
+     "allergens": [
+      "Milk"
+     ],
+     "calories": 210,
+     "photo": "https://client-food-images.nutrislice.com/images/NK/NKnNADM2pHzhYXcZnn23Xz/1739449261_2866263__greeksaladpicture.jpg.1024x0_q85.jpg"
+    },
+    {
+     "name": "Vodka Pizza",
+     "diets": [
+      "Vegetarian"
+     ],
+     "allergens": [
+      "Milk",
+      "Wheat"
+     ],
+     "calories": 300
+    },
+    {
+     "name": "Chicken Roll",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Wheat"
+     ],
+     "calories": 880
+    },
+    {
+     "name": "Penne a la Vodka",
+     "diets": [
+      "Vegetarian"
+     ],
+     "allergens": [
+      "Milk",
+      "Wheat"
+     ],
+     "calories": 270
+    },
+    {
+     "name": "Penne Marinara",
+     "diets": [
+      "Vegetarian",
+      "Vegan"
+     ],
+     "allergens": [
+      "Wheat"
+     ],
+     "calories": 320
+    }
+   ]
+  },
+  {
+   "name": "Cafetasia",
+   "building": "Jasmine",
+   "hours": [
+    "11:00",
+    "20:00"
+   ],
+   "dishes": [
+    {
+     "name": "Kung Pao Chicken with Rice",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Wheat",
+      "Soy",
+      "Sesame",
+      "Fish"
+     ],
+     "calories": 770,
+     "photo": "https://client-food-images.nutrislice.com/images/Cj/CjjRvcm29wxt4xJbRTAovA/1740244343_8488848__3288_KungPao.png.1024x0_q85.png"
+    },
+    {
+     "name": "Korean BBQ Pork Spare Ribs",
+     "diets": [],
+     "allergens": [
+      "Soy",
+      "Fish"
+     ],
+     "calories": 260,
+     "photo": "https://client-food-images.nutrislice.com/images/dM/dMXBTNSPULgcNBaY9RPzTE/1766127069_0756226__10364_bbqspareribs.jpg.1024x0_q85.jpg"
+    },
+    {
+     "name": "Tuk Kalbi",
+     "diets": [],
+     "allergens": [
+      "Wheat",
+      "Soy",
+      "Sesame",
+      "Fish"
+     ],
+     "calories": 830
+    },
+    {
+     "name": "Bulgogi Beef Rice Burger Dosirack",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Wheat",
+      "Soy",
+      "Sesame",
+      "Fish"
+     ],
+     "calories": 750
+    },
+    {
+     "name": "Pork Rib Jjim",
+     "diets": [],
+     "allergens": [
+      "Wheat",
+      "Soy",
+      "Sesame",
+      "Shellfish"
+     ],
+     "calories": 870
+    },
+    {
+     "name": "Chicken Katsu & Rice",
+     "diets": [],
+     "allergens": [
+      "Egg",
+      "Wheat",
+      "Soy",
+      "Sesame",
+      "Fish"
+     ],
+     "calories": 1000
+    },
+    {
+     "name": "Steamed Vegetable Dumplings",
+     "diets": [
+      "Vegetarian"
+     ],
+     "allergens": [
+      "Egg",
+      "Wheat",
+      "Soy",
+      "Sesame"
+     ],
+     "calories": 160
+    },
+    {
+     "name": "Chicken and Broccoli",
+     "diets": [],
+     "allergens": [
+      "Wheat",
+      "Soy",
+      "Sesame",
+      "Fish"
+     ],
+     "calories": 620
+    },
+    {
+     "name": "General Tso's Chicken Over Rice",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Wheat",
+      "Soy",
+      "Sesame",
+      "Fish"
+     ],
+     "calories": 730
+    },
+    {
+     "name": "Chicken and Vegetables with Rice",
+     "diets": [],
+     "allergens": [
+      "Wheat",
+      "Soy",
+      "Sesame"
+     ],
+     "calories": 620
+    }
+   ]
+  },
+  {
+   "name": "Healthy By Nature",
+   "building": "Student Activities Center",
+   "hours": [
+    "11:00",
+    "18:00"
+   ],
+   "dishes": [
+    {
+     "name": "Savory Blackened Chicken And Broccoli Bowl with Ancho Chipotle Sauce",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Soy"
+     ],
+     "calories": 380,
+     "photo": "https://client-food-images.nutrislice.com/images/hn/hnjWzZWQYKtAaEJ5tJ3pKW/1784966645_2936318__IMG_36242.jpg.1024x0_q85.jpg"
+    },
+    {
+     "name": "Brown Rice & Quinoa",
+     "diets": [
+      "Vegetarian",
+      "Vegan"
+     ],
+     "allergens": [],
+     "calories": 200,
+     "photo": "https://client-food-images.nutrislice.com/images/he/heYddjQASzUQeKgvbpYKbQ/1786647679_233814__WholeGrainBrownRiceAndQuinoa.jpg.1024x0_q85.jpg"
+    },
+    {
+     "name": "Hoisin Glazed Beef",
+     "diets": [],
+     "allergens": [
+      "Wheat",
+      "Soy",
+      "Sesame"
+     ],
+     "calories": 250,
+     "photo": "https://client-food-images.nutrislice.com/images/FY/FYCRBVRmG5LbULX5ajaqmX/1786557173_2294981__458_DSC_0017copy.png.1024x0_q85.png"
+    },
+    {
+     "name": "Grilled Blackened Chicken",
+     "diets": [],
+     "allergens": [
+      "Soy"
+     ],
+     "calories": 170,
+     "photo": "https://client-food-images.nutrislice.com/images/fn/fnDsgiTTdXEBLaD38vZcsF/1768892905_6738296__Slicedblackenedchickenthigh.jpg.1024x0_q85.jpg"
+    },
+    {
+     "name": "Sauteed Peppers and Onions",
+     "diets": [
+      "Vegetarian",
+      "Vegan"
+     ],
+     "allergens": [],
+     "calories": 25,
+     "photo": "https://client-food-images.nutrislice.com/images/SH/SHqjYdgeWDF24qGz6EHcTY/1694569203_8429234__3288_RoastedPeppersCP.png.1024x0_q85.png"
+    },
+    {
+     "name": "Roasted Broccoli",
+     "diets": [
+      "Vegetarian",
+      "Vegan"
+     ],
+     "allergens": [],
+     "calories": 30,
+     "photo": "https://client-food-images.nutrislice.com/images/jP/jPhhbHhuCULEQszR3XAERm/1769150246_689021__19358_roastedbroccolilemonthyme1.jpg.1024x0_q85.jpg"
+    },
+    {
+     "name": "Sweet and Spicy Hoisin BBQ Beef Bowl with Turmeric Roasted Cauliflower, Edamame, Pickled Red Onions",
+     "diets": [],
+     "allergens": [
+      "Wheat",
+      "Soy",
+      "Sesame"
+     ],
+     "calories": 470
+    },
+    {
+     "name": "New Orleans Red Beans and Rice",
+     "diets": [],
+     "allergens": [
+      "Milk"
+     ],
+     "calories": 270
+    },
+    {
+     "name": "Jasmine Rice",
+     "diets": [
+      "Vegetarian",
+      "Vegan"
+     ],
+     "allergens": [],
+     "calories": 100
+    },
+    {
+     "name": "Jerk Tofu",
+     "diets": [
+      "Vegetarian",
+      "Vegan"
+     ],
+     "allergens": [
+      "Wheat",
+      "Soy"
+     ],
+     "calories": 180
+    }
+   ]
+  },
+  {
+   "name": "Curry Kitchen",
+   "building": "Jasmine",
+   "hours": [
+    "11:00",
+    "20:00"
+   ],
+   "dishes": [
+    {
+     "name": "Chicken Biryani",
+     "diets": [],
+     "allergens": [
+      "Milk"
+     ],
+     "calories": 140
+    },
+    {
+     "name": "Chicken Tikka Masala",
+     "diets": [],
+     "allergens": [
+      "Milk"
+     ],
+     "calories": 290
+    },
+    {
+     "name": "Tandoori Chicken with Onion Salad",
+     "diets": [],
+     "allergens": [],
+     "calories": 300
+    },
+    {
+     "name": "Vegetable Samosa",
+     "diets": [
+      "Vegetarian",
+      "Vegan"
+     ],
+     "allergens": [
+      "Wheat"
+     ],
+     "calories": 460
+    },
+    {
+     "name": "Butter Naan",
+     "diets": [
+      "Vegetarian"
+     ],
+     "allergens": [
+      "Milk",
+      "Wheat"
+     ],
+     "calories": 330
+    },
+    {
+     "name": "Curry Kitchen BBQ Chicken Masala",
+     "diets": [],
+     "allergens": [],
+     "calories": 350
+    },
+    {
+     "name": "Chana Masala Aloo",
+     "diets": [
+      "Vegetarian",
+      "Vegan"
+     ],
+     "allergens": [],
+     "calories": 70
+    },
+    {
+     "name": "Rajama Curry",
+     "diets": [
+      "Vegetarian"
+     ],
+     "allergens": [
+      "Milk",
+      "Wheat"
+     ],
+     "calories": 140
+    },
+    {
+     "name": "Chana Masala",
+     "diets": [
+      "Vegetarian",
+      "Vegan"
+     ],
+     "allergens": [],
+     "calories": 250
+    },
+    {
+     "name": "Basmati Rice",
+     "diets": [
+      "Vegetarian",
+      "Vegan"
+     ],
+     "allergens": [],
+     "calories": 90
+    }
+   ]
+  },
+  {
+   "name": "Cocina Fresca",
+   "building": "East Side",
+   "hours": [
+    "11:30",
+    "21:00"
+   ],
+   "dishes": [
+    {
+     "name": "Cheese Quesadilla",
+     "diets": [
+      "Vegetarian"
+     ],
+     "allergens": [
+      "Milk",
+      "Wheat"
+     ],
+     "calories": 750,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/295169/thumbnail2"
+    },
+    {
+     "name": "Vegan Beef & Cheese Quesadilla",
+     "diets": [
+      "Vegetarian"
+     ],
+     "allergens": [
+      "Milk",
+      "Wheat"
+     ],
+     "calories": 680,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/301529/thumbnail2"
+    },
+    {
+     "name": "Chicken Quesadilla",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Wheat"
+     ],
+     "calories": 710,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/293554/thumbnail2"
+    },
+    {
+     "name": "Pork Carnitas Quesadilla",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Wheat"
+     ],
+     "calories": 700,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/293684/thumbnail2"
+    },
+    {
+     "name": "Guacamole",
+     "diets": [
+      "Vegetarian",
+      "Vegan"
+     ],
+     "allergens": [],
+     "calories": 130,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/295168/thumbnail2"
+    },
+    {
+     "name": "Citrus Pork Carnitas",
+     "diets": [],
+     "allergens": [],
+     "calories": 250,
+     "photo": "https://client-food-images.nutrislice.com/images/oD/oDhYBviT4NzmKzYJGbHGxE/1768892682_2394145__5395_CitrusPorkCarnitas.jpg.1024x0_q85.jpg"
+    },
+    {
+     "name": "Brown Rice",
+     "diets": [
+      "Vegetarian",
+      "Vegan"
+     ],
+     "allergens": [],
+     "calories": 110,
+     "photo": "https://client-food-images.nutrislice.com/images/TG/TGWuEUH6oVFzPFFVPRnXVV/1741579832_1966145__747_16882.png.1024x0_q85.png"
+    },
+    {
+     "name": "Sauteed Peppers and Onions",
+     "diets": [
+      "Vegetarian",
+      "Vegan"
+     ],
+     "allergens": [],
+     "calories": 25,
+     "photo": "https://client-food-images.nutrislice.com/images/SH/SHqjYdgeWDF24qGz6EHcTY/1694569203_8429234__3288_RoastedPeppersCP.png.1024x0_q85.png"
+    },
+    {
+     "name": "Build Your Own Tacos",
+     "diets": [],
+     "allergens": [
+      "Wheat"
+     ],
+     "calories": 370
+    },
+    {
+     "name": "Build Your Own Burrito",
+     "diets": [],
+     "allergens": [
+      "Wheat"
+     ],
+     "calories": 290
+    }
+   ]
+  },
+  {
+   "name": "Island Soul",
+   "building": "East Side",
+   "hours": [
+    "11:30",
+    "21:00"
+   ],
+   "dishes": [
+    {
+     "name": "Honey Glazed Salmon",
+     "diets": [],
+     "allergens": [
+      "Fish"
+     ],
+     "calories": 170,
+     "photo": "https://client-food-images.nutrislice.com/images/RH/RHsXLkMaM4WLs2ESy9qSyG/1739449330_4641213__salmon9.jpg.1024x0_q85.jpg"
+    },
+    {
+     "name": "Macaroni & Cheese",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Wheat"
+     ],
+     "calories": 370,
+     "photo": "https://client-food-images.nutrislice.com/images/CT/CTvrfnvx4pVRC2wHB9T3WQ/1764315294_377761__450_maccheezsingle.jpg.1024x0_q85.jpg"
+    },
+    {
+     "name": "White Rice",
+     "diets": [
+      "Vegetarian",
+      "Vegan"
+     ],
+     "allergens": [],
+     "calories": 160,
+     "photo": "https://client-food-images.nutrislice.com/images/wu/wuSkx7zb9TqBsHcapmtjHn/1694483526_7034616__433_WhiteRice1.png.1024x0_q85.png"
+    },
+    {
+     "name": "Fried Plantains",
+     "diets": [],
+     "allergens": [],
+     "calories": 180,
+     "photo": "https://client-food-images.nutrislice.com/images/8u/8ukiPfeSACfAhRkmHnysSd/1777321851_2445464__3287_plantains.png.1024x0_q85.png"
+    },
+    {
+     "name": "Jerk Chicken",
+     "diets": [
+      "Halal"
+     ],
+     "allergens": [],
+     "calories": 230
+    },
+    {
+     "name": "Mango Chicken",
+     "diets": [
+      "Halal"
+     ],
+     "allergens": [],
+     "calories": 250
+    },
+    {
+     "name": "Pineapple Jerk Chicken",
+     "diets": [
+      "Halal"
+     ],
+     "allergens": [],
+     "calories": 200
+    },
+    {
+     "name": "Jerk BBQ Ribs (Tues & Thurs Only)",
+     "diets": [],
+     "allergens": [],
+     "calories": 350
+    },
+    {
+     "name": "BBQ Jerk Chicken",
+     "diets": [
+      "Halal"
+     ],
+     "allergens": [],
+     "calories": 190
+    },
+    {
+     "name": "5-piece Chicken Wings",
+     "diets": [
+      "Halal"
+     ],
+     "allergens": [],
+     "calories": 350
+    }
+   ]
+  },
+  {
+   "name": "Delancey Street",
+   "building": "East Side",
+   "hours": [
+    "12:00",
+    "15:00"
+   ],
+   "dishes": [
+    {
+     "name": "Crispy Chicken",
+     "diets": [],
+     "allergens": [
+      "Wheat"
+     ],
+     "calories": 410,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/400077/thumbnail2"
+    },
+    {
+     "name": "Onion Rings",
+     "diets": [],
+     "allergens": [
+      "Wheat"
+     ],
+     "calories": 410
+    },
+    {
+     "name": "Avocado Toast with Poached Egg",
+     "diets": [
+      "Vegetarian"
+     ],
+     "allergens": [
+      "Egg",
+      "Wheat",
+      "Soy"
+     ],
+     "calories": 460,
+     "photo": "https://client-food-images.nutrislice.com/images/ZN/ZNu3D92ntSj5puNJswDqDe/1739449320_5621328__30190_CilantroAvocadoToast.jpg.1024x0_q85.jpg"
+    },
+    {
+     "name": "Grilled Chicken Shawarma Superfood Bowl",
+     "diets": [],
+     "allergens": [
+      "Wheat",
+      "Sesame"
+     ],
+     "calories": 430,
+     "photo": "https://client-food-images.nutrislice.com/images/KJ/KJxj4tPEWZDw7rgUvG22vQ/1739449326_099206__shawarmabowl.jpg.1024x0_q85.jpg"
+    },
+    {
+     "name": "Teriyaki Chicken Brown Rice Bowl",
+     "diets": [],
+     "allergens": [
+      "Wheat",
+      "Soy",
+      "Sesame"
+     ],
+     "calories": 480,
+     "photo": "https://client-food-images.nutrislice.com/images/4t/4tszc8CKkZJiTCRRqyeaxm/1739449327_9080327__TeriyakiChickenBowl.jpg.1024x0_q85.jpg"
+    },
+    {
+     "name": "French Fries",
+     "diets": [],
+     "allergens": [
+      "Wheat",
+      "Soy"
+     ],
+     "calories": 160,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/293553/thumbnail2"
+    },
+    {
+     "name": "Vinegar Coleslaw",
+     "diets": [
+      "Vegetarian",
+      "Vegan"
+     ],
+     "allergens": [],
+     "calories": 130,
+     "photo": "https://client-food-images.nutrislice.com/images/hD/hDstfdjgFBBSGFEZWHQjyK/1768892433_3511555__1467_VinegarColeSlaw.png.1024x0_q85.png"
+    },
+    {
+     "name": "Egg White Wrap with Avocado, Arugula, pickled red onion & Pico De Gallo",
+     "diets": [
+      "Vegetarian"
+     ],
+     "allergens": [
+      "Egg",
+      "Wheat",
+      "Soy"
+     ],
+     "calories": 490
+    },
+    {
+     "name": "Turkey Bacon, Eggs & Vegan Cheese on a Roll",
+     "diets": [],
+     "allergens": [
+      "Egg",
+      "Wheat"
+     ],
+     "calories": 530
+    },
+    {
+     "name": "Avocado",
+     "diets": [
+      "Vegetarian",
+      "Vegan"
+     ],
+     "allergens": [],
+     "calories": 90
+    }
+   ]
+  },
+  {
+   "name": "Nathan’s",
+   "building": "East Side",
+   "dishes": [
+    {
+     "name": "Original Beef Hot Dog",
+     "diets": [],
+     "allergens": [
+      "Wheat",
+      "Soy"
+     ],
+     "calories": 270,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/png/377160/thumbnail2"
+    },
+    {
+     "name": "Original Crinkle Cut Fries",
+     "diets": [],
+     "allergens": [],
+     "calories": 520,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/png/377164/thumbnail2"
+    },
+    {
+     "name": "Cheese Dog",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Wheat",
+      "Soy"
+     ],
+     "calories": 310,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/377161/thumbnail2"
+    },
+    {
+     "name": "Chili Dog",
+     "diets": [],
+     "allergens": [
+      "Wheat",
+      "Soy"
+     ],
+     "calories": 390,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/png/377163/thumbnail2"
+    },
+    {
+     "name": "Chili Cheese Dog",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Wheat",
+      "Soy"
+     ],
+     "calories": 430,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/jpeg/377162/thumbnail2"
+    },
+    {
+     "name": "Cheese Fries",
+     "diets": [],
+     "allergens": [
+      "Milk"
+     ],
+     "calories": 570,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/png/377165/thumbnail2"
+    },
+    {
+     "name": "Chili Cheese Fries",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Wheat",
+      "Soy"
+     ],
+     "calories": 690,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/png/377166/thumbnail2"
+    },
+    {
+     "name": "Hamburger",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Wheat"
+     ],
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/png/377169/thumbnail2"
+    },
+    {
+     "name": "Cheeseburger",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Wheat",
+      "Soy"
+     ],
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/png/377170/thumbnail2"
+    },
+    {
+     "name": "New York Cheese Steak Hero",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Wheat",
+      "Soy"
+     ],
+     "calories": 810,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/png/377167/thumbnail2"
+    }
+   ]
+  },
+  {
+   "name": "Smash n’ Shake",
+   "building": "Roth",
+   "dishes": [
+    {
+     "name": "Classic Smash Beef Burger Basket",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Wheat",
+      "Sesame"
+     ],
+     "calories": 670,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/427040"
+    },
+    {
+     "name": "To The Max Burger* Basket",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Wheat",
+      "Soy",
+      "Sesame"
+     ],
+     "calories": 710,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/427040"
+    },
+    {
+     "name": "BBQ Bacon Cheddar Ranch Beef Burger Basket",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Wheat",
+      "Soy",
+      "Sesame"
+     ],
+     "calories": 830,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/427042"
+    },
+    {
+     "name": "Grilled Chicken Sandwich Basket",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Wheat",
+      "Sesame"
+     ],
+     "calories": 540,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/427049"
+    },
+    {
+     "name": "Turkey Burger Basket",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Wheat",
+      "Sesame"
+     ],
+     "calories": 620,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/427050"
+    },
+    {
+     "name": "Beyond Burger Combo",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Wheat",
+      "Sesame"
+     ],
+     "calories": 670,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/427052"
+    },
+    {
+     "name": "The Wolf Attack Basket",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Wheat",
+      "Soy",
+      "Sesame"
+     ],
+     "calories": 610,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/427054"
+    },
+    {
+     "name": "Smash Mushroom, Swiss Cheese, Truffle Beef Burger",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Wheat",
+      "Sesame"
+     ],
+     "calories": 800,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/427055"
+    },
+    {
+     "name": "Classic Smash Beef Burger",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Wheat",
+      "Sesame"
+     ],
+     "calories": 670,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/295147"
+    },
+    {
+     "name": "Grilled Chicken Sandwich",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Wheat",
+      "Sesame"
+     ],
+     "calories": 540,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/327094"
+    }
+   ]
+  },
+  {
+   "name": "Halal NY",
+   "building": "East Side",
+   "dishes": [
+    {
+     "name": "Kofta Lamb Blended Burger",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Wheat"
+     ],
+     "calories": 660,
+     "photo": "https://client-food-images.nutrislice.com/images/Ct/CtZn3jDqji8QSTX3E7E632/1739449330_408701__30038_LambBlendedBurger1.jpg.1024x0_q85.jpg"
+    },
+    {
+     "name": "Sesame Tahini Hummus with Pita",
+     "diets": [
+      "Vegetarian"
+     ],
+     "allergens": [
+      "Wheat",
+      "Sesame"
+     ],
+     "calories": 350,
+     "photo": "https://client-food-images.nutrislice.com/images/L9/L9FCKwWECte8HD57knvcUr/1759349166_5821478__1441_hummus-pita-lg1.jpg.1024x0_q85.jpg"
+    },
+    {
+     "name": "French Fries",
+     "diets": [],
+     "allergens": [
+      "Wheat",
+      "Soy"
+     ],
+     "calories": 190,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/293553/thumbnail2"
+    },
+    {
+     "name": "Classic Hummus",
+     "diets": [
+      "Vegetarian",
+      "Vegan"
+     ],
+     "allergens": [
+      "Sesame"
+     ],
+     "calories": 120,
+     "photo": "https://client-food-images.nutrislice.com/images/tg/tgdAjkARDMGJmo2neeUef6/1768983520_2059674__3288_HummuswbeefandtomatesCP1.png.1024x0_q85.png"
+    },
+    {
+     "name": "Lamb & Beef Gyro",
+     "diets": [
+      "Halal"
+     ],
+     "allergens": [
+      "Wheat",
+      "Soy"
+     ],
+     "calories": 670
+    },
+    {
+     "name": "Chicken Shawarma",
+     "diets": [
+      "Halal"
+     ],
+     "allergens": [],
+     "calories": 240
+    },
+    {
+     "name": "Chickpea Falafel",
+     "diets": [
+      "Halal"
+     ],
+     "allergens": [
+      "Sesame"
+     ],
+     "calories": 250
+    },
+    {
+     "name": "Chicken Tender Basket",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Wheat",
+      "Soy"
+     ],
+     "calories": 650
+    },
+    {
+     "name": "Burger on Whole Wheat Bun",
+     "diets": [],
+     "allergens": [
+      "Wheat",
+      "Soy"
+     ],
+     "calories": 360
+    },
+    {
+     "name": "Vegetable Samosa",
+     "diets": [
+      "Vegetarian",
+      "Vegan"
+     ],
+     "allergens": [
+      "Wheat"
+     ],
+     "calories": 460
+    }
+   ]
+  },
+  {
+   "name": "The Drop",
+   "building": "Roth",
+   "dishes": [
+    {
+     "name": "Shrimp Scampi Linguine",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Wheat",
+      "Shellfish"
+     ],
+     "calories": 770,
+     "photo": "https://client-food-images.nutrislice.com/images/64/64Rbn7pFDDk8Cc6DTaXgy7/1770451821_3068328__3288_ShrimpScampiLinguineCP.png.1024x0_q85.png"
+    },
+    {
+     "name": "Caprese Salad",
+     "diets": [
+      "Vegetarian"
+     ],
+     "allergens": [
+      "Milk"
+     ],
+     "calories": 280,
+     "photo": "https://client-food-images.nutrislice.com/images/9M/9M6DgmaZhTu4tkEcH5XWRK/1750147875_1548598__CapreseSalad.jpg.1024x0_q85.jpg"
+    },
+    {
+     "name": "Basmati Rice",
+     "diets": [
+      "Vegetarian",
+      "Vegan"
+     ],
+     "allergens": [],
+     "calories": 250,
+     "photo": "https://client-food-images.nutrislice.com/images/ZN/ZNv5kX9NWcM5pwZb2f6vD4/1762588870_200844__5395_basmatirice.png.1024x0_q85.png"
+    },
+    {
+     "name": "New York Cheesecake with Raspberry Drizzle",
+     "diets": [
+      "Vegetarian"
+     ],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Wheat",
+      "Soy"
+     ],
+     "calories": 460,
+     "photo": "https://client-food-images.nutrislice.com/images/7u/7uqLi2RatVxPTNLG8jfmiJ/1740250406_0288825__strawberrycheesecake1.jpg.1024x0_q85.jpg"
+    },
+    {
+     "name": "Caesar Salad",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Wheat",
+      "Soy",
+      "Fish"
+     ],
+     "calories": 70
+    },
+    {
+     "name": "Grilled Chicken Breast",
+     "diets": [],
+     "allergens": [],
+     "calories": 180
+    },
+    {
+     "name": "Penne a la Vodka",
+     "diets": [
+      "Vegetarian"
+     ],
+     "allergens": [
+      "Milk",
+      "Wheat"
+     ],
+     "calories": 340
+    },
+    {
+     "name": "Penne Pesto no nuts",
+     "diets": [
+      "Vegetarian"
+     ],
+     "allergens": [
+      "Milk",
+      "Wheat"
+     ],
+     "calories": 620
+    },
+    {
+     "name": "Banana Cream Pie",
+     "diets": [
+      "Vegetarian"
+     ],
+     "allergens": [
+      "Milk",
+      "Wheat",
+      "Soy"
+     ],
+     "calories": 290
+    },
+    {
+     "name": "Chicken Tikka Masala",
+     "diets": [],
+     "allergens": [
+      "Milk"
+     ],
+     "calories": 360
+    }
+   ]
+  },
+  {
+   "name": "Wicked Wingz",
+   "building": "East Side",
+   "dishes": [
+    {
+     "name": "Mozzarella Sticks with Marinara Sauce",
+     "diets": [
+      "Vegetarian"
+     ],
+     "allergens": [
+      "Milk",
+      "Wheat"
+     ],
+     "calories": 830,
+     "photo": "https://api.nutrislice.com/content/asset/serve/image/jpg/400074/thumbnail2"
+    },
+    {
+     "name": "Wicked Wingz",
+     "diets": [],
+     "allergens": [],
+     "calories": 430
+    },
+    {
+     "name": "Plant-Based \"Chicken\" Wingz",
+     "diets": [
+      "Vegan"
+     ],
+     "allergens": [
+      "Wheat",
+      "Soy"
+     ],
+     "calories": 650
+    },
+    {
+     "name": "Pretzel Bites with Nacho Cheese",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Wheat"
+     ],
+     "calories": 770
+    },
+    {
+     "name": "Boneless Breaded Chicken Strips",
+     "diets": [],
+     "allergens": [
+      "Milk",
+      "Egg",
+      "Wheat",
+      "Soy"
+     ],
+     "calories": 2330
+    },
+    {
+     "name": "Shoestring Fries",
+     "diets": [],
+     "allergens": [],
+     "calories": 200
+    }
+   ]
+  }
+ ]
+}

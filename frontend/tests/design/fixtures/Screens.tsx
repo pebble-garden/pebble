@@ -6,6 +6,7 @@ import {
 } from '@pebble/ui'
 import { EventExample } from './EventExample'
 import { events } from './events'
+import { Wolfie } from './Wolfie'
 import './screens.css'
 
 const destinations = [
@@ -84,4 +85,9 @@ export function Mobile() {
       {pathname === '/events' ? <EventExample /> : pathname === '/messages' ? <Inbox /> : <Cards key={pathname} own={pathname === '/profile'} />}
     </Page>
   )
+}
+
+export function FoodTab() {
+  const items = destinations.map(item => item.href === '/events' ? { ...item, icon: <Wolfie /> } : item)
+  return <Page navigation={<BottomNavigation items={items} current="/events" />}><EventExample open="Food" /></Page>
 }
