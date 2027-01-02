@@ -127,7 +127,7 @@ const PosterSchema = z.object({
 })
 
 /** An image address that is safe to hand to a browser: absolute http(s) without credentials. */
-export function validImageUrl(value: unknown) {
+function validImageUrl(value: unknown) {
   if (typeof value !== 'string' || !value.trim()) return null
   const text = value.trim()
   const base = text.startsWith('/') ? ORIGIN : undefined

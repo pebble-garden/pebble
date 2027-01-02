@@ -47,7 +47,7 @@ export const SaveProfileSchema = z.object({
 }).strict()
 
 /** The two places a profile is shown in, each with its own choice of details and prompts. */
-export const ProfileModeSchema = z.enum(['friends', 'dating'])
+const ProfileModeSchema = z.enum(['friends', 'dating'])
 
 /** The query of `GET /api/profiles/:userId`. */
 export const ProfileViewQuerySchema = z.object({ mode: ProfileModeSchema }).strict()

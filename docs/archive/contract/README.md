@@ -1,9 +1,6 @@
-# Backend contract
+# Retired backend contract
 
-Behavioral spec of the current backend (Express `api/` + Supabase Postgres functions,
-Auth, Realtime, edge functions), written from code on the `rebuild` branch. It is the
-reference the replacement TypeScript + Postgres backend is built and contract-tested
-against. Code was the authority; nothing here was verified against a live database.
+Historical reference for legacy imports and regression checks. See [the current API](../../../backend/README.md) for development.
 
 | Spec | Covers |
 | --- | --- |

@@ -35,10 +35,9 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm lint
+      - name: Repository structure, unused code and lint
+        run: pnpm check:structure
       - run: pnpm typecheck
-      - name: No unused frontend files, exports or dependencies
-        run: pnpm exec knip
       - name: Schema and migrations are in sync
         run: pnpm --filter @pebble/backend db:check
       - name: Frontend unit tests
@@ -46,6 +45,9 @@ jobs:
       - name: Install lockfile Chromium and Linux dependencies
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dev'
         run: pnpm --filter @pebble/frontend exec playwright install --with-deps chromium
+      - name: Exercise shared React components
+        if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dev'
+        run: pnpm test:design
       - name: Check built apps and standalone prototype for visual and accessibility regressions
         if: github.event_name == 'pull_request' || github.ref == 'refs/heads/dev'
         run: pnpm test:review

@@ -70,7 +70,7 @@ const length = (value: string) => [...value].length
 const byOldId = (left: { id: number }, right: { id: number }) => left.id - right.id
 
 /** The four account switches, when `value` is exactly those four booleans; otherwise null. */
-export function accountMasters(value: unknown) {
+function accountMasters(value: unknown) {
   if (typeof value !== 'object' || value === null || Array.isArray(value)) return null
   const keys = ['notifications', 'availability', 'discoverable', 'location'] as const
   const entries = Object.entries(value)

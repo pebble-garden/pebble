@@ -4,7 +4,7 @@ import type { z } from 'zod'
 import type { Queryable } from '../db/index.js'
 
 /** Work that runs on a schedule, on at most one instance per tick. */
-export interface ScheduledJob {
+interface ScheduledJob {
   name: string
   /** Five-field cron expression, evaluated in UTC. */
   cron: string

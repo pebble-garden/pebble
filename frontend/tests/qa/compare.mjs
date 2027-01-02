@@ -1,21 +1,17 @@
 // Compares two folders of screenshots from screens.mjs pixel by pixel.
 //
-//   node .claude/skills/qa/scripts/compare.mjs <before dir> <after dir> <diff dir>
+//   node frontend/tests/qa/compare.mjs <before dir> <after dir> <diff dir>
 //
 // Prints one line per shot that differs (changed pixels, or a changed page size) and writes a
 // diff picture for it into <diff dir>: changed pixels red over a faded copy of the before shot.
 // Shots present on one side only are listed too. When both sides have the computed styles of a
 // shot (SCREENS_STYLES=1), it also lists the elements whose computed style differs, with the
 // properties that changed. Exit status 1 when anything differs.
-import { createRequire } from 'node:module'
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 
-const project = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
-const tools = createRequire(join(project, 'qa/.tools/package.json'))
-const { PNG } = tools('pngjs')
-const pixelmatch = (await import(tools.resolve('pixelmatch'))).default
+import { PNG } from 'pngjs'
+import pixelmatch from 'pixelmatch'
 
 const [before, after, diffs] = process.argv.slice(2)
 if (!diffs) throw new Error('usage: compare.mjs <before dir> <after dir> <diff dir>')

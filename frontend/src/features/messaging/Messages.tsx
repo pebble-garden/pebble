@@ -25,8 +25,8 @@ import type { LiveEvent } from '../../../../shared/events';
 import type { EventPickReason } from '../../../../shared/event-picks';
 import { EventMessageCard, EventPickDetail, EventPicksBar } from '../events/EventPicks';
 import { sharedEvents, useEventPickSend, useEventPicks } from '../events/useEventPicks';
-import { useAction } from "../../ui/hooks";
-import { haptic } from '../../ui/feedback'
+import { useAction } from "../../data/request-hooks";
+import { haptic } from '../../platform/feedback'
 import { PageSkeleton } from '@pebble/ui'
 import { SwipeReveal } from "./SwipeReveal";
 import {

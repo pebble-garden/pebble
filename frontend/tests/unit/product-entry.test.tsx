@@ -24,7 +24,7 @@ it('landing previews remain ephemeral and never call APIs or touch account stora
   vi.stubGlobal('fetch', fetch)
   render(<MemoryRouter><Web /></MemoryRouter>)
   fireEvent.click(screen.getByRole('button', { name: 'Dating', exact: true }))
-  expect(screen.getByRole('img', { name: /Maya, a fictional Dating profile/ }).getAttribute('src')).toBe('/garden/preview-maya.jpg')
+  expect(screen.getByRole('img', { name: /Maya, a fictional Dating profile/ }).getAttribute('src')).toBe('/samples/maya.jpg')
   fireEvent.click(screen.getByRole('button', { name: 'Add trees to Garden preview' }))
   expect(screen.getByRole('img', { name: /Garden, with trees added/ })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Add flowers to Garden preview' }))

@@ -16,7 +16,7 @@ import { SharedProfileEditor } from '../account/SharedProfileEditor';
 import { useCurrent } from "../../auth/current";
 import { LocationPicker } from './SearchAreaPicker';
 import { datingClient } from './dating-client';
-import { useAction } from '../../ui/hooks';
+import { useAction } from '../../data/request-hooks';
 
 type Bounds = Pick<FriendsPreferences, "ageMin" | "ageMax" | "radiusMiles">;
 function BoundsFields({

@@ -23,7 +23,7 @@ export const ConnectionStateSchema = z.object({
 })
 
 /** A request that waits for an answer, with the person on its other side. */
-export const ConnectionRequestSchema = z.object({
+const ConnectionRequestSchema = z.object({
   person: PersonSchema,
   // Null for a request made before modes were recorded.
   mode: RelationshipModeSchema.nullable(),
@@ -32,7 +32,7 @@ export const ConnectionRequestSchema = z.object({
 export const ConnectionRequestPageSchema = pageSchema(ConnectionRequestSchema)
 
 /** Someone the signed-in user is connected to. */
-export const ConnectionSchema = z.object({
+const ConnectionSchema = z.object({
   person: PersonSchema,
   mode: RelationshipModeSchema.nullable(),
   conversationId: UuidSchema.nullable(),

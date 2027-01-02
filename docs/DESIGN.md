@@ -5,11 +5,11 @@
 Pebble is moving toward a sharp, sophisticated look. Use white surfaces,
 near-black text and icons (`#19191B`), and DM Sans throughout. Reserve crimson
 (`#990000`) for primary actions and active accents. Solid buttons darken to
-`#6B000D` on hover. See the [palette and usage rules](../frontend/src/design/README.md#storybook-color-and-typography-preview).
+`#6B000D` on hover. See the [palette and usage rules](../frontend/src/design/README.md#color-and-typography).
 
 [Preview the colors](../frontend/tests/design/snapshots/colors.png) or
 [see the actions in context](../frontend/tests/design/snapshots/actions.png).
-Run `pnpm storybook` to try the controls. The type scale is still under
+Open [the HTML prototype](../prototypes/pebble.html) to try the controls. The type scale is still under
 discussion. See [launch scope](product/LAUNCH-SCOPE.md), [implementation status](product/FEATURE-STATUS.md) and [previous screens](archive/PREVIOUS-DESIGN.md).
 
 ## Launch decisions (December 31, 2026)
@@ -69,7 +69,7 @@ redesign change.
 
 ## Proposals for review
 
-Graphite and the alternative type scale are Storybook experiments. Review long
+Graphite and the alternative type scale are test-only experiments. Review long
 names at 320px, text over photos, unread counts and keyboard focus. Keep these
 experiments out of user settings. See the [route plan](UI-PLAN.md) for implementation
 boundaries and the [prototype handoff](../prototypes/HANDOFF.md) for review steps.

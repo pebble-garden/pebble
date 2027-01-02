@@ -13,7 +13,7 @@ import { ADMIN_URL, TEST_DB_NAME, testDatabaseUrl } from '../db-url.js'
 const NAME = `${TEST_DB_NAME}_legacy`
 const SCHEMAS = ['auth', 'public', 'photo_private', 'garden_private', 'usage_private', 'safety_private', 'social_private', 'matching_private', 'location_private', 'ingestion_private']
 
-export const legacyUrl = () => {
+const legacyUrl = () => {
   const url = new URL(ADMIN_URL)
   url.pathname = `/${NAME}`
   return url.toString()

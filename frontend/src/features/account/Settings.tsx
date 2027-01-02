@@ -7,7 +7,7 @@ import { changeEmail, changePassword, signInMethods } from "../../auth/auth-clie
 import { validPassword } from "../../auth/credential-policy";
 import { useSettings } from "./useSettings";
 import { PushNotificationsToggle } from "./PushNotificationsToggle";
-import { useAction } from "../../ui/hooks";
+import { useAction } from "../../data/request-hooks";
 import { Button, ErrorMessage, Icon, Modal, PageSkeleton, ResourceState, Toggle, toast } from '@pebble/ui'
 import { useCurrent } from "../../auth/current";
 import { Blocklist } from "./Safety";

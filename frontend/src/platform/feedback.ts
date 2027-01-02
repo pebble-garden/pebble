@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics'
-import { isNative } from '../platform/native'
+import { isNative } from './native'
 import { prefersReducedMotion } from '@pebble/ui'
 
 type HapticKind = 'light' | 'medium' | 'success' | 'warning'

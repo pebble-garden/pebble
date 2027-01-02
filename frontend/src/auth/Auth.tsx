@@ -15,9 +15,9 @@ import {
   signInWithGoogle,
   signUp,
 } from "./auth-client";
-import { useAction } from "../ui/hooks";
+import { useAction } from "../data/request-hooks";
 import { ErrorMessage, BusyLabel,  } from '@pebble/ui'
-import { useShakeOnError } from '../ui/feedback'
+import { useShakeOnError } from '../platform/feedback'
 
 import { PasswordField } from "./PasswordField";
 
@@ -258,7 +258,7 @@ export function Auth({
       <section className="auth-form-section" aria-labelledby="auth-title">
       <div className="auth-form-wrap">
         <div className="auth-centered-logo">
-          <img src="/pebble/pebble-wordmark.svg" alt="Pebble" width="170" height="76" />
+          <img src="/brand/pebble-wordmark.svg" alt="Pebble" width="170" height="76" />
         </div>
         <h1 id="auth-title">
           {sent
@@ -416,7 +416,7 @@ function LinkScreen({ title, children }: { title: string; children: ReactNode })
     <main className="auth-screen">
       <img
         className="brand"
-        src="/pebble/pebble-wordmark.svg"
+        src="/brand/pebble-wordmark.svg"
         alt="Pebble"
         width="150"
         height="66"

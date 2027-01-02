@@ -1,31 +1,35 @@
 import { expect, test, type Page } from '@playwright/test'
 
-async function story(page: Page, id: string) {
-  await page.goto(`/iframe.html?id=${id}&viewMode=story`)
+async function fixture(page: Page, id: string) {
+  await page.goto(`/tests/design/fixtures/?case=${id}`)
   await expect(page.locator('main.catalog')).toBeVisible()
   await page.evaluate(() => document.fonts.ready)
 }
 
-test('every catalog example fits a compact screen', async ({ page, request }) => {
-  const index = await (await request.get('/index.json')).json()
-  const ids = Object.keys(index.entries)
-  expect(ids.length).toBeGreaterThan(0)
+test('every test fixture fits a compact screen', async ({ page }) => {
+  const ids = [
+    'Playground', 'States', 'Profile', 'Dialog', 'BottomSheet',
+    'Toast', 'Colors', 'Typography', 'SpacingAndSurfaces', 'Icons',
+    'SearchAndSegments', 'Calendar', 'SlidersAndDropdown', 'MenuAndConfirmation', 'SharedActions',
+    'Feedback', 'Mobile', 'EmptyAndRetry', 'Loading',
+    'Mobile&path=/discover', 'Mobile&path=/messages', 'Mobile&path=/profile',
+  ]
   const errors: string[] = []
   page.on('pageerror', error => errors.push(error.message))
   for (const id of ids) {
-    await story(page, id)
+    await fixture(page, id)
     expect(await page.evaluate(() => document.documentElement.scrollWidth), id).toBeLessThanOrEqual(320)
   }
   expect(errors).toEqual([])
 })
 
 test('mobile actions and inputs retain their appearance and behavior', async ({ page }) => {
-  await story(page, 'components-button--states')
+  await fixture(page, 'States')
   await expect(page.getByRole('button', { name: 'Saving…' })).toBeDisabled()
   await expect(page.getByRole('button', { name: 'Done' })).toHaveCSS('min-height', '44px')
   await expect(page.getByRole('button', { name: 'Send request' })).toHaveCSS('min-height', '48px')
   await expect(page.locator('main')).toHaveScreenshot('actions.png')
-  await story(page, 'components-controls--profile')
+  await fixture(page, 'Profile')
   await expect(page.locator('main')).toHaveScreenshot('profile.png')
   const chip = page.getByRole('button', { name: 'Hiking' })
   await expect(chip).toHaveAttribute('aria-pressed', 'true')
@@ -37,7 +41,7 @@ test('mobile actions and inputs retain their appearance and behavior', async ({ 
 })
 
 test('a sheet returns keyboard focus on dismissal', async ({ page }) => {
-  await story(page, 'components-controls--bottom-sheet')
+  await fixture(page, 'BottomSheet')
   const trigger = page.getByRole('button', { name: 'Filter events' })
   await trigger.focus()
   await page.keyboard.press('Enter')
@@ -47,15 +51,15 @@ test('a sheet returns keyboard focus on dismissal', async ({ page }) => {
   await expect(trigger).toBeFocused()
 })
 
-test('desktop visual reference for Storybook palette roles', async ({ page }) => {
+test('desktop visual reference for launch palette roles', async ({ page }) => {
   await page.setViewportSize({ width: 1024, height: 768 })
-  await story(page, 'foundations-pebble--colors')
+  await fixture(page, 'Colors')
   await expect(page.getByTitle('--action-primary').getByText('#990000')).toBeVisible()
   await expect(page.locator('main')).toHaveScreenshot('colors.png')
 })
 
-test('the Storybook palette uses the same primary action across features', async ({ page }) => {
-  await story(page, 'patterns-color-in-use--shared-actions')
+test('the launch palette uses the same primary action across features', async ({ page }) => {
+  await fixture(page, 'SharedActions')
   for (const [name, action] of [['Friends', 'Send request'], ['Dating', 'Connect'], ['Events', 'View event']]) {
     const category = page.getByRole('button', { name })
     await category.click()
@@ -71,7 +75,7 @@ test('the Storybook palette uses the same primary action across features', async
 })
 
 test('active controls have at least 3:1 edge contrast and live text at least 4.5:1', async ({ page }) => {
-  await story(page, 'components-controls--profile')
+  await fixture(page, 'Profile')
   const name = page.getByRole('textbox', { name: 'Display name' })
   await expect(name).toHaveCSS('border-color', 'rgb(102, 102, 108)')
   await expect(page.getByRole('textbox', { name: 'Username' })).toHaveCSS('border-color', 'rgb(198, 40, 40)')
@@ -82,7 +86,7 @@ test('active controls have at least 3:1 edge contrast and live text at least 4.5
 })
 
 test('graphite profile controls retain contrast', async ({ page }) => {
-  await story(page, 'components-controls--profile&globals=appearance:graphite')
+  await fixture(page, 'Profile&appearance=graphite')
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(16, 16, 18)')
   await checkContrast(page)
 })
@@ -120,8 +124,8 @@ async function checkContrast(page: Page) {
   }
 }
 
-test('the catalog uses bundled DM Sans Variable at the original sizes and weights', async ({ page }) => {
-  await story(page, 'foundations-pebble--typography')
+test('the launch theme uses bundled DM Sans Variable at the original sizes and weights', async ({ page }) => {
+  await fixture(page, 'Typography')
   const typography = await page.locator('main :is(h2, h3, p, small, code)').evaluateAll(elements =>
     elements.map(element => {
       const style = getComputedStyle(element)
@@ -143,7 +147,7 @@ test('the catalog uses bundled DM Sans Variable at the original sizes and weight
 })
 
 test('graphite and refined proposals work together on a compact screen', async ({ page }) => {
-  await story(page, 'patterns-color-in-use--shared-actions&globals=appearance:graphite;shape:refined')
+  await fixture(page, 'SharedActions&appearance=graphite&shape=refined')
   const action = page.getByRole('button', { name: 'Send request' })
   await expect(action).toHaveCSS('background-color', 'rgb(180, 20, 36)')
   await expect(action).toHaveCSS('color', 'rgb(255, 255, 255)')
@@ -154,7 +158,7 @@ test('graphite and refined proposals work together on a compact screen', async (
 })
 
 test('campus search and event filter drafts stay separate until applied', async ({ page }) => {
-  await story(page, 'screens-mobile--events')
+  await fixture(page, 'Mobile')
   await expect(page.locator('a[aria-current=page]')).toHaveAccessibleName('Events')
   await expect(page.locator('main')).toHaveScreenshot('campus-events.png')
   const filters = page.getByRole('button', { name: 'Filter events' })
@@ -191,7 +195,7 @@ test('campus search and event filter drafts stay separate until applied', async 
 })
 
 test('calendar supports keyboard navigation, reverse ranges and reset', async ({ page }) => {
-  await story(page, 'components-selection--calendar')
+  await fixture(page, 'Calendar')
   await page.getByRole('button', { name: /January 5,/ }).focus()
   await page.keyboard.press('PageDown')
   const february = page.getByRole('button', { name: /February 5,/ })
@@ -205,7 +209,7 @@ test('calendar supports keyboard navigation, reverse ranges and reset', async ({
 })
 
 test('confirmations start on the safe choice and dismiss back to the trigger', async ({ page }) => {
-  await story(page, 'components-selection--menu-and-confirmation')
+  await fixture(page, 'MenuAndConfirmation')
   const trigger = page.getByRole('button', { name: 'Attendance options' })
   await trigger.click()
   await page.getByRole('button', { name: 'I’m not going anymore' }).click()
@@ -216,7 +220,7 @@ test('confirmations start on the safe choice and dismiss back to the trigger', a
 })
 
 test('four mobile destinations, card changes and photo viewer focus', async ({ page }) => {
-  await story(page, 'screens-mobile--discover')
+  await fixture(page, 'Mobile&path=/discover')
   await expect(page.getByRole('navigation').getByRole('link')).toHaveCount(4)
   await page.getByRole('button', { name: 'Next card' }).click()
   await page.getByRole('button', { name: /Beginner climbing night/ }).click()
@@ -234,12 +238,12 @@ test('four mobile destinations, card changes and photo viewer focus', async ({ p
 })
 
 test('radio selection and age bounds work from the keyboard', async ({ page }) => {
-  await story(page, 'components-selection--search-and-segments')
+  await fixture(page, 'SearchAndSegments')
   await page.getByRole('radio', { name: 'Everyone' }).focus()
   await page.keyboard.press('ArrowRight')
   await expect(page.getByRole('radio', { name: 'Friends' })).toBeChecked()
   await expect(page.getByRole('status')).toHaveText('Alex, Maya')
-  await story(page, 'components-selection--sliders-and-dropdown')
+  await fixture(page, 'SlidersAndDropdown')
   await page.getByRole('slider', { name: 'Minimum age' }).focus()
   await page.keyboard.press('End')
   await expect(page.locator('output').first()).toHaveText('24–26')

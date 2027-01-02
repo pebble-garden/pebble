@@ -1,6 +1,6 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { BootLoading } from '../../src/ui/loading/BootLoading'
+import { BootLoading } from '../../src/mobile/startup/BootLoading'
 import { PageSkeleton, type SkeletonView, MediaImage, ResourceState } from '@pebble/ui'
 import { mobileEntry } from '../../vite.mobile.config'
 

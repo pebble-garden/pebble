@@ -110,7 +110,7 @@ export function EventExample() {
       {picked && <Modal title={picked.title} close={() => setPicked(null)}>
         <Stack>
           <img className="example-cover" src={picked.artwork} alt="" />
-          <AvatarGroup count={7} people={[{ name: 'Alex', url: '/pebble/alex.jpg' }, { name: 'Kai' }]} />
+          <AvatarGroup count={7} people={[{ name: 'Alex', url: '/samples/alex.jpg' }, { name: 'Kai' }]} />
           <strong>{picked.time}</strong><span>{picked.place}</span><span>{picked.organizer}</span>
         </Stack>
       </Modal>}

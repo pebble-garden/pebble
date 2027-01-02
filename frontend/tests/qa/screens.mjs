@@ -1,10 +1,10 @@
 // Screenshots of every screen of the signed-in app and the public web site, as the people of
 // the dev seed, for comparing the look of two versions pixel by pixel (compare.mjs).
 //
-//   node .claude/skills/qa/scripts/screens.mjs <output dir> [name filter]
+//   node frontend/tests/qa/screens.mjs <output dir> [name filter]
 //
 // The same shots come out the same only from the same data: run it against a database freshly
-// restored from one seeded copy (see SKILL.md, "Visual baseline"), and against production builds
+// restored from one seeded copy (see .claude/skills/qa/SKILL.md, "Visual baseline"), and against production builds
 // (`vite preview`), where the development-only extras are absent. It changes the database as a
 // person would (opening a chat marks it read), so restore the copy before every run.
 //
@@ -12,17 +12,12 @@
 // (http://127.0.0.1:3000), SCREENS_PASSWORD (the dev seed's), SCREENS_CLOCK (an ISO time the
 // browser's clock stays at; unset: the real clock). Requests to other hosts never leave the
 // machine: images get one fixed picture and everything else fails, so the map shows its
-// unavailable state. Needs playwright-core under qa/.tools (see qa-browser.mjs).
-import { createRequire } from 'node:module'
-import { execFileSync } from 'node:child_process'
+// unavailable state.
 import { mkdirSync, writeFileSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { join } from 'node:path'
 
-const project = resolve(dirname(fileURLToPath(import.meta.url)), '../../../..')
-const tools = createRequire(join(project, 'qa/.tools/package.json'))
-const { chromium } = tools('playwright-core')
-const { PNG } = tools('pngjs')
+import { chromium } from '@playwright/test'
+import { PNG } from 'pngjs'
 
 const APP = process.env.SCREENS_APP_URL ?? 'http://127.0.0.1:3002'
 const WEB = process.env.SCREENS_WEB_URL ?? 'http://127.0.0.1:3000'
@@ -206,12 +201,7 @@ function computedStyles() {
   return { table, elements }
 }
 
-function chromiumPath() {
-  if (process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH) return process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH
-  return execFileSync('which', ['chromium'], { encoding: 'utf8' }).trim()
-}
-
-const browser = await chromium.launch({ executablePath: chromiumPath() })
+const browser = await chromium.launch({ executablePath: process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH })
 const sessions = new Map()
 
 // One sign-in per person and product; every shot then starts in a fresh context with its cookie.

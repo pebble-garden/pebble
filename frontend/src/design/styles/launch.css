@@ -1,4 +1,4 @@
-/* Import once in a redesigned entry. Graphite and sample data live only in Storybook. */
+/* Import once in a redesigned entry. Graphite and sample data live only in tests. */
 @import './base.css';
 @import './dialog.css';
 @import '@fontsource-variable/dm-sans/index.css';

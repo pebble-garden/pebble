@@ -5,7 +5,7 @@ This plan records the backend migration. See [launch scope](product/LAUNCH-SCOPE
 The rebuild replaces the Express + Supabase backend with a self-hosted
 TypeScript + Postgres backend, keeps the React frontend's UI, and migrates production
 users and data at cutover. The old backend's behavior is recorded in
-[contract/](contract/README.md); the previous implementation remains in Git history.
+[archive/contract/](archive/contract/README.md); the previous implementation remains in Git history.
 
 Tracked in Jira as the **Clean Slop** epic (PEB-33). This file is the plan of record:
 when it and a ticket disagree, fix whichever is wrong in the same change.
@@ -72,7 +72,7 @@ work goes on top of clutter.
 frontend/          React app: src/, tests/, public/, android/ (Capacitor), Vite configs, nginx image
 backend/           new API: src/, migrations/, test/, Dockerfile
 shared/            zod contracts, imported by relative path from frontend/ and backend/
-docs/contract/     behavior of the old backend (reference)
+docs/archive/contract/     behavior of the old backend (reference)
 compose.yaml       db, mail; with `--profile app` also the api and web images
 deploy/            production: a Compose stack per machine role, rollout and backup scripts
 .env.example       every setting, for Compose, the API and Vite; copied to .env
@@ -120,7 +120,7 @@ checks pass.
 6. **Photo storage (PEB-36).** Done: photos are stored in Postgres. Garage and a storage
    interface were added first; on 2026-12-17 photos moved into Postgres, and the photos port
    (step 7.1) removed the object store from the backend, Compose, CI and the env files.
-7. **Port the domains (PEB-36),** test-first against `docs/contract/`. The shared foundation
+7. **Port the domains (PEB-36),** test-first against `docs/archive/contract/`. The shared foundation
    is done: every kept table, the rules more than one domain applies
    (`backend/src/rules/`), locks, revisions, idempotent requests, queued jobs and an empty
    router per module, all described in [backend/README.md](../backend/README.md). Each domain
@@ -153,7 +153,7 @@ checks pass.
       (production `wacgxhsdhrqigrmqaonc`, sandbox `wixdiotkntapwrbibaom`) only after the
       cutover (step 11) and a final dump.
 9. **Remove class and demo leftovers (PEB-38).** Done in code: no `cse416`, `meetpeople` or demo
-   leftovers remain outside `docs/contract/` and `google-services.json`. The Android release
+   leftovers remain outside `docs/archive/contract/` and `google-services.json`. The Android release
    script and `shared/targets.json` are gone; [ANDROID-RELEASE.md](ANDROID-RELEASE.md) describes
    the build by hand.
 10. **Frontend dead code and structure (PEB-39).** Done: screens live in `frontend/src/features/<area>/`
@@ -192,7 +192,7 @@ checks pass.
 ## Behavior changes from the old backend
 
 Each entry names the contract section it changes. The section numbers in the auth entries
-are those of [contract/platform-auth.md](contract/platform-auth.md).
+are those of [archive/contract/platform-auth.md](archive/contract/platform-auth.md).
 
 - **Auth rate limits** (§1.7) are per client IP behind a configurable number of trusted proxy
   hops, stored in Postgres (was one in-memory bucket keyed by the proxy address): 30 per
@@ -250,7 +250,7 @@ are those of [contract/platform-auth.md](contract/platform-auth.md).
   4 and 14).
 
 The entries below come from the shared rules and schema. Section numbers are those of
-[contract/matchmaking-safety.md](contract/matchmaking-safety.md) unless another document is
+[archive/contract/matchmaking-safety.md](archive/contract/matchmaking-safety.md) unless another document is
 named.
 
 - **Mutual Friends requests** (§2.2, §5.3) connect the two at once. The second request used to
@@ -290,7 +290,7 @@ named.
 
 The entries below come from the domain ports, one group per area.
 
-Blocks and reports ([contract/matchmaking-safety.md](contract/matchmaking-safety.md)):
+Blocks and reports ([archive/contract/matchmaking-safety.md](archive/contract/matchmaking-safety.md)):
 
 - **The safety routes** (§1.10) are `/api/blocks` and `/api/reports`; they replace
   `/api/matchmaking/safety/*`. Answers no longer carry `enforcement`, `displayName` or
@@ -311,7 +311,7 @@ Blocks and reports ([contract/matchmaking-safety.md](contract/matchmaking-safety
   ends any connection or request between you. Unblocking does not bring a connection back."
 
 Connections, conversations and live updates
-([contract/social-events.md](contract/social-events.md)):
+([archive/contract/social-events.md](archive/contract/social-events.md)):
 
 - **Errors** (§1.2) use the API's `{ error: { code, message } }`. A conversation or connection
   the viewer cannot use answers 404 `not_found` on every route. It was 403, and the
@@ -348,7 +348,7 @@ Connections, conversations and live updates
 - **The chat** no longer loses a message once earlier pages are loaded, and no longer re-posts
   the read position on every refetch.
 
-Search locations and maps ([contract/matchmaking-safety.md](contract/matchmaking-safety.md)):
+Search locations and maps ([archive/contract/matchmaking-safety.md](archive/contract/matchmaking-safety.md)):
 
 - **Google Maps is gone.** The map is MapLibre GL with OpenFreeMap tiles, and place search and
   naming go through Photon (`PHOTON_URL`, the public server by default) from the API, never from
@@ -368,8 +368,8 @@ Search locations and maps ([contract/matchmaking-safety.md](contract/matchmaking
 - **The legal pages credit OpenFreeMap, OpenMapTiles and OpenStreetMap.** The privacy section
   "Search maps and Google" still describes Google and must be rewritten.
 
-Events, event picks and push ([contract/social-events.md](contract/social-events.md),
-[contract/platform-auth.md](contract/platform-auth.md) for push):
+Events, event picks and push ([archive/contract/social-events.md](archive/contract/social-events.md),
+[archive/contract/platform-auth.md](archive/contract/platform-auth.md) for push):
 
 - **The events directory** (§1.5 E1, E2) is public and paged by cursor, `{ items, nextCursor,
   categories }`, with camelCase fields; the site keeps its numbered pages. Distance comes from
@@ -390,7 +390,7 @@ Events, event picks and push ([contract/social-events.md](contract/social-events
   already read) is dropped. `dating_match` notifications are gone.
 - **The push setting** says "messages, connection requests and accepted requests".
 
-Settings, the Garden and usage ([contract/account-profile.md](contract/account-profile.md)):
+Settings, the Garden and usage ([archive/contract/account-profile.md](archive/contract/account-profile.md)):
 
 - **Settings** (S1, S2) are one document of eight switches, `{ revision, settings }`, without
   `masters` or `effective`; a stale save answers 409 `revision_conflict`. The `plans` setting
@@ -407,7 +407,7 @@ Settings, the Garden and usage ([contract/account-profile.md](contract/account-p
   `hasUploadedPhoto` is `hasPhoto`. The admin photo is the stored photo, not a 96×96
   thumbnail, and is not cached. Admins are listed in `DASHBOARD_ADMIN_USER_IDS`.
 
-Friends, Dating and the schedule ([contract/matchmaking-safety.md](contract/matchmaking-safety.md)):
+Friends, Dating and the schedule ([archive/contract/matchmaking-safety.md](archive/contract/matchmaking-safety.md)):
 
 - **The routes** are `/api/friends`, `/api/dating` and `/api/schedule`: preferences, status,
   recommendations and requests per mode, and the schedule's time zone, sharing choice and weekly
@@ -421,7 +421,7 @@ Friends, Dating and the schedule ([contract/matchmaking-safety.md](contract/matc
 - **Any refused request to connect from a card** shows "request not sent". Only the daily limit
   used to.
 
-Account, profile and photos ([contract/account-profile.md](contract/account-profile.md)):
+Account, profile and photos ([archive/contract/account-profile.md](archive/contract/account-profile.md)):
 
 - **The routes** are `/api/account` (the account summary, onboarding, deleting the account),
   `/api/profile` (your own profile, its optional details and its customization) and
@@ -443,18 +443,18 @@ Account, profile and photos ([contract/account-profile.md](contract/account-prof
 
 Integration across the domains:
 
-- **One audience for a name, a profile and photos** ([contract/matchmaking-safety.md](contract/matchmaking-safety.md)
-  §2.1; [contract/account-profile.md](contract/account-profile.md) §3.6): the person
+- **One audience for a name, a profile and photos** ([archive/contract/matchmaking-safety.md](archive/contract/matchmaking-safety.md)
+  §2.1; [archive/contract/account-profile.md](archive/contract/account-profile.md) §3.6): the person
   themself, their contacts, the other side of a waiting request while both are discoverable,
   and anyone Friends or Dating may show them to right now. A block either way hides all of it.
   Discovery cards carry the person's name, and `GET /api/profiles/:userId` answers for them.
 - **Card interests** list the ranked ones first and then the rest in the order they were added
   (was byte order).
 - **Message bodies and photo captions** refuse a NUL or half a surrogate pair, and count length
-  in characters, so an emoji counts once ([contract/social-events.md](contract/social-events.md)
+  in characters, so an emoji counts once ([archive/contract/social-events.md](archive/contract/social-events.md)
   §1.4 M4). Every stored text uses the one rule in `shared/text.ts`.
 - **A request whose own account is deleted while it runs** answers 401 instead of 500.
-- **A ban always has an end** ([contract/platform-auth.md](contract/platform-auth.md) §7.6): the
+- **A ban always has an end** ([archive/contract/platform-auth.md](archive/contract/platform-auth.md) §7.6): the
   database refuses `banned_until = 'infinity'`, so the API and the rules agree on who is banned.
 - **Friends and Dating claim their search area through the locations module**, which answers 400
   `search_area_unavailable` for an area that is not the user's, was chosen for the other mode or
@@ -464,7 +464,7 @@ Integration across the domains:
   be reachable only from the under-18 screen.
 - **Weekly free times** are edited in Profile → Interests and in the availability dialog, and save
   with their own button on `PUT /api/schedule/windows`, apart from the profile save.
-- **The blocked-accounts list names each person** ([contract/matchmaking-safety.md](contract/matchmaking-safety.md)
+- **The blocked-accounts list names each person** ([archive/contract/matchmaking-safety.md](archive/contract/matchmaking-safety.md)
   X1): `GET /api/blocks` carries the blocked person's display name, which the old answer left
   null. Only the blocker sees it.
 - **While the database cannot be reached** a request answers 503 `database_unavailable` within

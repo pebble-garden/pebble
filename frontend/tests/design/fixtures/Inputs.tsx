@@ -1,12 +1,8 @@
 import { useState } from 'react'
-import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
   Badge, Button, ConfirmationDialog, DatePicker, Dropdown, IconButton, Popover, RangeSlider,
   SearchBar, SegmentedControl, Slider, Stack, type DateSelection,
 } from '@pebble/ui'
-
-export default { title: 'Components/Selection' } satisfies Meta
-type Story = StoryObj
 
 function SearchExample() {
   const [query, setQuery] = useState('')
@@ -72,7 +68,7 @@ function MenuExample() {
   )
 }
 
-export const SearchAndSegments: Story = { render: () => <SearchExample /> }
-export const Calendar: Story = { render: () => <CalendarExample /> }
-export const SlidersAndDropdown: Story = { render: () => <PreferencesExample /> }
-export const MenuAndConfirmation: Story = { render: () => <MenuExample /> }
+export const SearchAndSegments = () => <SearchExample />
+export const Calendar = () => <CalendarExample />
+export const SlidersAndDropdown = () => <PreferencesExample />
+export const MenuAndConfirmation = () => <MenuExample />

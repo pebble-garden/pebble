@@ -9,6 +9,8 @@ is in progress. Some existing screens still show features outside launch scope.
 - [Check feature status](docs/product/FEATURE-STATUS.md) before connecting a screen.
 - [Choose a checkout](docs/WORKTREES.md) before editing or running services.
 
+See [file placement](AGENTS.md#file-placement) before adding a folder. Run `pnpm check:structure` to check repository layout, links, duplicate public assets, unused code and imports.
+
 ## Design system
 
 Browse [shared React components, color roles and visual rules](frontend/src/design/README.md).
@@ -68,6 +70,7 @@ once for Linux browser tests.
 | `pnpm dev` / `pnpm health` | Run both clients and API, then check Compose and API readiness on 3001 in another shell |
 | `pnpm seed:test` | Validate fictional seed data in a new disposable database and discard it |
 | `pnpm verify`, `pnpm typecheck`, `pnpm exec knip` | Lint, units, builds, workspace types and unused code |
+| `pnpm test:design` | Component interactions, keyboard checks and visual references on port 6016 |
 | `pnpm test:review` / `pnpm test:a11y` | Screenshots, axe and keyboard checks on web 6320, mobile 6322 and offline HTML |
 | `pnpm preview:build` | Separate static web and mobile outputs in frontend/dist |
 | `pnpm test:e2e` | Build both apps and run Chromium against web 6310, test API 6311 and mobile 6312 |

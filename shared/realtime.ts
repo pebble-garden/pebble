@@ -2,7 +2,7 @@ import { z } from 'zod'
 import { UuidSchema } from './api.js'
 
 /** Someone started or stopped typing in a conversation. */
-export const TypingEventSchema = z.object({ conversationId: UuidSchema, userId: UuidSchema, typing: z.boolean() })
+const TypingEventSchema = z.object({ conversationId: UuidSchema, userId: UuidSchema, typing: z.boolean() })
 
 /**
  * What the realtime socket (`/api/realtime`) tells an open app, in a frame

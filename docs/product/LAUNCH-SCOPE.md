@@ -22,7 +22,7 @@ tracks delivery separately.
 
 ## Outside this release
 
-Keep Graphite in the catalog. Omit Dating, Garden and device location from the
+Keep Graphite in test fixtures. Omit Dating, Garden and device location from the
 redesigned flow. Preserve existing records, permissions and server guards.
 Campus venues can still show an address. The public marketing site's scope
 is documented [separately](../PUBLIC-FRONTEND.md).

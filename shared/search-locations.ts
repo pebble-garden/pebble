@@ -5,13 +5,13 @@ import { RequestIdSchema, TimestampSchema, UuidSchema } from './api.js'
 // the lookups the area picker uses to name one.
 
 /** The modes that search around an area. A user has one area for each. */
-export const SearchModeSchema = z.enum(['friends', 'dating'])
+const SearchModeSchema = z.enum(['friends', 'dating'])
 
 /** How the user picked an area: found by name, placed on the map, or started from the device's position. */
-export const LocationOriginSchema = z.enum(['place-search', 'map-pin', 'device-assisted'])
+const LocationOriginSchema = z.enum(['place-search', 'map-pin', 'device-assisted'])
 
 /** A position in degrees. */
-export const PointSchema = z.object({
+const PointSchema = z.object({
   latitude: z.number().min(-90).max(90),
   longitude: z.number().min(-180).max(180),
 }).strict()
@@ -29,7 +29,7 @@ export const GeocodeRequestSchema = z.object({ query: z.string().trim().min(2).m
  * A place found by name. `description` tells it apart from others of the same name in the list of
  * results; `areaLabel` is the name its area is saved under.
  */
-export const GeocodedPlaceSchema = z.object({ description: z.string(), areaLabel: AreaLabelSchema, center: PointSchema })
+const GeocodedPlaceSchema = z.object({ description: z.string(), areaLabel: AreaLabelSchema, center: PointSchema })
 
 export const MAX_GEOCODED_PLACES = 10
 

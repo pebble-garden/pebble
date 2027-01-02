@@ -13,7 +13,7 @@ import { holds, ref, type UserRef } from './sql.js'
 // `rules/connections.ts`), and unblocking does not bring it back.
 
 /** Whether either user has blocked the other. */
-export function blocked(a: UserRef, b: UserRef): SQL<boolean> {
+function blocked(a: UserRef, b: UserRef): SQL<boolean> {
   const k = alias(blocks, 'pair_block')
   return sql`exists (select 1 from ${blocks} as ${k} where (${k.blockerId} = ${ref(a)} and ${k.blockedId} = ${ref(b)}) or (${k.blockerId} = ${ref(b)} and ${k.blockedId} = ${ref(a)}))`
 }

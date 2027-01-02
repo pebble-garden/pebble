@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useState, type MouseEvent } from "react";
-import { PullToRefresh } from '../../ui/PullToRefresh';
+import { PullToRefresh } from '../../platform/PullToRefresh';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from "react-router";
 import { skipToken, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   eventDate,
+  eventImagePlaceholder,
   eventsPageKey,
   calendarLink,
   getEvent,
@@ -109,7 +110,7 @@ export function Events({ publicView = false }: { publicView?: boolean }) {
                   className="event-image"
                   loading="lazy"
                   src={safeImage(event.imageUrl)}
-                  fallback="/images/event-placeholder.svg"
+                  fallback={eventImagePlaceholder}
                   alt=""
                   referrerPolicy="no-referrer"
                 />
@@ -244,7 +245,7 @@ export function EventDetail({ publicView = false }: { publicView?: boolean }) {
             src={safeImage(event.imageUrl)}
             alt=""
             referrerPolicy="no-referrer"
-            fallback="/images/event-placeholder.svg"
+            fallback={eventImagePlaceholder}
           />
           <p className="event-detail-category">{event.category}</p>
           <p className="event-description">{event.description}</p>

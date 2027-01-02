@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { haptic } from '../../ui/feedback'
+import { haptic } from '../../platform/feedback'
 
 const width = 128
 

@@ -1,10 +1,10 @@
 import { PersonPhoto } from '../account/PersonPhoto'
 import { useCallback, useState } from "react";
-import { PullToRefresh } from '../../ui/PullToRefresh';
+import { PullToRefresh } from '../../platform/PullToRefresh';
 import { Link, useLocation, useNavigate } from "react-router";
 import { connections } from "./client";
 import { personName } from "./person";
-import { useAction } from "../../ui/hooks";
+import { useAction } from "../../data/request-hooks";
 import { useCachedLoad } from '../../data/useCachedLoad';
 import { PageSkeleton } from '@pebble/ui';
 import {

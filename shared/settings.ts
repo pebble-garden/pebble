@@ -6,7 +6,7 @@ import { RevisionSchema } from './api.js'
  * `notifications` off no category notifies, and with `discoverable` off the user is in neither
  * Friends nor Dating discovery, whatever the switches below them say.
  */
-export const SettingsValuesSchema = z.object({
+const SettingsValuesSchema = z.object({
   notifications: z.boolean(),
   // A stored choice no screen shows: the schedule's own switch decides whether it is shared.
   availability: z.boolean(),

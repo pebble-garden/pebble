@@ -1,13 +1,9 @@
-import type { Meta, StoryObj } from '@storybook/react-vite'
 import { useState } from 'react'
-import { Button, Chip, Icon, MediaImage, Stack } from '..'
-
-export default { title: 'Patterns/Color in use' } satisfies Meta
-type Story = StoryObj
+import { Button, Chip, Icon, MediaImage, Stack } from '@pebble/ui'
 
 const examples = {
-  Friends: { name: 'Alex, 22', photo: '/pebble/alex.jpg', detail: 'Hiking and photography', action: 'Send request' },
-  Dating: { name: 'Maya, 21', photo: '/pebble/maya.jpg', detail: 'Board games and cycling', action: 'Connect' },
+  Friends: { name: 'Alex, 22', photo: '/samples/alex.jpg', detail: 'Hiking and photography', action: 'Send request' },
+  Dating: { name: 'Maya, 21', photo: '/samples/maya.jpg', detail: 'Board games and cycling', action: 'Connect' },
   Events: { name: 'Campus photo walk', photo: null, detail: 'Saturday at 10 AM', action: 'View event' },
 }
 
@@ -38,22 +34,20 @@ function FeatureExample() {
   )
 }
 
-export const SharedActions: Story = { name: 'Shared actions (legacy comparison)', render: () => <FeatureExample /> }
+export const SharedActions = () => <FeatureExample />
 
-export const Feedback: Story = {
-  render: () => (
-    <Stack className="catalog-narrow" gap="lg">
-      <h2>Feedback</h2>
-      {[
-        ['success', 'Check', 'Changes saved'],
-        ['warning', 'Clock', 'Your changes are still pending.'],
-        ['info', 'Bell', 'New events are available nearby.'],
-        ['text-error', 'Skip', 'This username is already taken.'],
-      ].map(([tone, icon, message]) => (
-        <p key={tone} className="catalog-feedback" style={{ color: `var(--${tone})` }}>
-          <Icon name={icon} />{message}
-        </p>
-      ))}
-    </Stack>
-  ),
-}
+export const Feedback = () => (
+  <Stack className="catalog-narrow" gap="lg">
+    <h2>Feedback</h2>
+    {[
+      ['success', 'Check', 'Changes saved'],
+      ['warning', 'Clock', 'Your changes are still pending.'],
+      ['info', 'Bell', 'New events are available nearby.'],
+      ['text-error', 'Skip', 'This username is already taken.'],
+    ].map(([tone, icon, message]) => (
+      <p key={tone} className="catalog-feedback" style={{ color: `var(--${tone})` }}>
+        <Icon name={icon} />{message}
+      </p>
+    ))}
+  </Stack>
+)

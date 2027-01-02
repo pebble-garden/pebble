@@ -3,30 +3,20 @@
 Use this directory to change shared appearance and behavior. [Product design](../../../docs/DESIGN.md)
 defines the visual rules. [UI plan](../../../docs/UI-PLAN.md) describes the routes and task flows.
 
-## Browse the controls
+## Review the design
 
-Run from the repository root with Node 22 and the pinned pnpm version.
+Open [the standalone prototype](../../../prototypes/pebble.html) offline. Use its
+state selector to review scenarios and Reset to start over. See [feature status](../../../docs/product/FEATURE-STATUS.md)
+for integration progress. The HTML is independent of React.
 
-```sh
-pnpm install --frozen-lockfile
-pnpm storybook
-```
-
-Open [the local catalog](http://127.0.0.1:6006/?path=/story/foundations-pebble--colors).
-The examples use local assets and state, so no account, API or database is needed.
-Start with the [mobile screen previews](http://127.0.0.1:6006/?path=/story/screens-mobile--events).
-Switch between Events and Food, combine search and filters, and try the four
-destinations. These are isolated examples. See [feature status](../../../docs/product/FEATURE-STATUS.md)
-for the corresponding application work.
-
-## Storybook color and typography preview
+## Color and typography
 
 The [light launch tokens](tokens/launch.css) supply the approved white and crimson
 palette. [The entry stylesheet](styles/launch.css) includes shared styles, mobile controls
 and bundled DM Sans Variable. Import `@pebble/ui/launch.css` once in a redesigned
 entry with a `#root` mount. It sets document-wide styles. Existing web and mobile
-builds retain their own style entry points. Storybook uses the launch entry and
-adds [experimental Graphite overrides](catalog/palette.css). Keep those overrides
+builds retain their own style entry points. The component test suite uses the launch entry and
+adds [experimental Graphite overrides](../../tests/design/fixtures/palette.css). Keep those overrides
 and sample content out of production.
 
 - Use white for the canvas and cards. Quiet fills separate low-priority controls.
@@ -37,17 +27,6 @@ and sample content out of production.
   with text or icons that identify success, warning, information and failure.
 - Keep pale blue and dark ink in the exceptions section. Use gradients only
   for text legibility over photos.
-
-Compare [actions across features](http://127.0.0.1:6006/?path=/story/patterns-color-in-use--shared-actions)
-and [status examples](http://127.0.0.1:6006/?path=/story/patterns-color-in-use--feedback).
-
-### Compare proposed styles
-
-Use the appearance and shape menus in the Storybook toolbar. Light and Rounded
-are the defaults. [Try Graphite with Refined](http://127.0.0.1:6006/?path=/story/patterns-color-in-use--shared-actions&globals=appearance:graphite;shape:refined)
-to review the darker surfaces, sharper corners and larger body text.
-See [review questions](../../../docs/DESIGN.md#proposals-for-review) for the
-remaining decisions. Keep these experiments inside the catalog.
 
 ## Find the right file
 
@@ -60,12 +39,12 @@ remaining decisions. Keep these experiments inside the catalog.
 | Button, Card, Avatar, Input, Chip, Toggle, Modal, feedback, media and skeletons | [components/](components/) |
 | Wordmark, interface icons, vertical spacing, empty and recovery states | [brand/](brand/), [icons/](icons/), [layouts/](layouts/), [patterns/](patterns/) |
 | Public React exports | [index.ts](index.ts) |
-| Interactive examples and catalog-only CSS | [catalog/](catalog/) |
+| Browser fixtures and test themes | [tests/design/fixtures](../../tests/design/fixtures/) |
 
 The entry points load the styles. Shared styles apply to both surfaces.
-Only the mobile entry and catalog load the mobile override and bundled fonts.
+Only the mobile entry and browser fixtures load the mobile override and bundled fonts.
 Keep screen layouts, feature data and permissions with their owner. Identity lookup lives in features/account/PersonPhoto.tsx
-and boot HTML stays in src/ui. Import shared controls through the public entry.
+and boot HTML stays in mobile/startup. Import shared controls through the public entry.
 The Garden renderer, public landing page and route-specific CSS stay in their existing folders.
 
 ## Public API
@@ -131,7 +110,7 @@ Use `--events` for forest green and `--dating` for Dating. Use `--background`,
 Use `--space-1` through `--space-6` and `--space-8` on the 4px scale.
 Keep interactive targets at least 44px, default actions 48px and fields 52px.
 Give keyboard users a visible focus indicator and respect reduced motion.
-Add examples for new variants and states in a `*.stories.tsx` file.
+Exercise new variants in the unit or browser suite.
 
 ### Migration boundaries
 
@@ -157,9 +136,7 @@ pnpm --filter @pebble/frontend exec playwright install chromium
 pnpm test:design
 ```
 
-`pnpm storybook:build` produces `frontend/dist/storybook/` separately from the two product builds.
-`pnpm test:design` builds it and serves it locally for Chromium on port 6016.
-Tests cover every story at 320px, actions and choices, focus return, reduced motion
-contrast, feature action colors and screenshot baselines. For intentional changes, inspect the diffs and
-review the output of `pnpm test:design --update-snapshots` in
-[tests/design/snapshots](../../tests/design/snapshots). The baselines use Linux Chromium.
+Run `pnpm test:design` for isolated component fixtures on port 6016 and
+`pnpm test:review` for the built apps and standalone prototype. Inspect actual,
+expected and diff images before changing [component snapshots](../../tests/design/snapshots).
+Keep test assets and overrides out of application bundles.

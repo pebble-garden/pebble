@@ -1,6 +1,5 @@
 import { useState } from 'react'
 import { useLocation } from 'react-router'
-import type { Meta, StoryObj } from '@storybook/react-vite'
 import {
   Badge, BottomNavigation, Button, Icon, IconButton, MediaImage, Modal, Page, PageHeader,
   PersonRow, PhotoViewer, Popover, ProfileCard, RangeSlider, Section, Stack,
@@ -13,7 +12,7 @@ const destinations = [
   { label: 'Events', href: '/events', icon: 'Events' },
   { label: 'Discover', href: '/discover', icon: 'Discover' },
   { label: 'Messages', href: '/messages', icon: 'Messages', unread: 2 },
-  { label: 'Profile', href: '/profile', icon: 'Profile', photo: '/pebble/maya.jpg' },
+  { label: 'Profile', href: '/profile', icon: 'Profile', photo: '/samples/maya.jpg' },
 ]
 
 function Cards({ own }: { own: boolean }) {
@@ -22,7 +21,7 @@ function Cards({ own }: { own: boolean }) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null)
   const [age, setAge] = useState<[number, number]>([18, 25])
   const name = own ? 'Maya' : 'Alex'
-  const url = own ? '/pebble/maya.jpg' : '/pebble/alex.jpg'
+  const url = own ? '/samples/maya.jpg' : '/samples/alex.jpg'
   const event = events[own ? 0 : 3]
   return (
     <>
@@ -64,7 +63,7 @@ function Cards({ own }: { own: boolean }) {
 function Inbox() {
   const [chat, setChat] = useState('')
   const people = [
-    { name: 'Alex', url: '/pebble/alex.jpg', detail: 'See you at the climbing wall!', unread: 2 },
+    { name: 'Alex', url: '/samples/alex.jpg', detail: 'See you at the climbing wall!', unread: 2 },
     { name: 'Kai', detail: 'Should I bring a chessboard?' },
     { name: 'Jordan', detail: 'What time is open mic?' },
   ]
@@ -78,7 +77,7 @@ function Inbox() {
   </>
 }
 
-function Preview() {
+export function Mobile() {
   const { pathname } = useLocation()
   return (
     <Page navigation={<BottomNavigation items={destinations} current={pathname} />}>
@@ -86,10 +85,3 @@ function Preview() {
     </Page>
   )
 }
-
-export default { title: 'Screens/Mobile', render: () => <Preview /> } satisfies Meta
-type Story = StoryObj
-export const Events: Story = { parameters: { startPath: '/events' } }
-export const Discover: Story = { parameters: { startPath: '/discover' } }
-export const Messages: Story = { parameters: { startPath: '/messages' } }
-export const Profile: Story = { parameters: { startPath: '/profile' } }

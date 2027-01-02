@@ -5,7 +5,7 @@ import { DateSchema, RequestIdSchema, RevisionSchema, TimestampSchema } from './
 export const GARDEN_MAX_BALANCE = 1_000_000
 
 /** A place on the island, in the pixels of its 1448 by 1086 artwork. */
-export const GardenPositionSchema = z.object({ x: z.number().min(0).max(1448), y: z.number().min(0).max(1086) }).strict()
+const GardenPositionSchema = z.object({ x: z.number().min(0).max(1448), y: z.number().min(0).max(1086) }).strict()
 
 /** A catalog item, or `pebble` for the Pebble itself, which can only be moved. */
 const ItemIdSchema = z.string().min(1).max(40)
@@ -31,7 +31,7 @@ export const GardenCommandSchema = z.discriminatedUnion('action', [
 ])
 
 /** What can be collected now, and what already was. Days and weeks are UTC; a week starts on Monday. */
-export const GardenRewardsSchema = z.object({
+const GardenRewardsSchema = z.object({
   day: DateSchema,
   /** When the next daily check-in opens. */
   nextCheckIn: TimestampSchema,

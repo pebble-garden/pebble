@@ -1,1 +1,1 @@
-{"name":"Pebble","short_name":"Pebble","icons":[{"src":"/android-chrome-192x192.png","sizes":"192x192","type":"image/png"},{"src":"/android-chrome-512x512.png","sizes":"512x512","type":"image/png"}],"theme_color":"#faf7f2","background_color":"#faf7f2","display":"standalone"}
+{"name":"Pebble","short_name":"Pebble","icons":[{"src":"/icons/android-chrome-192x192.png","sizes":"192x192","type":"image/png"},{"src":"/icons/android-chrome-512x512.png","sizes":"512x512","type":"image/png"}],"theme_color":"#faf7f2","background_color":"#faf7f2","display":"standalone"}

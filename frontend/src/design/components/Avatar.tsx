@@ -13,7 +13,7 @@ export function Avatar({
   const [failed, setFailed] = useState<string | null>(null);
   const safe =
     url &&
-    (/^\/pebble\/[\w-]+\.(jpg|png|webp)$/i.test(url) || /^https:\/\//i.test(url) || url.startsWith("blob:")) &&
+    (/^\/samples\/[\w-]+\.(jpg|png|webp)$/.test(url) || /^https:\/\//i.test(url) || url.startsWith("blob:")) &&
     failed !== url;
   return safe ? (
     <MediaImage

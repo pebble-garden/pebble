@@ -2,7 +2,8 @@ import { defineConfig } from '@playwright/test'
 
 export default defineConfig({
   testDir: '.',
-  testMatch: 'catalog.spec.ts',
+  updateSnapshots: 'none',
+  testMatch: 'components.spec.ts',
   snapshotPathTemplate: '{testDir}/snapshots/{arg}{ext}',
   use: {
     baseURL: 'http://127.0.0.1:6016',
@@ -10,8 +11,8 @@ export default defineConfig({
     viewport: { width: 320, height: 760 },
   },
   webServer: {
-    command: 'pnpm exec vite preview --outDir dist/storybook --host 127.0.0.1 --port 6016 --strictPort',
+    command: 'pnpm exec vite --config tests/design/vite.config.ts --host 127.0.0.1 --port 6016 --strictPort',
     cwd: new URL('../../', import.meta.url).pathname,
-    url: 'http://127.0.0.1:6016/index.json',
+    url: 'http://127.0.0.1:6016/tests/design/fixtures/',
   },
 })

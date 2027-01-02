@@ -9,7 +9,7 @@ const apiPort = loadEnv('development', '..', 'PORT').PORT ?? 3001
 // ws: the realtime socket at /api/realtime goes through the proxy too.
 const proxy = { '/api': { target: `http://127.0.0.1:${apiPort}`, ws: true } }
 
-// Resolve the same public entry from source, Storybook and tests outside tsconfig's include.
+// Resolve the same public entry from source and tests outside tsconfig's include.
 const design = join(dirname(fileURLToPath(import.meta.url)), 'src/design')
 export const uiAliases = {
   '@pebble/ui/launch.css': join(design, 'styles/launch.css'),
