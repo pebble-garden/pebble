@@ -23,7 +23,8 @@ export function Section({ title, children }: { title: string; children: ReactNod
   return <section className="ui-section" aria-labelledby={id}><h2 id={id}>{title}</h2>{children}</section>
 }
 
-type Destination = { label: string; href: string; icon: string; unread?: number; photo?: string | null }
+// An icon name, or a drawing of your own.
+type Destination = { label: string; href: string; icon: ReactNode; unread?: number; photo?: string | null }
 
 export function BottomNavigation({ items, current }: { items: readonly Destination[]; current: string }) {
   return (
@@ -31,7 +32,7 @@ export function BottomNavigation({ items, current }: { items: readonly Destinati
       {items.map(({ label, href, icon, unread, photo }) => (
         <Link key={href} to={href} aria-current={href === current ? 'page' : undefined}
           aria-label={unread ? `${label}, ${unread} unread` : label}>
-          {photo ? <Avatar name={label} url={photo} /> : <Icon name={icon} />}
+          {photo ? <Avatar name={label} url={photo} /> : typeof icon === 'string' ? <Icon name={icon} /> : icon}
           {!!unread && <span aria-hidden="true">{unread > 99 ? '99+' : unread}</span>}
         </Link>
       ))}
