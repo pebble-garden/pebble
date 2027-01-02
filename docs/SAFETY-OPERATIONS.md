@@ -31,12 +31,25 @@ this release. An implemented report receipt is not a guarantee of moderation.
 
 ## Reading reports
 
-Open a session on the database server, in `pebble/deploy/db`:
+For the [production node stack](DEPLOY.md), use an authorized session on the
+current database leader. The `db` service connects locally, so another node
+can show stale reports and refuse account changes. Disable psql history for
+this session to keep account identifiers out of the history file.
 
 ```sh
-docker compose exec db psql -U pebble -d pebble
+cd /srv/pebble
+docker compose exec db psql -X -v HISTFILE=/dev/null -U pebble -d pebble
 ```
 
+Check the connection before reviewing reports or changing an account.
+
+```sql
+select current_database(), pg_is_in_recovery() as replica,
+       current_setting('transaction_read_only') as read_only;
+```
+
+Expect `pebble`, `f` and `off`. If the node is a replica, reconnect on the
+leader. After a connection loss, recheck the account before retrying a change.
 `\x on` shows one column per line, which suits the reporter's words.
 
 The queue, newest first:
