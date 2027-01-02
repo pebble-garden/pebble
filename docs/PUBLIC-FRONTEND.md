@@ -22,14 +22,14 @@ The landing page introduces the redesigned app with Pebble UI components and the
 set under `.site` in `web/landing.css` so the event and legal pages keep their own look. Its button
 opens Google Play. The student and the events shown are made up: they call no API and
 write no browser storage (`tests/unit/product-entry.test.tsx`, "landing examples never call APIs…").
-The photos are public domain (CC0); `web/photos.ts` lists each one's source page.
+The photos are public domain (CC0) and saved in `web/photos/`; `web/photos.ts` lists each one's
+source page.
 The site makes no statistics, endorsement or live-presence claims.
 
 **Before publishing the landing page,** confirm the live app does what it says: only students can
 join, with a school email; people comment on a card to start a chat; and there is no Dating or
 Garden. These describe the [launch design](DESIGN.md), which [is not all built](product/FEATURE-STATUS.md).
-Also point the button at Pebble's own Google Play listing, and save the photos in the project: until
-then they load from StockSnap and rawpixel, which see every visitor's IP address.
+Also point the button at Pebble's own Google Play listing.
 
 The event list's category and page live in the URL (`?category=`, `?page=`), so a filtered list can be linked.
 

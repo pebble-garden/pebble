@@ -30,6 +30,8 @@ it('landing examples never call APIs, touch account storage or offer controls th
   const discover = screen.getByRole('img', { name: /^Example of Discover/ })
   expect([...discover.querySelectorAll('button')].every(button => button.closest('[inert]'))).toBe(true)
   expect(screen.getByRole('group', { name: 'Example events' }).textContent).toContain('Board game night')
+  // Visitors load nothing from another site.
+  expect([...document.images].map(image => new URL(image.src).origin).filter(origin => origin !== location.origin)).toEqual([])
   expect(fetch).not.toHaveBeenCalled()
   expect(write).not.toHaveBeenCalled()
   write.mockRestore()
